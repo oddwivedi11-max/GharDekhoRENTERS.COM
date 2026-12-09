@@ -13,7 +13,7 @@
   };
   const INDIA_CENTER=[22.9734,78.6569];
   const PHOTON="https://photon.komoot.io/api/";
-  const MAP_PIN_VERSION="20261209-bhopal-instant-city-search1";
+  const MAP_PIN_VERSION="20261210-citywide-location-match1";
   const asNumber=v=>v===null||v===undefined||String(v).trim()===""?null:(Number.isFinite(Number(v))?Number(v):null);
   const validPoint=(lat,lng)=>asNumber(lat)!==null&&asNumber(lng)!==null&&asNumber(lat)>=-90&&asNumber(lat)<=90&&asNumber(lng)>=-180&&asNumber(lng)<=180;
   const validIndiaPoint=(lat,lng)=>validPoint(lat,lng)&&Number(lat)>=5&&Number(lat)<=38.8&&Number(lng)>=67&&Number(lng)<=98.2;
@@ -671,8 +671,10 @@
     {name:"Kota",state:"Rajasthan",lat:25.2138,lng:75.8648,aliases:["Kota"]}
   ];
   function offlineIndiaCityFeature(query){
-    const normalizedQuery=normalizedText(String(query||""));
-    const key=normalizedQuery.endsWith(" india")?normalizedQuery.slice(0,-6):normalizedQuery;
+    // A formatted geocoder result can include city, state, PIN and country.
+    // Match only its first place component so "Patel Nagar, Bhopal" stays local.
+    const firstComponent=String(query||"").split(",")[0].trim();
+    const key=normalizedText(firstComponent);
     if(!key)return null;
     const city=OFFLINE_INDIA_CITY_CENTRES.find(item=>
       [...item.aliases,item.name+" "+item.state].some(value=>normalizedText(value)===key)
@@ -892,7 +894,12 @@
     const ranked=rankPhotonFeatures(features,rankingQuery),feature=ranked[0];
     if(!feature)throw new Error("We could not verify the requested location. Try adding the district or PIN code.");
     const coords=feature.geometry.coordinates,props=feature.properties||{};
-    const label=/^\d{6}$/.test(q)?preferredLabel:(photonLabel(props)||preferredLabel);
+    const featureKind=String(props.type||props.osm_value||"").toLowerCase();
+    const featureIsCityLike=["city","town","administrative","district","county"].includes(featureKind);
+    const cleanCityLabel=featureIsCityLike
+      ?[props.city||props.town||props.name||props.district||preferredLabel,props.state||props.region,"India"].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(", ")
+      :photonLabel(props);
+    const label=/^\d{6}$/.test(q)?preferredLabel:(cleanCityLabel||preferredLabel);
     if(usedDistrictFallback)setStatus("PIN "+pin+" verified · "+preferredLabel+". The map is centred on the verified district as an approximate starting point; adjust the pin to the exact property entrance.");
     else if(usedPostalCoordinateFallback)setStatus("PIN "+pin+" verified · "+preferredLabel+". The map is centred using the PIN-specific postal coordinate record; adjust the pin to the exact property entrance.");
     return {lat:Number(coords[1]),lng:Number(coords[0]),label,query:q,properties:props,coordinateSource:usedDistrictFallback?"district-centre":usedPostalCoordinateFallback?"postal-coordinate":props.gdrFallback==="offline-city"?"offline-city":"map-feature"};
@@ -922,16 +929,22 @@
   async function searchResolvedMapLocation(point,query,locationSearchId){
     if(locationSearchId!==state.locationSearchId)return false;
     if(!point||!validIndiaPoint(point.lat,point.lng))throw new Error("This location could not be placed on the India map.");
-    const label=String(point.label||query||"Selected location");
-    const kind=String(point.properties&&(point.properties.type||point.properties.osm_value)||"").toLowerCase();
+    const pointProperties=point.properties||{};
+    const kind=String(pointProperties.type||pointProperties.osm_value||"").toLowerCase();
     const cityLike=["city","town","administrative","district","county"].includes(kind);
+    const label=cityLike
+      ?[pointProperties.city||pointProperties.town||pointProperties.name||pointProperties.district||point.label||query,pointProperties.state||pointProperties.region,"India"].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(", ")
+      :String(point.label||query||"Selected location");
+    const citySearchText=cityLike
+      ?String(pointProperties.city||pointProperties.town||pointProperties.district||pointProperties.county||pointProperties.name||query||label).trim()
+      :String(query||label).trim();
     if(cityLike){
       const client=db();if(!client)throw new Error("Property service is not ready.");
       const prefs=state.currentPrefs||{};
       const requestId=++state.mapSearchId;
       setStatus("Searching all available GharDekho homes in "+label+"…");
       const result=await withTimeout(client.rpc("search_public_properties_for_assistant",{
-        p_search_text:String(query||label).slice(0,200),
+        p_search_text:citySearchText.slice(0,200),
         p_min_rent:asNumber(prefs.minBudget),
         p_max_rent:asNumber(prefs.maxBudget),
         p_bhk:asNumber(prefs.bhk),
@@ -1465,9 +1478,13 @@ function closeOwnerMapPicker(){const p=$("gdrOwnerMapPicker");if(p)p.hidden=true
     setupPlaceSearch("gdrMapPlaceSearch","gdrMapPlaceSuggestions",r=>{
       if(!state.renterMap)return;
       const input=$("gdrMapPlaceSearch");if(input)input.value=r.label||"";
-      const locationSearchId=++state.locationSearchId;
+      const locationSearchId=++state.locationSearchId,button=$("gdrMapSearchAreaBtn");
+      if(button){button.disabled=true;button.textContent="Searching…";}
       searchResolvedMapLocation(r,r.label||"Selected location",locationSearchId).catch(error=>{
         if(locationSearchId===state.locationSearchId){console.warn("GDR selected map location failed:",error);setStatus(error.message||"This location could not be searched. Try again.");}
+      }).finally(()=>{
+        // This newest suggestion owns the button if it superseded a typed search.
+        if(locationSearchId===state.locationSearchId&&button){button.disabled=false;button.textContent="Search this area";}
       });
     },"renter");
     $("gdrMapPlaceSearch")?.addEventListener("change",()=>{state.resolvedQuery="";});

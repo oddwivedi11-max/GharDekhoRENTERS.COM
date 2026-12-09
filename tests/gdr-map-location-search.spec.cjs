@@ -155,7 +155,7 @@ test.describe('Map location search uses the requested place, not a stale invento
   });
 
 
-  test('Bhopal city lookup uses its saved centre immediately without waiting for Photon', async ({ page }) => {
+  test('formatted Bhopal geocoder labels use the saved centre without waiting for Photon', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForFunction(() => window.GDRMapExperience && typeof window.GDRMapExperience.resolveMapQuery === 'function');
     const result = await page.evaluate(async () => {
@@ -168,7 +168,7 @@ test.describe('Map location search uses the requested place, not a stale invento
         }
         return originalFetch(input, options);
       };
-      const point = await window.GDRMapExperience.resolveMapQuery('Bhopal');
+      const point = await window.GDRMapExperience.resolveMapQuery('Bhopal, Madhya Pradesh, 462001, India');
       return { point, photonRequests };
     });
     expect(result.point.lat).toBeCloseTo(23.2599, 4);
@@ -177,6 +177,7 @@ test.describe('Map location search uses the requested place, not a stale invento
     expect(result.point.coordinateSource).toBe('offline-city');
     expect(result.point.properties.type).toBe('city');
     expect(result.photonRequests).toBe(0);
+    expect(result.point.label).toBe('Bhopal, Madhya Pradesh, India');
   });
 
   test('opening the map does not jump to the first property or request GPS automatically', async ({ page }) => {
@@ -227,6 +228,9 @@ test.describe('Map location search uses the requested place, not a stale invento
     expect(script).toContain('const query=String($("gdrMapPlaceSearch")?.value||"").trim();if(query)searchTypedMapLocation();else if(Array.isArray(state.browseInventory))renderBrowseViewport();else searchRenterArea(undefined,state.searchUsesRadius);');
     expect(script).toContain('function withTimeout(promise,timeoutMs,message)');
     expect(script).toContain('City-wide home search timed out. Please retry or choose a nearby locality.');
+    expect(script).toContain('p_search_text:citySearchText.slice(0,200)');
+    expect(script).toContain('pointProperties.city||pointProperties.town||pointProperties.district');
+    expect(script).toContain('if(locationSearchId===state.locationSearchId&&button){button.disabled=false;button.textContent="Search this area";}');
   });
 
   test('a failed typed location search preserves the current map state', async ({ page }) => {
