@@ -180,6 +180,17 @@ test.describe('Map location search uses the requested place, not a stale invento
     expect(result.point.label).toBe('Bhopal, Madhya Pradesh, India');
   });
 
+  test('PIN coordinate lookup never substitutes a generic city centre', async ({ page }) => {
+    await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    const source = await page.locator('script[src*="gdr-map-experience.js"]').getAttribute('src');
+    const script = await page.evaluate(async src => await (await fetch(src)).text(), source);
+    const start = script.indexOf('async function photonGeocode(query){');
+    const end = script.indexOf('function normalizedText(value)', start);
+    const geocoder = script.slice(start, end);
+    expect(geocoder).toContain('const url=PHOTON+"?limit=8&lang=en&q="+encodeURIComponent(query)');
+    expect(geocoder).not.toContain('offlineIndiaCityFeature');
+  });
+
   test('opening the map does not jump to the first property or request GPS automatically', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
     const source = await page.locator('script[src*="gdr-map-experience.js"]').getAttribute('src');

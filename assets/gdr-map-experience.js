@@ -13,7 +13,7 @@
   };
   const INDIA_CENTER=[22.9734,78.6569];
   const PHOTON="https://photon.komoot.io/api/";
-  const MAP_PIN_VERSION="20261210-citywide-location-match2";
+  const MAP_PIN_VERSION="20261210-citywide-location-match3";
   const asNumber=v=>v===null||v===undefined||String(v).trim()===""?null:(Number.isFinite(Number(v))?Number(v):null);
   const validPoint=(lat,lng)=>asNumber(lat)!==null&&asNumber(lng)!==null&&asNumber(lat)>=-90&&asNumber(lat)<=90&&asNumber(lng)>=-180&&asNumber(lng)<=180;
   const validIndiaPoint=(lat,lng)=>validPoint(lat,lng)&&Number(lat)>=5&&Number(lat)<=38.8&&Number(lng)>=67&&Number(lng)<=98.2;
@@ -693,30 +693,16 @@
     ]).finally(()=>clearTimeout(timer));
   }
   async function photonGeocode(query){
-    const offlineCity=offlineIndiaCityFeature(query);
-    if(offlineCity){
-      setStatus("Using the saved city centre for "+offlineCity.properties.name+" while searching available homes.");
-      return [offlineCity];
-    }
+    // This helper is also used while resolving six-digit PINs from India Post.
+    // Never replace a post-office coordinate match with a generic city centre.
     const url=PHOTON+"?limit=8&lang=en&q="+encodeURIComponent(query);
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
     try{
       const response=await fetch(url,{headers:{Accept:"application/json"},signal:controller.signal});
       if(!response.ok)throw new Error("Location search service is unavailable.");
       const payload=await response.json(),features=(Array.isArray(payload.features)?payload.features:[]).filter(isIndiaPhotonFeature);
-      if(features.length)return features;
-      const fallback=offlineIndiaCityFeature(query);
-      if(fallback){
-        setStatus("Live location lookup returned no match. Using an approximate saved city centre for "+fallback.properties.name+".");
-        return [fallback];
-      }
-      return [];
+      return features;
     }catch(error){
-      const fallback=offlineIndiaCityFeature(query);
-      if(fallback){
-        setStatus("Live location lookup is unavailable. Using an approximate saved city centre for "+fallback.properties.name+".");
-        return [fallback];
-      }
       if(error&&error.name==="AbortError")throw new Error("Location search timed out. Check your connection or select the location directly on the map.");
       throw error;
     }finally{clearTimeout(timer);}
