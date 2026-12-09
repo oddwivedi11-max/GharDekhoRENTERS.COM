@@ -171,7 +171,7 @@ test.describe('Map location search uses the requested place, not a stale invento
     expect(script).toContain('setRenterPin(e.latlng,"Selected map location");');
     expect(script).toContain('draggable:true');
     expect(script).toContain('async function reverseGeocodeRenter(lat,lng)');
-    expect(script).toContain('setRenterPin(point,point.label||query)');
+    expect(script).toContain('setRenterPin(point,label)');
     expect(script).toContain('fetchBounds(bounds,state.searchCenter,state.currentPrefs)');
     expect(script).toContain('gdrDistanceKm<=state.radiusKm');
     expect(script).toContain('sort((a,b)=>a.gdrDistanceKm-b.gdrDistanceKm)');
@@ -199,7 +199,7 @@ test.describe('Map location search uses the requested place, not a stale invento
     await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
     const source = await page.locator('script[src*="gdr-map-experience.js"]').getAttribute('src');
     const script = await page.evaluate(async src => await (await fetch(src)).text(), source);
-    expect(script).toContain('const query=String($("gdrMapPlaceSearch")?.value||"").trim();if(query)searchTypedMapLocation();else searchRenterArea(undefined,false);');
+    expect(script).toContain('const query=String($("gdrMapPlaceSearch")?.value||"").trim();if(query)searchTypedMapLocation();else if(Array.isArray(state.browseInventory))renderBrowseViewport();else searchRenterArea(undefined,state.searchUsesRadius);');
   });
 
   test('a failed typed location search preserves the current map state', async ({ page }) => {
