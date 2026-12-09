@@ -154,6 +154,25 @@ test.describe('Map location search uses the requested place, not a stale invento
     expect(result.label).toContain('Singrauli');
   });
 
+
+  test('Bhopal city lookup falls back to an approximate local centre when Photon is unavailable', async ({ page }) => {
+    await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.waitForFunction(() => window.GDRMapExperience && typeof window.GDRMapExperience.resolveMapQuery === 'function');
+    const result = await page.evaluate(async () => {
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = async (input, options) => {
+        if (String(input).includes('photon.komoot.io/api/')) throw new TypeError('Failed to fetch');
+        return originalFetch(input, options);
+      };
+      return await window.GDRMapExperience.resolveMapQuery('Bhopal');
+    });
+    expect(result.lat).toBeCloseTo(23.2599, 4);
+    expect(result.lng).toBeCloseTo(77.4126, 4);
+    expect(result.label).toContain('Bhopal');
+    expect(result.coordinateSource).toBe('offline-city');
+    expect(result.properties.type).toBe('city');
+  });
+
   test('opening the map does not jump to the first property or request GPS automatically', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
     const source = await page.locator('script[src*="gdr-map-experience.js"]').getAttribute('src');
