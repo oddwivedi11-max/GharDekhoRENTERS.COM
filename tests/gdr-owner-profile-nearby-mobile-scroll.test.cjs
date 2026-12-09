@@ -70,7 +70,7 @@ test("Nearby Properties has a premium standalone dashboard action style",()=>{
 
 test("Deployment versions corrected owner/map/gallery assets and runs regression coverage",()=>{
  assert.match(workflow,/gdr-rental-suite-v2\.js", "20261122-remove-renter-report-card1"/);
- assert.ok(workflow.includes('("gdr-map-experience.js", "20261209-photon-timeout-city-fallback1")'));
+ assert.ok(workflow.includes('("gdr-map-experience.js", "20261209-bhopal-instant-city-search1")'));
  assert.ok(workflow.includes('("gdr-property-studio.js", "20261121-pin-required1")'));
  assert.ok(workflow.includes('("gdr-property-studio.css", "20261116-property-identity-v1")'));
  assert.match(workflow,/gdr-owner-property-filters\.test\.cjs/);
