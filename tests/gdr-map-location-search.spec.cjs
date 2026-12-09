@@ -231,6 +231,7 @@ test.describe('Map location search uses the requested place, not a stale invento
     expect(script).toContain('p_search_text:citySearchText.slice(0,200)');
     expect(script).toContain('pointProperties.city||pointProperties.town||pointProperties.district');
     expect(script).toContain('if(locationSearchId===state.locationSearchId&&button){button.disabled=false;button.textContent="Search this area";}');
+    expect(script).toContain('const cityName=String(props.city||props.town||props.name||props.district||q).split(",")[0].trim()');
   });
 
   test('a failed typed location search preserves the current map state', async ({ page }) => {

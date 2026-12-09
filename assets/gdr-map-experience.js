@@ -13,7 +13,7 @@
   };
   const INDIA_CENTER=[22.9734,78.6569];
   const PHOTON="https://photon.komoot.io/api/";
-  const MAP_PIN_VERSION="20261210-citywide-location-match1";
+  const MAP_PIN_VERSION="20261210-citywide-location-match2";
   const asNumber=v=>v===null||v===undefined||String(v).trim()===""?null:(Number.isFinite(Number(v))?Number(v):null);
   const validPoint=(lat,lng)=>asNumber(lat)!==null&&asNumber(lng)!==null&&asNumber(lat)>=-90&&asNumber(lat)<=90&&asNumber(lng)>=-180&&asNumber(lng)<=180;
   const validIndiaPoint=(lat,lng)=>validPoint(lat,lng)&&Number(lat)>=5&&Number(lat)<=38.8&&Number(lng)>=67&&Number(lng)<=98.2;
@@ -1158,7 +1158,11 @@
           if(kind==="owner"&&(searchId!==state.ownerLocationSearchId||input.value.trim()!==q))return;
           const features=rankPhotonFeatures(Array.isArray(payload.features)?payload.features:[],q);
           features.forEach(f=>{const c=f&&f.geometry&&f.geometry.coordinates;if(!Array.isArray(c)||!validIndiaPoint(c[1],c[0]))return;
-            const label=photonLabel(f.properties)||q,b=node("button","gdr-map-suggestion",label);b.type="button";b.addEventListener("click",()=>{input.value=label;panel.classList.remove("gdr-open");onSelect({lat:Number(c[1]),lng:Number(c[0]),label,properties:f.properties||{}});});panel.append(b);
+            const props=f.properties||{},featureKind=String(props.type||props.osm_value||"").toLowerCase();
+            const cityLike=["city","town","administrative","district","county"].includes(featureKind);
+            const cityName=String(props.city||props.town||props.name||props.district||q).split(",")[0].trim();
+            const label=cityLike?[cityName,props.state||props.region,"India"].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(", "):(photonLabel(props)||q);
+            const b=node("button","gdr-map-suggestion",label);b.type="button";b.addEventListener("click",()=>{input.value=label;panel.classList.remove("gdr-open");onSelect({lat:Number(c[1]),lng:Number(c[0]),label,properties:props});});panel.append(b);
           });
           if(panel.childElementCount)panel.classList.add("gdr-open");
         }catch(error){if(error.name!=="AbortError")console.warn("GDR place search:",error);}
