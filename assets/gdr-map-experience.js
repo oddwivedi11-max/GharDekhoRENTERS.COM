@@ -683,7 +683,19 @@
       properties:{name:city.name,city:city.name,state:city.state,country:"India",countrycode:"in",type:"city",osm_value:"city",gdrFallback:"offline-city"}
     };
   }
+  function withTimeout(promise,timeoutMs,message){
+    let timer;
+    return Promise.race([
+      Promise.resolve(promise),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),timeoutMs);})
+    ]).finally(()=>clearTimeout(timer));
+  }
   async function photonGeocode(query){
+    const offlineCity=offlineIndiaCityFeature(query);
+    if(offlineCity){
+      setStatus("Using the saved city centre for "+offlineCity.properties.name+" while searching available homes.");
+      return [offlineCity];
+    }
     const url=PHOTON+"?limit=8&lang=en&q="+encodeURIComponent(query);
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
     try{
@@ -910,7 +922,7 @@
       const prefs=state.currentPrefs||{};
       const requestId=++state.mapSearchId;
       setStatus("Searching all available GharDekho homes in "+label+"…");
-      const result=await client.rpc("search_public_properties_for_assistant",{
+      const result=await withTimeout(client.rpc("search_public_properties_for_assistant",{
         p_search_text:String(query||label).slice(0,200),
         p_min_rent:asNumber(prefs.minBudget),
         p_max_rent:asNumber(prefs.maxBudget),
@@ -920,7 +932,7 @@
         p_furnishing:prefs.furnishing||null,
         p_limit:100,
         p_offset:0
-      });
+      }),12000,"City-wide home search timed out. Please retry or choose a nearby locality.");
       if(locationSearchId!==state.locationSearchId||requestId!==state.mapSearchId)return false;
       if(result.error){console.error("City-wide map search failed:",result.error);throw new Error("City-wide property search is temporarily unavailable. Please retry in a moment.");}
       const rows=result.data&&Array.isArray(result.data.results)?result.data.results:[];
