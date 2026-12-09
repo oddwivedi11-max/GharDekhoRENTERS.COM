@@ -815,6 +815,9 @@
     if(button){button.disabled=true;button.textContent="Locating…";}
     setStatus("Finding "+query+" on the map…");
     try{
+      // Resolve and validate the requested location before changing the current
+      // map or clearing results. A failed search must not throw the user back
+      // to the India overview or erase a previously useful map state.
       const point=await resolveMapQuery(query);
       if(locationSearchId!==state.locationSearchId)return false;
       return await searchResolvedMapLocation(point,query,locationSearchId);
