@@ -155,22 +155,28 @@ test.describe('Map location search uses the requested place, not a stale invento
   });
 
 
-  test('Bhopal city lookup falls back to an approximate local centre when Photon is unavailable', async ({ page }) => {
+  test('Bhopal city lookup uses its saved centre immediately without waiting for Photon', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForFunction(() => window.GDRMapExperience && typeof window.GDRMapExperience.resolveMapQuery === 'function');
     const result = await page.evaluate(async () => {
       const originalFetch = window.fetch.bind(window);
+      let photonRequests = 0;
       window.fetch = async (input, options) => {
-        if (String(input).includes('photon.komoot.io/api/')) throw new TypeError('Failed to fetch');
+        if (String(input).includes('photon.komoot.io/api/')) {
+          photonRequests++;
+          throw new TypeError('Photon should not be required for a known city centre');
+        }
         return originalFetch(input, options);
       };
-      return await window.GDRMapExperience.resolveMapQuery('Bhopal');
+      const point = await window.GDRMapExperience.resolveMapQuery('Bhopal');
+      return { point, photonRequests };
     });
-    expect(result.lat).toBeCloseTo(23.2599, 4);
-    expect(result.lng).toBeCloseTo(77.4126, 4);
-    expect(result.label).toContain('Bhopal');
-    expect(result.coordinateSource).toBe('offline-city');
-    expect(result.properties.type).toBe('city');
+    expect(result.point.lat).toBeCloseTo(23.2599, 4);
+    expect(result.point.lng).toBeCloseTo(77.4126, 4);
+    expect(result.point.label).toContain('Bhopal');
+    expect(result.point.coordinateSource).toBe('offline-city');
+    expect(result.point.properties.type).toBe('city');
+    expect(result.photonRequests).toBe(0);
   });
 
   test('opening the map does not jump to the first property or request GPS automatically', async ({ page }) => {
@@ -219,6 +225,8 @@ test.describe('Map location search uses the requested place, not a stale invento
     const source = await page.locator('script[src*="gdr-map-experience.js"]').getAttribute('src');
     const script = await page.evaluate(async src => await (await fetch(src)).text(), source);
     expect(script).toContain('const query=String($("gdrMapPlaceSearch")?.value||"").trim();if(query)searchTypedMapLocation();else if(Array.isArray(state.browseInventory))renderBrowseViewport();else searchRenterArea(undefined,state.searchUsesRadius);');
+    expect(script).toContain('function withTimeout(promise,timeoutMs,message)');
+    expect(script).toContain('City-wide home search timed out. Please retry or choose a nearby locality.');
   });
 
   test('a failed typed location search preserves the current map state', async ({ page }) => {
