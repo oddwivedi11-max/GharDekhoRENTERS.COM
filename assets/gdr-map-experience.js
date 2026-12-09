@@ -671,7 +671,8 @@
     {name:"Kota",state:"Rajasthan",lat:25.2138,lng:75.8648,aliases:["Kota"]}
   ];
   function offlineIndiaCityFeature(query){
-    const key=normalizedText(String(query||"").replace(/\\bindia\\b/ig," "));
+    const normalizedQuery=normalizedText(String(query||""));
+    const key=normalizedQuery.endsWith(" india")?normalizedQuery.slice(0,-6):normalizedQuery;
     if(!key)return null;
     const city=OFFLINE_INDIA_CITY_CENTRES.find(item=>
       [...item.aliases,item.name+" "+item.state].some(value=>normalizedText(value)===key)
