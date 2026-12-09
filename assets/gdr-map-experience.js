@@ -13,7 +13,7 @@
   };
   const INDIA_CENTER=[22.9734,78.6569];
   const PHOTON="https://photon.komoot.io/api/";
-  const MAP_PIN_VERSION="20261116-owner-poi-single-source1";
+  const MAP_PIN_VERSION="20261209-city-wide-radius-fix1";
   const asNumber=v=>v===null||v===undefined||String(v).trim()===""?null:(Number.isFinite(Number(v))?Number(v):null);
   const validPoint=(lat,lng)=>asNumber(lat)!==null&&asNumber(lng)!==null&&asNumber(lat)>=-90&&asNumber(lat)<=90&&asNumber(lng)>=-180&&asNumber(lng)<=180;
   const validIndiaPoint=(lat,lng)=>validPoint(lat,lng)&&Number(lat)>=5&&Number(lat)<=38.8&&Number(lng)>=67&&Number(lng)<=98.2;
@@ -28,6 +28,11 @@
   function statusOf(p){if(p.status==="pending"||p.verification_status==="pending")return "Pending verification";if(p.status==="occupied")return "Occupied";if(p.status==="soon_available")return "Available soon";return "Available";}
   function db(){return window.__gdrSupabaseClient||null;}
   function setStatus(message){const n=$("gdrMapStatus");if(n)n.textContent=message||"";}
+  function setRadiusControlMode(cityWide){
+    const input=$("gdrMapRadius"),label=$("gdrMapRadiusValue");
+    if(input)input.disabled=!!cityWide;
+    if(label)label.textContent=cityWide?"City-wide":(state.radiusKm<1?Math.round(state.radiusKm*1000)+" m":state.radiusKm+" km");
+  }
   function photonLabel(p){p=p||{};return [p.name,p.street,p.locality,p.district,p.city,p.state,p.postcode,p.country].filter(Boolean).map(String).filter((v,i,a)=>a.indexOf(v)===i).join(", ");}
   function loadScript(url){
     return new Promise((resolve,reject)=>{
@@ -329,8 +334,9 @@
     state.searchCenter=[lat,lng];
     state.resolvedQuery="Selected map location";
     state.searchUsesRadius=true;
+    setRadiusControlMode(false);
     state.boundsRows=[];state.visible=[];state.browseInventory=null;state.browseCenter=null;
-    const input=$("gdrMapPlaceSearch");if(input)input.value="Selected map location";
+    const input=$("gdrMapPlaceSearch");if(input)input.value="";
     if(state.renterMap&&typeof state.renterMap.setView==="function"){
       const zoom=typeof state.renterMap.getZoom==="function"?Math.max(12,state.renterMap.getZoom()):13;
       state.renterMap.setView([lat,lng],zoom,{animate:false});
@@ -339,7 +345,8 @@
     setStatus("Pin moved. Finding its locality and nearby homes…");
     const locality=await reverseGeocodeRenter(lat,lng);
     if(requestId!==state.locationSearchId||marker!==state.renterPin)return;
-    if(locality){state.resolvedQuery=locality;if(input)input.value=locality;}
+    if(locality)state.resolvedQuery=locality;
+    if(input)input.value="";
     await searchRenterArea(undefined,true);
   }
   function setRenterPin(point,label,options){
@@ -563,6 +570,8 @@
     state.browseInventory=items.slice();
     const hasPoint=point&&validPoint(point.lat,point.lng);
     const coordinates=items.filter(p=>validPoint(p.latitude,p.longitude)).map(p=>[Number(p.latitude),Number(p.longitude)]);
+    const kind=String(point&&point.properties&&(point.properties.type||point.properties.osm_value)||"").toLowerCase();
+    const cityLike=["city","town","administrative","district","county"].includes(kind);
     let center;
     if(hasPoint){
       center=[Number(point.lat),Number(point.lng)];
@@ -578,14 +587,12 @@
     }
     if(typeof state.renterMap.invalidateSize==="function")state.renterMap.invalidateSize({pan:false});
     if(coordinates.length>1&&typeof state.renterMap.fitBounds==="function"){
-      state.renterMap.fitBounds(coordinates,{padding:[48,48],maxZoom:15,animate:false});
-    }else if(coordinates.length===1){
+      state.renterMap.fitBounds(coordinates,{padding:[48,48],maxZoom:cityLike?11:15,animate:false});
+    }else if(coordinates.length===1&&!cityLike){
       state.renterMap.setView(coordinates[0],16,{animate:false});
       center=coordinates[0];
       state.searchCenter=center;
     }else if(hasPoint){
-      const kind=String(point.properties&&(point.properties.type||point.properties.osm_value)||"").toLowerCase();
-      const cityLike=["city","town","administrative"].includes(kind);
       state.renterMap.setView(center,cityLike?11:14,{animate:false});
     }
     const listRows=sortBrowseInventoryForList(items,state.browseCenter);
@@ -803,46 +810,75 @@
   }
   async function searchTypedMapLocation(){
     const input=$("gdrMapPlaceSearch"),query=String(input&&input.value||"").trim();
-    if(!query)return searchRenterArea();
+    if(!query)return searchRenterArea(undefined,state.searchUsesRadius);
     const locationSearchId=++state.locationSearchId,button=$("gdrMapSearchAreaBtn");
     if(button){button.disabled=true;button.textContent="Locating…";}
     setStatus("Finding "+query+" on the map…");
     try{
-      // Resolve and validate the requested location before changing the current
-      // map or clearing results. A failed search must not throw the user back
-      // to the India overview or erase a previously useful map state.
       const point=await resolveMapQuery(query);
       if(locationSearchId!==state.locationSearchId)return false;
-      state.boundsRows=[];state.visible=[];state.browseInventory=null;state.browseCenter=null;
-      state.resolvedQuery="";
-      if(state.renterMap){
-        if(state.renterPin){try{state.renterMap.removeLayer(state.renterPin);}catch(_){}state.renterPin=null;}
-        if(state.radiusCircle){try{state.renterMap.removeLayer(state.radiusCircle);}catch(_){}state.radiusCircle=null;}
-      }
-      setRenterPin(point,point.label||query);
-      const kind=String(point.properties&&(point.properties.type||point.properties.osm_value)||"").toLowerCase();
-      const cityLike=["city","town","administrative"].includes(kind);
-      const targetZoom=point.coordinateSource==="district-centre"?10:(cityLike?11:14);
-      state.renterMap.setView(state.searchCenter,targetZoom,{animate:false});
-      state.resolvedQuery=point.label||query;
-      const results=await searchRenterArea(undefined,true);
-      if(locationSearchId!==state.locationSearchId)return false;
-      const mapped=(Array.isArray(results)?results:[]).filter(row=>row&&validPoint(row.latitude,row.longitude))
-        .map(row=>[Number(row.latitude),Number(row.longitude)]);
-      if(mapped.length>1&&typeof state.renterMap.fitBounds==="function"){
-        state.renterMap.fitBounds(mapped,{padding:[56,56],maxZoom:13,animate:false});
-      }else if(mapped.length===1){
-        state.renterMap.setView(mapped[0],Math.min(15,Math.max(12,state.renterMap.getZoom())),{animate:false});
-      }
-      return results;
+      return await searchResolvedMapLocation(point,query,locationSearchId);
     }catch(error){
       if(locationSearchId!==state.locationSearchId)return false;
       console.warn("GDR map location search failed:",error);
-      // Keep the last successful pins and inventory visible when a typed
-      // location cannot be resolved; only update the status message.
       setStatus(error.message||"This location could not be found. Try another city, locality or PIN code.");
       return false;
     }finally{if(locationSearchId===state.locationSearchId&&button){button.disabled=false;button.textContent="Search this area";}}
+  }
+  async function searchResolvedMapLocation(point,query,locationSearchId){
+    if(locationSearchId!==state.locationSearchId)return false;
+    if(!point||!validIndiaPoint(point.lat,point.lng))throw new Error("This location could not be placed on the India map.");
+    const label=String(point.label||query||"Selected location");
+    const kind=String(point.properties&&(point.properties.type||point.properties.osm_value)||"").toLowerCase();
+    const cityLike=["city","town","administrative","district","county"].includes(kind);
+    if(cityLike){
+      const client=db();if(!client)throw new Error("Property service is not ready.");
+      const prefs=state.currentPrefs||{};
+      const requestId=++state.mapSearchId;
+      setStatus("Searching all available GharDekho homes in "+label+"…");
+      const result=await client.rpc("search_public_properties_for_assistant",{
+        p_search_text:String(query||label).slice(0,200),
+        p_min_rent:asNumber(prefs.minBudget),
+        p_max_rent:asNumber(prefs.maxBudget),
+        p_bhk:asNumber(prefs.bhk),
+        p_listing_type:prefs.stayType||null,
+        p_property_type:prefs.propertyType||null,
+        p_furnishing:prefs.furnishing||null,
+        p_limit:100,
+        p_offset:0
+      });
+      if(locationSearchId!==state.locationSearchId||requestId!==state.mapSearchId)return false;
+      if(result.error){console.error("City-wide map search failed:",result.error);throw new Error("City-wide property search is temporarily unavailable. Please retry in a moment.");}
+      const rows=result.data&&Array.isArray(result.data.results)?result.data.results:[];
+      state.searchUsesRadius=false;
+      setRadiusControlMode(true);
+      showVoiceSearchResults(rows,point,label);
+      if(!rows.length)setStatus("No verified and available homes found in "+label+". Try a nearby locality or PIN code.");
+      return rows;
+    }
+
+    state.searchUsesRadius=true;
+    setRadiusControlMode(false);
+    state.boundsRows=[];state.visible=[];state.browseInventory=null;state.browseCenter=null;
+    state.resolvedQuery="";
+    if(state.renterMap){
+      if(state.renterPin){try{state.renterMap.removeLayer(state.renterPin);}catch(_){}state.renterPin=null;}
+      if(state.radiusCircle){try{state.renterMap.removeLayer(state.radiusCircle);}catch(_){}state.radiusCircle=null;}
+    }
+    setRenterPin(point,label);
+    const targetZoom=point.coordinateSource==="district-centre"?10:14;
+    state.renterMap.setView(state.searchCenter,targetZoom,{animate:false});
+    state.resolvedQuery=label;
+    const results=await searchRenterArea(undefined,true);
+    if(locationSearchId!==state.locationSearchId)return false;
+    const mapped=(Array.isArray(results)?results:[]).filter(row=>row&&validPoint(row.latitude,row.longitude))
+      .map(row=>[Number(row.latitude),Number(row.longitude)]);
+    if(mapped.length>1&&typeof state.renterMap.fitBounds==="function"){
+      state.renterMap.fitBounds(mapped,{padding:[56,56],maxZoom:13,animate:false});
+    }else if(mapped.length===1){
+      state.renterMap.setView(mapped[0],Math.min(15,Math.max(12,state.renterMap.getZoom())),{animate:false});
+    }
+    return results;
   }
   async function searchRenterArea(prefs,useRadiusBounds){
     if(!state.renterMap)return false;
@@ -907,6 +943,8 @@
     navigator.geolocation.getCurrentPosition(async pos=>{
       const lat=Number(pos.coords.latitude),lng=Number(pos.coords.longitude),accuracy=Number(pos.coords.accuracy);
       if(!validPoint(lat,lng)){setStatus("Your device returned an invalid GPS location. Search for a locality instead.");return;}
+      state.searchUsesRadius=true;setRadiusControlMode(false);
+      const mapSearchInput=$("gdrMapPlaceSearch");if(mapSearchInput)mapSearchInput.value="";
       setRenterPin({lat,lng},"My location");
       state.renterMap.setView(state.searchCenter,13,{animate:true});
       setStatus("GPS location found"+(Number.isFinite(accuracy)?" (±"+Math.round(accuracy)+" m)":"")+". Searching all available homes within "+state.radiusKm+" km…");
@@ -926,7 +964,9 @@
     addAutomaticNearbyPlaces(state.renterMap);
     state.renterMap.setView(INDIA_CENTER,5);
     state.renterMap.on("click",e=>{
-      state.searchUsesRadius=true;
+      state.searchUsesRadius=true;setRadiusControlMode(false);
+      state.boundsRows=[];state.visible=[];state.browseInventory=null;state.browseCenter=null;
+      const mapSearchInput=$("gdrMapPlaceSearch");if(mapSearchInput)mapSearchInput.value="";
       setRenterPin(e.latlng,"Selected map location");
     });
     state.renterMap.on("moveend",()=>{
@@ -1320,13 +1360,20 @@ function closeOwnerMapPicker(){const p=$("gdrOwnerMapPicker");if(p)p.hidden=true
 
   function bind(){
     $("renterExploreMapBtn")?.addEventListener("click",openRenterMap);$("gdrMapBackBtn")?.addEventListener("click",closeRenterMap);
-    $("gdrMapSearchAreaBtn")?.addEventListener("click",()=>{const query=String($("gdrMapPlaceSearch")?.value||"").trim();if(query)searchTypedMapLocation();else searchRenterArea(undefined,false);});$("gdrMapLocateBtn")?.addEventListener("click",locateRenter);
+    $("gdrMapSearchAreaBtn")?.addEventListener("click",()=>{const query=String($("gdrMapPlaceSearch")?.value||"").trim();if(query)searchTypedMapLocation();else if(Array.isArray(state.browseInventory))renderBrowseViewport();else searchRenterArea(undefined,state.searchUsesRadius);});$("gdrMapLocateBtn")?.addEventListener("click",locateRenter);
     const radiusInput=$("gdrMapRadius");if(radiusInput){radiusInput.min="0.5";radiusInput.max="10";radiusInput.step="0.5";radiusInput.addEventListener("input",e=>{state.radiusKm=Math.max(.5,Math.min(10,Number(e.target.value)||5));const label=$("gdrMapRadiusValue");if(label)label.textContent=state.radiusKm<1?Math.round(state.radiusKm*1000)+" m":state.radiusKm+" km";});}
     $("gdrMapRadius")?.addEventListener("change",()=>{if(state.renterMap&&state.searchCenter)searchRenterArea(undefined,state.searchUsesRadius);});
     $("gdrMapListToggle")?.addEventListener("click",()=>{const l=$("gdrMapLayout"),panel=$("gdrMapListPanel");if(!l)return;const on=!l.classList.contains("gdr-list-mode");l.classList.toggle("gdr-list-mode",on);if(panel)panel.hidden=!on;$("gdrMapListToggle").setAttribute("aria-pressed",String(on));$("gdrMapViewToggle").setAttribute("aria-pressed",String(!on));if(state.renterMap)requestAnimationFrame(()=>state.renterMap.invalidateSize());});
     $("gdrMapViewToggle")?.addEventListener("click",()=>{const l=$("gdrMapLayout"),panel=$("gdrMapListPanel");if(!l)return;l.classList.remove("gdr-list-mode");if(panel)panel.hidden=true;$("gdrMapListToggle").setAttribute("aria-pressed","false");$("gdrMapViewToggle").setAttribute("aria-pressed","true");if(state.renterMap)requestAnimationFrame(()=>state.renterMap.invalidateSize());});
     $("gdrOpenOwnerMapPickerBtn")?.addEventListener("click",openOwnerMapPicker);$("gdrCloseOwnerMapPickerBtn")?.addEventListener("click",closeOwnerMapPicker);$("gdrConfirmOwnerMapLocation")?.addEventListener("click",confirmOwnerMapLocation);
-    setupPlaceSearch("gdrMapPlaceSearch","gdrMapPlaceSuggestions",r=>{if(state.renterMap){state.searchUsesRadius=true;setRenterPin(r,r.label);state.renterMap.setView(state.searchCenter,14,{animate:false});searchRenterArea(undefined,true);}},"renter");
+    setupPlaceSearch("gdrMapPlaceSearch","gdrMapPlaceSuggestions",r=>{
+      if(!state.renterMap)return;
+      const input=$("gdrMapPlaceSearch");if(input)input.value=r.label||"";
+      const locationSearchId=++state.locationSearchId;
+      searchResolvedMapLocation(r,r.label||"Selected location",locationSearchId).catch(error=>{
+        if(locationSearchId===state.locationSearchId){console.warn("GDR selected map location failed:",error);setStatus(error.message||"This location could not be searched. Try again.");}
+      });
+    },"renter");
     $("gdrMapPlaceSearch")?.addEventListener("change",()=>{state.resolvedQuery="";});
     setupPlaceSearch("gdrOwnerMapSearch","gdrOwnerMapSuggestions",r=>{if(state.ownerMap){state.ownerMap.flyTo([r.lat,r.lng],16,{duration:.6});setOwnerPin({lat:r.lat,lng:r.lng},r.label,false);updateOwnerStatus("Approximate locality found. Zoom in and tap the exact building/entrance or drag the pin; search results are not exact property coordinates.");}},"owner");
   }
