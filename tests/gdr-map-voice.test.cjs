@@ -58,7 +58,12 @@ test('voice searches the public inventory and renders results in Available Renta
   assert.match(map, /get_available_map_properties_in_bounds/);
   assert.match(map, /function showVoiceSearchResults\(rows,point,label\)/);
   assert.match(map, /renderMarkers\(mappedItems,center,false,false,listRows\)/);
-  assert.match(map, /fitBounds\(coordinates,\{padding:\[48,48\],maxZoom:15,animate:false\}\)/);
+  assert.match(map, /fitBounds\(coordinates,\{padding:\[48,48\],maxZoom:cityLike\?11:15,animate:false\}\)/);
+  assert.match(map, /async function searchResolvedMapLocation\(point,query,locationSearchId\)/);
+  assert.match(map, /client\.rpc\("search_public_properties_for_assistant"/);
+  assert.match(map, /state\.searchUsesRadius=false/);
+  assert.match(map, /function setRadiusControlMode\(cityWide\)/);
+  assert.match(map, /else searchRenterArea\(undefined,state\.searchUsesRadius\)/);
   assert.match(map, /map pins · /);
   assert.match(map, /const rent=Number\(p\.rent\|\|0\),short=money\(rent\)/);
   assert.match(map, /if\(!p\|\|!validPoint\(p\.latitude,p\.longitude\)\)return/);
