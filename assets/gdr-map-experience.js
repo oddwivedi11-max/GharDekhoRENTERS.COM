@@ -13,7 +13,7 @@
   };
   const INDIA_CENTER=[22.9734,78.6569];
   const PHOTON="https://photon.komoot.io/api/";
-  const MAP_PIN_VERSION="20261209-city-wide-radius-fix1";
+  const MAP_PIN_VERSION="20261209-bhopal-instant-city-search1";
   const asNumber=v=>v===null||v===undefined||String(v).trim()===""?null:(Number.isFinite(Number(v))?Number(v):null);
   const validPoint=(lat,lng)=>asNumber(lat)!==null&&asNumber(lng)!==null&&asNumber(lat)>=-90&&asNumber(lat)<=90&&asNumber(lng)>=-180&&asNumber(lng)<=180;
   const validIndiaPoint=(lat,lng)=>validPoint(lat,lng)&&Number(lat)>=5&&Number(lat)<=38.8&&Number(lng)>=67&&Number(lng)<=98.2;
@@ -877,7 +877,15 @@
       }
       if(!features.length)throw new Error("PIN "+pin+" was verified for "+locality+", "+expectedDistrict+", "+expectedState+", but map coordinates are not available. The PIN is valid; try Select on Map and search the locality.");
     }else{
-      features=await photonGeocode(q+", India");
+      // Use a saved approximate centre immediately for known Indian cities.
+      // This keeps common city searches responsive when the public geocoder is slow.
+      const savedCity=offlineIndiaCityFeature(q);
+      if(savedCity){
+        features=[savedCity];
+        setStatus("Using the saved city centre for "+savedCity.properties.name+"; searching available homes city-wide…");
+      }else{
+        features=await photonGeocode(q+", India");
+      }
       if(!features.length)throw new Error("We could not locate “"+q+"”. Try a nearby locality, city or PIN code.");
     }
     const rankingQuery=/^\d{6}$/.test(q)?preferredLabel:q;
