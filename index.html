@@ -13701,7 +13701,7 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
 </script>
-<script src="/assets/gdr-map-experience.js?v=20261210-citywide-location-match3"></script>
+<script src="/assets/gdr-map-experience.js?v=20261211-renter-dashboard-click-delegation1"></script>
 <script src="/assets/gdr-owner-renter-page.js?v=20261114-renter-detail-route1"></script>
 <script src="/assets/gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1"></script>
   <script src="/assets/gdr-owner-payments.js?v=20261121-daily-late-fee1" defer></script>
@@ -15788,25 +15788,24 @@ body.gd-auth-page.gd-password-recovery #passwordResetSection #updatePasswordBtn{
 
   function bind(){
     enhanceRadiusControl();
-    const action=byId("renterLiveNearbyBtn");
-    const start=byId("renterLiveNearbyStartBtn");
-    const stop=byId("renterLiveNearbyStopBtn");
-    if(action&&action.dataset.gdrLiveBound!=="2"){
-      action.dataset.gdrLiveBound="2";
-      action.addEventListener("click",event=>{
-        event.preventDefault();
-        showPanel();
-        setLiveUi(tracking,starting);
-        if(!tracking&&!starting) updateLiveText("Tap <strong>Start Live Nearby</strong> when you are ready. Your browser will ask for location permission only after you start.");
-      });
-    }
-    if(start&&start.dataset.gdrLiveBound!=="2"){
-      start.dataset.gdrLiveBound="2";
-      start.addEventListener("click",event=>{event.preventDefault();startLiveNearby();});
-    }
-    if(stop&&stop.dataset.gdrLiveBound!=="2"){
-      stop.dataset.gdrLiveBound="2";
-      stop.addEventListener("click",event=>{event.preventDefault();stopLiveNearby();});
+    if(!document.documentElement.dataset.gdrLiveNearbyActionsDelegated){
+      document.documentElement.dataset.gdrLiveNearbyActionsDelegated="1";
+      document.addEventListener("click",event=>{
+        const target=event.target instanceof Element?event.target:null;
+        if(!target)return;
+        const action=target.closest("#renterLiveNearbyBtn");
+        if(action&&byId("renterDashboard")?.contains(action)){
+          event.preventDefault();
+          showPanel();
+          setLiveUi(tracking,starting);
+          if(!tracking&&!starting) updateLiveText("Tap <strong>Start Live Nearby</strong> when you are ready. Your browser will ask for location permission only after you start.");
+          return;
+        }
+        const start=target.closest("#renterLiveNearbyStartBtn");
+        if(start){event.preventDefault();startLiveNearby();return;}
+        const stop=target.closest("#renterLiveNearbyStopBtn");
+        if(stop){event.preventDefault();stopLiveNearby();}
+      },true);
     }
     const radius=byId("renterLiveNearbyRadius");
     if(radius&&radius.dataset.gdrRadiusBound!=="2"){
@@ -16481,4 +16480,10 @@ body.gd-auth-page.gd-password-recovery #passwordResetSection #updatePasswordBtn{
 \n/* GDR promotional renter hero removed; keep all renter actions visible. */
 #renterDashboard .renter-welcome-card,
 #renterDashboard.gdrx-premium .renter-welcome-card{display:none!important}
+</style>
+
+<style id="gdr-renter-action-click-safety-v1">
+#renterDashboard .renter-dashboard-actions{position:relative!important;z-index:40!important;isolation:isolate!important}
+#renterDashboard #renterExploreMapBtn,
+#renterDashboard #renterLiveNearbyBtn{position:relative!important;z-index:41!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important}
 </style>
