@@ -143,6 +143,8 @@ test("a missing or unsaved profile blocks dashboard access until name and phone 
   assert.match(gate, /profileWasNotSaved/);
   assert.match(gate, /nameIsValid/);
   assert.match(gate, /phoneIsValid/);
+  assert.match(gate, /isGoogleAccount/);
+  assert.match(gate, /if \(!pendingGoogleSignup && !isGoogleAccount\) return false/);
   assert.match(gate, /gd-profile-editor-lock/);
   assert.match(gate, /openOwnerProfileEditor\(\)/);
   assert.match(gate, /openRenterProfileEditor\(\)/);
