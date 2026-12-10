@@ -114,3 +114,44 @@ test("Admin session handoff query opens the protected Admin route and keeps the 
     assert.match(routeLock, /window\.__gdAdminLoginRequested=true/, file + ": login remains in admin mode while restoring the session");
   }
 });
+
+
+test("Google signup requires name, valid mobile and Terms acceptance before OAuth redirect", () => {
+  const source = functionSource("async function loginWithGoogle()", "async function forgotPassword()");
+  const signupPath = source.slice(source.indexOf("if (isSignupMode)"), source.indexOf("pendingLoginRole = selectedGoogleRole"));
+  assert.match(signupPath, /googleName\.length < 2/);
+  assert.match(signupPath, /gharDekhoPhoneError\(googlePhone\)/);
+  assert.match(signupPath, /signupTermsAccepted/);
+  assert.match(signupPath, /gd_pending_oauth_name/);
+  assert.match(signupPath, /gd_pending_oauth_phone/);
+  assert.match(source, /signInWithOAuth/);
+});
+
+test("Google callback saves the submitted name and phone through server-side profile RPCs", () => {
+  const source = functionSource("async function completePendingOAuthSignup()", "async function switchAccountRole(");
+  assert.match(source, /rpc\("update_my_renter_profile"/);
+  assert.match(source, /rpc\("update_my_owner_profile"/);
+  assert.match(source, /p_name: name/);
+  assert.match(source, /p_phone: phone/);
+  assert.match(source, /phone_is_owner_contact_only === true/);
+  assert.match(source, /if \(result.error \|\| !result.data \|\| result.data.success !== true\)/);
+});
+
+test("a missing or unsaved profile blocks dashboard access until name and phone are saved", () => {
+  const gate = functionSource("async function requireMandatoryPhoneProfile()", "async function updateAuthUI()");
+  assert.match(gate, /if \(!currentUser \|\| isAdminAccount\(\)\) return false/);
+  assert.match(gate, /profileWasNotSaved/);
+  assert.match(gate, /nameIsValid/);
+  assert.match(gate, /phoneIsValid/);
+  assert.match(gate, /gd-profile-editor-lock/);
+  assert.match(gate, /openOwnerProfileEditor\(\)/);
+  assert.match(gate, /openRenterProfileEditor\(\)/);
+  assert.doesNotMatch(gate, /return false;\s*}\s*$/);
+});
+
+test("failed Google profile completion returns before dashboard rendering", () => {
+  const source = functionSource("async function updateAuthUI()", "async function signupUser()");
+  assert.match(source, /const oauthProfileReady = await completePendingOAuthSignup\(\)/);
+  assert.match(source, /if \(!oauthProfileReady\) \{[\s\S]*?return;[\s\S]*?\}/);
+  assert.match(source, /const fallbackOAuthReady = await completePendingOAuthSignup\(\)/);
+});
