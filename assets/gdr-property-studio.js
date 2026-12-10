@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="20261121-pin-required1";
+const VERSION="20261211-owner-voice-removed1";
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const state={
@@ -9,7 +9,7 @@ const state={
   locationConfirmed:false,resolvedPincode:"",pinCenter:null,
   roomType:"",gender:"",totalBeds:"",availableBeds:"",foodIncluded:"",
   files:[],coverIndex:0,photoCategory:"exterior",uploadedPhotos:[],uploadedPaths:[],nearbyPlaces:[],
-  submissionId:"",recognition:null,recording:false,mapParent:null,mapNext:null,voice:{active:false,manualStop:false,speaking:false,restartTimer:null,turnTimer:null,turnText:"",finalText:"",interimText:"",pending:{},awaitingConfirmation:false,lastReply:"",lastQuestion:"",lastField:"",muted:false,language:"hi",session:0,permissionBlocked:false,skippedDeposit:false,skippedFood:false}
+  submissionId:"",mapParent:null,mapNext:null
 };
 const typeLabels={
  apartment:"Apartment / Flat",independent_house:"Independent House",villa:"Villa",room:"Room",
@@ -103,11 +103,11 @@ function syncFormFromState(){
  };
  Object.keys(values).forEach(id=>{const el=document.getElementById(id);if(el)el.value=values[id]??"";});
  const food=$("#gdrStudioFoodIncluded");if(food)food.value=state.foodIncluded||"";
- updateTypeCards();updateConfigurationCards();updateConditionalFields();updateLocationStatus();renderLiveVoiceForm();
+ updateTypeCards();updateConfigurationCards();updateConditionalFields();updateLocationStatus();
 }
 
 function resetNewListing(preserveDraft){
- stopVoice();restoreMapPanel();
+restoreMapPanel();
  if(searchTimer){clearTimeout(searchTimer);searchTimer=null;}
  if(searchController){try{searchController.abort();}catch(e){}searchController=null;}
  if(nearbyController){try{nearbyController.abort();}catch(e){}nearbyController=null;}
@@ -122,22 +122,12 @@ function resetNewListing(preserveDraft){
  state.files.forEach(file=>{if(file.previewUrl&&String(file.previewUrl).startsWith("blob:")){try{URL.revokeObjectURL(file.previewUrl);}catch(e){}}});
  state.files=[];state.coverIndex=0;state.photoCategory="exterior";state.uploadedPhotos=[];state.uploadedPaths=[];
  $$("[data-gdr-photo-category]").forEach(btn=>{const active=btn.dataset.gdrPhotoCategory==="exterior";btn.classList.toggle("is-selected",active);btn.setAttribute("aria-pressed",active?"true":"false");});
- state.nearbyPlaces=[];state.draftPhotosNeedReselect=false;state.draftUpdatedAt=null;state.submissionId=uuid();state.recognition=null;state.recording=false;
+ state.nearbyPlaces=[];state.draftPhotosNeedReselect=false;state.draftUpdatedAt=null;state.submissionId=uuid();
  state.mapParent=null;state.mapNext=null;
- Object.assign(state.voice,{
-  active:false,manualStop:false,speaking:false,restartTimer:null,turnTimer:null,
-  turnText:"",finalText:"",interimText:"",pending:{},awaitingConfirmation:false,
-  lastReply:"",lastQuestion:"",lastField:"",permissionBlocked:false,
-  skippedDeposit:false,skippedFood:false,session:state.voice.session+1
- });
  if(!preserveDraft)clearLegacyDraft();
  syncFormFromState();
  const photoFiles=$("#gdrStudioPhotoFiles"),cameraFiles=$("#gdrStudioCameraFiles");
  if(photoFiles)photoFiles.value="";if(cameraFiles)cameraFiles.value="";
- const transcript=$("#gdrStudioVoiceTranscript");if(transcript)transcript.value="";
- const reply=$("#gdrStudioVoiceReply");if(reply)reply.textContent="Hi! I’m GDR. Tell me about your property. I’ll help only when you choose Start speaking.";
- const pending=$("#gdrStudioVoicePending");if(pending){pending.innerHTML="";pending.hidden=true;}
- const confirmActions=$("#gdrStudioVoiceConfirmActions");if(confirmActions)confirmActions.hidden=true;
  const preview=$("#gdrStudioPhotoPreview");if(preview){preview.innerHTML="";preview.hidden=true;}
  const suggestions=$("#gdrStudioLocationSuggestions");if(suggestions){suggestions.innerHTML="";suggestions.hidden=true;}
  renderPhotos();renderNearby();updateStep();message("");
@@ -183,7 +173,7 @@ function updateIdentityControls(){
 function selectPropertyCategory(category){
  if(category==="home"){
   state.propertyCategory="home";state.propertyType="";state.configuration="";
-  updateTypeCards();updateConfigurationCards();updateConditionalFields();updateIdentityControls();renderPropertyIdentityPreview();saveDraft();renderLiveVoiceForm();
+  updateTypeCards();updateConfigurationCards();updateConditionalFields();updateIdentityControls();renderPropertyIdentityPreview();saveDraft();
   return;
  }
  if(category==="pg"||category==="hostel")selectedType(category);
@@ -228,7 +218,7 @@ function setLocation(address,lat,lng,pincode,confirmed){
   if(valid){ownerLocation.dataset.gdSelectedLat=String(state.lat);ownerLocation.dataset.gdSelectedLng=String(state.lng);ownerLocation.dataset.gdSelectedDisplayName=state.address;}
   else ["gdSelectedLat","gdSelectedLng","gdSelectedDisplayName"].forEach(key=>delete ownerLocation.dataset[key]);
  }
- updateLocationStatus();saveDraft();renderLiveVoiceForm();renderPropertyIdentityPreview();
+ updateLocationStatus();saveDraft();renderPropertyIdentityPreview();
  if(valid)loadNearbyPlaces();
 }
 function clearStudioCoordinateSelection(){
@@ -249,7 +239,7 @@ function invalidateStudioLocationForPinChange(nextPin){
  const address=$("#gdrStudioLocation");if(address)address.value="";
  const suggestions=$("#gdrStudioLocationSuggestions");if(suggestions){suggestions.innerHTML="";suggestions.hidden=true;}
  const status=$("#gdrStudioLocationStatus");if(status)status.textContent="PIN changed. The previous address and map pin have been cleared; locating the latest PIN code.";
- renderNearby();saveDraft();renderLiveVoiceForm();
+ renderNearby();saveDraft();
 }
 function preferredPostOffice(offices){
  const rows=Array.isArray(offices)?offices.filter(item=>item&&item.Name):[];
@@ -982,7 +972,7 @@ function finishStepPanelTransition(sequence,activeStep){
 }
 function updateStep(transition){
  const root=studio();if(!root)return;
- renderLiveVoiceForm();
+ 
  const stage=$("#gdrStudioPanelStage",root);
  if(stepTransitionTimer!==null){clearTimeout(stepTransitionTimer);stepTransitionTimer=null;}
  const sequence=++stepTransitionSequence;
@@ -1033,10 +1023,9 @@ function updateStep(transition){
   el.classList.toggle("is-current",n===state.step);el.classList.toggle("is-complete",n<state.step);
   if(n===state.step)el.setAttribute("aria-current","step");else el.removeAttribute("aria-current");
  });
- const back=$("#gdrStudioBack"),formNext=$("#gdrStudioFormNext"),assistantNext=$("#gdrStudioNext"),publish=$("#gdrStudioPublish"),navStep=$("#gdrStudioNavStep");
+ const back=$("#gdrStudioBack"),formNext=$("#gdrStudioFormNext"),publish=$("#gdrStudioPublish"),navStep=$("#gdrStudioNavStep");
  if(back)back.hidden=state.step===0;
  if(formNext)formNext.hidden=state.step===4;
- if(assistantNext)assistantNext.hidden=state.step===4;
  if(publish)publish.hidden=state.step!==4;
  if(navStep)navStep.textContent=String(state.step+1);
  if(state.step===4)renderPreview();
@@ -1291,7 +1280,7 @@ function showLauncherFeedback(text,tone){
  feedback.dataset.tone=tone||"error";
  feedback.textContent=String(text);
 }
-async function open(voice){
+async function open()
  if(state.publishing||state.opening)return false;
  state.opening=true;
  showLauncherFeedback("Opening Property Studio…","info");
@@ -1317,7 +1306,6 @@ async function open(voice){
   const dashSection=$("#dashboardSection");if(dashSection){dashSection.style.display="none";dashSection.setAttribute("aria-hidden","true");}
   updateStep();if(!recovered)dismissDraftRecovery();root.scrollTop=0;root.scrollTo({top:0,behavior:"instant"});window.scrollTo({top:0,behavior:"instant"});
   wrapMapCallback();
-  if(voice)startVoice();
   showLauncherFeedback("");
   return true;
  }catch(e){
@@ -1332,7 +1320,7 @@ async function open(voice){
  }
 }
 async function returnToOwnerDashboard(scrollToProperties){
- stopVoice();restoreMapPanel();
+restoreMapPanel();
  const root=studio(),success=$("#gdrStudioSuccessView");
  if(success)success.remove();
  const main=$("#gdrStudioMain");if(main){main.hidden=false;main.style.removeProperty("display");}
@@ -1356,7 +1344,7 @@ async function returnToOwnerDashboard(scrollToProperties){
 function close(){
  if(state.publishing)return;
  if(state.published){returnToOwnerDashboard(false);return;}
- stopVoice();restoreMapPanel();
+restoreMapPanel();
  const root=studio();if(root)root.hidden=true;
  document.body.classList.remove("gdr-property-studio-open");
  const dash=$("#dashboardSection");if(dash){dash.style.display="block";dash.setAttribute("aria-hidden","false");}
@@ -1368,342 +1356,19 @@ function close(){
 function selectedType(type){
  state.propertyType=type;
  state.propertyCategory=type==="pg"?"pg":type==="hostel"?"hostel":"home";
- if(state.voice.pending&&Object.prototype.hasOwnProperty.call(state.voice.pending,"propertyType"))state.voice.pending.propertyType=type;
+ 
  if(type==="other")state.configuration="Other";
  else if(type==="room")state.configuration="";
  else if(type==="pg"||type==="hostel")state.configuration="";
  else if(state.configuration==="Other")state.configuration="";
- updateTypeCards();updateConfigurationCards();updateConditionalFields();updateIdentityControls();saveDraft();renderLiveVoiceForm();renderPropertyIdentityPreview();
+ updateTypeCards();updateConfigurationCards();updateConditionalFields();updateIdentityControls();saveDraft();renderPropertyIdentityPreview();
 }
-function setConfiguration(value){state.configuration=value;if(state.voice.pending&&Object.prototype.hasOwnProperty.call(state.voice.pending,"configuration"))state.voice.pending.configuration=value;updateConfigurationCards();saveDraft();renderLiveVoiceForm();renderPropertyIdentityPreview();}
+function setConfiguration(value){state.configuration=value;updateConfigurationCards();saveDraft();renderPropertyIdentityPreview();}
 function setCover(i){state.coverIndex=i;renderPhotos();saveDraft();}
 // Please review and correct every field before continuing; publishing remains a manual owner action.
-function detectVoiceLanguage(text){
- const value=String(text||"");
- if(/[ऀ-ॿ]/.test(value))return "hi";
- const lower=value.toLowerCase();
- if(/\b(mera|meri|mujhe|chahiye|hai|mein|me|ka|ki|ke|kiraya|ghar|makaan|bhk|rent|flat|furnished|semi furnished)\b/.test(lower))return "hi";
- return "en";
-}
-function voiceText(hi,en){return state.voice.language==="en"?en:hi;}
-function setVoiceState(label,recording){
- const stateEl=$("#gdrStudioVoiceState"),start=$("#gdrStudioVoiceStart");
- if(stateEl){stateEl.textContent=label;stateEl.dataset.status=label;}
- if(start){start.classList.toggle("is-recording",!!recording);start.textContent=recording?"● Listening…":"Start speaking";}
-}
-function setVoiceReply(text){
- const reply=$("#gdrStudioVoiceReply");if(reply)reply.textContent=text;
- state.voice.lastReply=text;
-}
-function speakVoice(text,after){
- state.voice.lastReply=text;
- const reply=$("#gdrStudioVoiceReply");if(reply)reply.textContent=text;
- if(state.voice.muted||!window.speechSynthesis||!window.SpeechSynthesisUtterance){state.voice.speaking=false;if(typeof after==="function")after();return;}
- try{
-  window.speechSynthesis.cancel();state.voice.speaking=true;
-  if(state.recognition){const oldRecognition=state.recognition;state.recognition=null;state.recording=false;state.voice.session++;try{oldRecognition.abort?oldRecognition.abort():oldRecognition.stop();}catch(e){}}
-  const utterance=new SpeechSynthesisUtterance(text),language=state.voice.language==="en"?"en-IN":"hi-IN";
-  utterance.lang=language;utterance.rate=.96;utterance.pitch=1;
-  const voices=window.speechSynthesis.getVoices?window.speechSynthesis.getVoices():[];
-  const voice=voices.find(v=>String(v.lang||"").toLowerCase()===language.toLowerCase())||voices.find(v=>String(v.lang||"").toLowerCase().startsWith(state.voice.language==="en"?"en":"hi"));
-  if(voice)utterance.voice=voice;
-  utterance.onend=()=>{state.voice.speaking=false;if(typeof after==="function")after();};
-  utterance.onerror=()=>{state.voice.speaking=false;if(typeof after==="function")after();};
-  window.speechSynthesis.speak(utterance);
- }catch(error){state.voice.speaking=false;if(typeof after==="function")after();}
-}
-function amountFromText(text){
- const s=String(text||"").toLowerCase().replace(/,/g," ");
- let m=s.match(/\b(\d+(?:\.\d+)?)\s*(k|thousand|हज़ार|हजार)\b/);
- if(m)return Math.round(Number(m[1])*1000);
- m=s.match(/\b(\d{3,8})\b/);if(m)return Number(m[1]);
- const words={one:1,ek:1,two:2,do:2,three:3,teen:3,four:4,char:4,five:5,paanch:5,ten:10,das:10,fifteen:15,pandrah:15,twenty:20,bees:20,thirty:30,tees:30,fifty:50,pachaas:50};
- const wordMatch=s.match(/\b(one|ek|two|do|three|teen|four|char|five|paanch|ten|das|fifteen|pandrah|twenty|bees|thirty|tees|fifty|pachaas)\s+(?:thousand|hazaar|hazar)\b/);
- if(wordMatch&&words[wordMatch[1]])return words[wordMatch[1]]*1000;
- return null;
-}
-function extractVoiceDetails(text){
- const raw=String(text||"").trim(),t=raw.toLowerCase(),out={};
- if(/\b(pg|paying guest)\b/.test(t))out.propertyType="pg";
- else if(/\b(hostel)\b/.test(t))out.propertyType="hostel";
- else if(/\b(villa)\b/.test(t))out.propertyType="villa";
- else if(/\b(independent house|standalone house|separate house)\b/.test(t))out.propertyType="independent_house";
- else if(/\b(single\s+)?room\b/.test(t)||/कमरा|कमरे/.test(t))out.propertyType="room";
- else if(/\b(flat|apartment)\b/.test(t)||/फ्लैट|अपार्टमेंट/.test(t))out.propertyType="apartment";
- else if(/\b(other property|other type)\b/.test(t))out.propertyType="other";
- let config=t.match(/\b(5\+\s*bhk|[1-4]\s*bhk|1\s*rk)\b/i);
- if(config)out.configuration=config[1].replace(/\s+/g," ").toUpperCase();
- else{
-  const wordConfig=t.match(/\b(ek|do|teen|char|paanch|panch|one|two|three|four|five)\s*(?:bhk|bedroom)\b/);
-  const map={ek:"1",one:"1",do:"2",two:"2",teen:"3",three:"3",char:"4",four:"4",paanch:"5",panch:"5",five:"5"};
-  if(wordConfig)out.configuration=map[wordConfig[1]]+" BHK";
-  else if(/\bone\s*rk\b|\bek\s*rk\b|1\s*room\s*kitchen|एक\s*आरके/.test(t))out.configuration="1 RK";
-  else{const hindiConfig=t.match(/(एक|दो|तीन|चार|पाँच|पांच)\s*(?:बीएचके|bhk|bedroom)/);const hindiMap={"एक":"1","दो":"2","तीन":"3","चार":"4","पाँच":"5","पांच":"5"};if(hindiConfig)out.configuration=hindiMap[hindiConfig[1]]+" BHK";}
- }
- if(out.configuration&&!out.propertyType)out.propertyType="apartment";
- const furnish=t.match(/\b(semi[\s-]?furnished|partly furnished|partially furnished|thoda furnished|fully furnished|furnished|unfurnished)\b/);
- if(furnish)out.furnishing=/semi|partly|partially|thoda/.test(furnish[1])?"Semi-Furnished":/unfurnished/.test(furnish[1])?"Unfurnished":"Furnished";
- const depIdx=t.search(/security deposit|deposit/),rentIdx=t.search(/rent|kiraya|किराया|monthly/);
- if(depIdx>=0){const n=amountFromText(raw.slice(depIdx,depIdx+90));if(n!==null)out.deposit=String(n);}
- if(rentIdx>=0){const n=amountFromText(raw.slice(rentIdx,Math.min(raw.length,rentIdx+100)));if(n!==null)out.rent=String(n);}
- else{
-  const currency=raw.match(/(?:₹|rs\.?|rupees?|rupee|rupaye)\s*([\d,]+(?:\s*(?:k|thousand))?)/i);
-  if(currency){const n=amountFromText(currency[0]);if(n!==null)out.rent=String(n);}
-  else{const trailing=raw.match(/([\d,]+(?:\s*(?:k|thousand))?)\s*(?:rupees?|rupee|rupaye|रुपये|रुपए)/i);if(trailing){const n=amountFromText(trailing[1]);if(n!==null)out.rent=String(n);}}
- }
- if(!out.rent&&!out.deposit&&state.voice.lastField==="rent"){const n=amountFromText(raw);if(n!==null)out.rent=String(n);}
- if(!out.rent&&!out.deposit&&state.voice.lastField==="deposit"){const n=amountFromText(raw);if(n!==null)out.deposit=String(n);}
- const pin=raw.match(/\b([1-9][0-9]{5})\b/);if(pin)out.pincode=pin[1];
- const locationPatterns=[
-  /(?:location|address|area)\s*(?:is|:)?\s+(.+?)(?=\s+(?:rent|kiraya|deposit|security|furnished|unfurnished|semi[\s-]?furnished|pin|pincode)\b|[.!?]|$)/i,
-  /(?:in|at)\s+([a-z0-9][a-z0-9 ,'-]{2,75}?)(?=\s+(?:rent|kiraya|deposit|security|furnished|unfurnished|semi[\s-]?furnished|monthly|and rent)\b|[.!?]|$)/i,
-  /([a-z][a-z0-9 ,'-]{2,65}?)\s+(?:mein|me)\b/i,
-  /(?:में|मे)\s*([ऀ-ॿa-zA-Z0-9 ,'-]{3,70}?)(?=\s*(?:है|और|किराया|₹|$))/i
- ];
- for(const pattern of locationPatterns){const m=raw.match(pattern);if(m){const address=m[1].trim().replace(/\s+/g," ").replace(/^(mera|meri|my|property|flat|house|home)\s+/i,"").replace(/\s+(hai|is)$/i,"");if(address.length>=3&&!/^(a property|property|flat|apartment)$/i.test(address))out.address=address;break;}}
- if(!out.address&&state.voice.lastField==="address"){
-  const cityPattern=/\b(bhopal|singrauli|indore|jabalpur|gwalior|ujjain|rewa|satna|delhi|mumbai|pune|jaipur|lucknow|hyderabad|chennai|kolkata|bengaluru|bangalore)\b|भोपाल|सिंगरौली|इंदौर|जबलपुर|ग्वालियर|उज्जैन|रीवा|सतना|दिल्ली|मुंबई|पुणे|जयपुर|लखनऊ/i;
-  if(cityPattern.test(raw))out.address=raw.replace(/^(?:my|mera|meri|property|flat|apartment|house|home)\s+/i,"").replace(/\b(?:is|in|at|mein|me|hai|location|address)\b/gi," ").replace(/\s+/g," ").trim();
- }
- const room=t.match(/\b(single|double|triple|shared)\s*(?:sharing|room)?\b/);if(room)out.roomType=room[1][0].toUpperCase()+room[1].slice(1);
- const gender=t.match(/\b(male|female|anyone|both)\b/);if(gender)out.gender=gender[1]==="both"||gender[1]==="anyone"?"Any":gender[1][0].toUpperCase()+gender[1].slice(1);
- const total=t.match(/\btotal\s*beds?\s*(?:is|are|of)?\s*(\d{1,3})\b/);if(total)out.totalBeds=total[1];
- const available=t.match(/\bavailable\s*beds?\s*(?:is|are|of)?\s*(\d{1,3})\b/);if(available)out.availableBeds=available[1];
- if(/\b(meals included|food included)\b/.test(t))out.foodIncluded="yes";else if(/\b(no meals|food not included)\b/.test(t))out.foodIncluded="no";
- return out;
-}
-function voiceFieldLabel(key){return ({propertyType:"Property type",configuration:"Configuration",rent:"Monthly rent",deposit:"Security deposit",furnishing:"Furnishing",address:"Location",pincode:"PIN code",roomType:"Room type",gender:"Guest preference",totalBeds:"Total beds",availableBeds:"Available beds",foodIncluded:"Meals"})[key]||key;}
-function voiceFieldValue(key,value){if(key==="propertyType")return typeLabels[value]||value;if(key==="rent"||key==="deposit")return formatINR(value);if(key==="foodIncluded")return value==="yes"?"Meals included":"No meals";return String(value);}
-
-function renderLiveVoiceForm(){
- const box=$("#gdrStudioLiveFields");if(!box)return;
- const fields=[
-  ["propertyType","Property type",typeLabels[state.propertyType]||"",0],
-  ["configuration","BHK / configuration",state.configuration||"",0],
-  ["rent","Monthly rent",state.rent?formatINR(state.rent):"",1],
-  ["deposit","Security deposit",state.deposit?formatINR(state.deposit):"",1],
-  ["address","Property location",state.address||"",2],
-  ["pincode","PIN code",state.pincode||"",2],
-  ["furnishing","Furnishing",state.furnishing||"",1],
-  ["roomType","Room type",state.roomType||"",0],
-  ["gender","Guest preference",state.gender||"",0],
-  ["totalBeds","Total beds",state.totalBeds||"",0],
-  ["availableBeds","Available beds",state.availableBeds||"",0],
-  ["foodIncluded","Meals",state.foodIncluded==="yes"?"Meals included":state.foodIncluded==="no"?"No meals":"",0]
- ];
- const required=["propertyType","address","rent"];
- if(["apartment","independent_house","villa"].includes(state.propertyType))required.push("configuration");
- if(["pg","hostel"].includes(state.propertyType))required.push("roomType","gender","totalBeds","availableBeds");
- const completed=required.filter(key=>!!currentVoiceValue(key)).length;
- const percent=Math.round(completed/required.length*100);
- const count=$("#gdrStudioLiveProgressText");
- if(count)count.textContent=completed+" of "+required.length+" required details added";
- const bar=$("#gdrStudioLiveProgressFill");if(bar)bar.style.width=percent+"%";
- box.innerHTML=fields.map(([key,label,value,step])=>{
-  const filled=!!value;
-  return '<div class="gdr-studio-live-field'+(filled?' is-filled':'')+'">'+
-   '<span class="gdr-studio-live-field-copy"><small>'+escapeHtml(label)+'</small><strong>'+(filled?escapeHtml(value):'Not added yet')+'</strong></span>'+
-   '<button type="button" data-gdr-voice-edit="'+key+'" aria-label="Edit '+escapeHtml(label)+'">'+(filled?'✎ Edit':'＋ Add')+'</button>'+
-   '</div>';
- }).join("");
-}
-function editVoiceField(key){
- const steps={propertyType:0,configuration:0,rent:1,deposit:1,furnishing:1,address:2,pincode:2,roomType:0,gender:0,totalBeds:0,availableBeds:0,foodIncluded:0};
- if(!Object.prototype.hasOwnProperty.call(steps,key))return;
- state.step=steps[key];updateStep();
- const ids={rent:"gdrStudioRent",deposit:"gdrStudioDeposit",furnishing:"gdrStudioFurnishing",address:"gdrStudioLocation",pincode:"gdrStudioPincode",roomType:"gdrStudioRoomType",gender:"gdrStudioGender",totalBeds:"gdrStudioTotalBeds",availableBeds:"gdrStudioAvailableBeds",foodIncluded:"gdrStudioFoodIncluded"};
- const target=ids[key]?$("#"+ids[key]):(key==="configuration"?$("#gdrStudioConfigurationOptions"):key==="propertyType"?$("[data-gdr-property-type]"):$("#gdrStudioMain"));
- target?.focus?.({preventScroll:true});target?.scrollIntoView?.({behavior:"smooth",block:"center"});
-}
-
-function renderVoicePending(){
- const box=$("#gdrStudioVoicePending"),actions=$("#gdrStudioVoiceConfirmActions");if(!box||!actions)return;
- const entries=Object.entries(state.voice.pending||{});if(!entries.length){box.hidden=true;actions.hidden=true;return;}
- box.hidden=false;actions.hidden=false;box.replaceChildren();
- const heading=document.createElement("strong");heading.textContent=voiceText("मैंने ये जानकारी समझी है:","I understood these details:");box.appendChild(heading);
- entries.forEach(([key,value])=>{const row=document.createElement("div"),label=document.createElement("span"),val=document.createElement("b");label.textContent=voiceFieldLabel(key);val.textContent=voiceFieldValue(key,value);row.append(label,val);box.appendChild(row);});
-}
-function currentVoiceValue(key){return ({propertyType:state.propertyType,configuration:state.configuration,rent:state.rent,deposit:state.deposit,furnishing:state.furnishing,address:state.address,pincode:state.pincode,roomType:state.roomType,gender:state.gender,totalBeds:state.totalBeds,availableBeds:state.availableBeds,foodIncluded:state.foodIncluded})[key]||"";}
-function applyVoiceValues(pending){
- const values=pending||{};
- Object.entries(values).forEach(([key,value])=>{
-  if(key==="propertyType")selectedType(value);
-  else if(key==="configuration")setConfiguration(value);
-  else if(key==="address"){
-   state.address=value;state.lat=null;state.lng=null;
-   const el=$("#gdrStudioLocation");if(el){el.value=value;el.dispatchEvent(new Event("input",{bubbles:true}));}
-  }else if(key==="pincode"){
-   state.pincode=value;const el=$("#gdrStudioPincode");if(el){el.value=value;el.dispatchEvent(new Event("input",{bubbles:true}));}
-  }else if(["rent","deposit","furnishing","roomType","gender","totalBeds","availableBeds","foodIncluded"].includes(key)){
-   state[key]=value;
-   const ids={rent:"gdrStudioRent",deposit:"gdrStudioDeposit",furnishing:"gdrStudioFurnishing",roomType:"gdrStudioRoomType",gender:"gdrStudioGender",totalBeds:"gdrStudioTotalBeds",availableBeds:"gdrStudioAvailableBeds",foodIncluded:"gdrStudioFoodIncluded"};
-   const el=$("#"+ids[key]);if(el){el.value=value;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));}
-  }
- });
- syncFormFromState();saveDraft();
- const stepFor={propertyType:0,configuration:0,rent:1,deposit:1,furnishing:1,address:2,pincode:2};
- renderLiveVoiceForm();
- const firstKey=Object.keys(values).find(key=>Object.prototype.hasOwnProperty.call(stepFor,key));
- if(firstKey){
-  state.step=stepFor[firstKey];updateStep();
-  const focusIds={rent:"gdrStudioRent",deposit:"gdrStudioDeposit",furnishing:"gdrStudioFurnishing",address:"gdrStudioLocation",pincode:"gdrStudioPincode"};
-  const focus=$("#"+(focusIds[firstKey]||"gdrStudioStepTitle"));
-  setTimeout(()=>{focus?.focus?.({preventScroll:true});focus?.scrollIntoView?.({behavior:"smooth",block:"center"});},80);
- }
-}
-function applyVoicePending(){
- applyVoiceValues(state.voice.pending);
- state.voice.pending={};state.voice.awaitingConfirmation=false;renderVoicePending();
-}
-function nextVoiceQuestion(){
- const home=["apartment","independent_house","villa","other"].includes(state.propertyType);let field="",question="";
- if(!state.propertyType){field="propertyType";question=voiceText("आप किस तरह की property list करना चाहते हैं—room, flat, independent house, villa, PG या hostel?","What kind of property would you like to list: room, flat, independent house, villa, PG or hostel?");}
- else if(home&&!state.configuration&&state.propertyType!=="other"){field="configuration";question=voiceText("कितना configuration है—1 RK, 1 BHK, 2 BHK या कुछ और?","What is the configuration: 1 RK, 1 BHK, 2 BHK or something else?");}
- else if(!state.address){field="address";question=voiceText("Property किस area और city में है?","Which area and city is the property in?");}
- else if(!state.rent){field="rent";question=voiceText("Monthly rent कितना रखना चाहेंगे?","What monthly rent would you like to set?");}
- else if(!state.deposit&&!state.voice.skippedDeposit){field="deposit";question=voiceText("Security deposit कितना है? अगर अभी तय नहीं है तो skip बोल सकते हैं।","What is the security deposit? Say skip if you have not decided yet.");}
- else if(!state.furnishing){field="furnishing";question=voiceText("Property furnished, semi-furnished या unfurnished है?","Is the property furnished, semi-furnished or unfurnished?");}
- else if(["pg","hostel"].includes(state.propertyType)&&!state.roomType){field="roomType";question=voiceText("Room type क्या है—single, double sharing, triple sharing या shared?","What is the room type: single, double sharing, triple sharing or shared?");}
- else if(["pg","hostel"].includes(state.propertyType)&&!state.gender){field="gender";question=voiceText("यह PG किसके लिए है—male, female या anyone?","Who can stay: male, female or anyone?");}
- else if(["pg","hostel"].includes(state.propertyType)&&!state.totalBeds){field="totalBeds";question=voiceText("कुल कितने beds हैं?","How many beds are there in total?");}
- else if(["pg","hostel"].includes(state.propertyType)&&!state.availableBeds){field="availableBeds";question=voiceText("अभी कितने beds available हैं?","How many beds are currently available?");}
- else if(["pg","hostel"].includes(state.propertyType)&&!state.foodIncluded&&!state.voice.skippedFood){field="foodIncluded";question=voiceText("क्या meals included हैं? हाँ या नहीं बोलें, या skip कर सकते हैं।","Are meals included? Say yes or no, or say skip.");}
- else{field="complete";question=voiceText("बहुत बढ़िया! ज़रूरी details पूरी हो गई हैं। अब photos और बाकी details जोड़कर preview में सब check करें।","Great! The key details are complete. Add photos and the remaining details, then review the preview.");}
- state.voice.lastField=field;state.voice.lastQuestion=question;speakVoice(question);
-}
-function isVoiceYes(text){return /^(haan|han|ha|yes|yeah|correct|right|bilkul|sahi|correct hai|that's right|ठीक|हाँ|हां|जी|सही|बिल्कुल)(?:[\s,.!?]|$)/i.test(String(text||"").trim());}
-function isVoiceNo(text){return /^(nahi|nahin|no|wrong|galat|नहीं|नही|गलत)(?:[\s,.!?]|$)/i.test(String(text||"").trim());}
-function processVoiceTurn(text){
- const raw=String(text||"").trim();if(!raw)return;
- state.voice.finalText=(state.voice.finalText?state.voice.finalText+" ":"")+raw;
- state.voice.interimText="";updateVoiceTranscript();if(/[ऀ-ॿ]/.test(raw))state.voice.language="hi";const lower=raw.toLowerCase();
- if(/\b(start again|restart|dobara shuru)\b|फिर से शुरू/.test(lower)){state.voice.finalText="";state.voice.turnText="";state.voice.interimText="";state.voice.pending={};state.voice.awaitingConfirmation=false;updateVoiceTranscript();renderVoicePending();speakVoice(voiceText("ठीक है, नई शुरुआत करते हैं। अपनी property के बारे में बताइए।","Let's start again. Tell me about your property."));return;}
- if(/\b(go back|back one step|peeche jao)\b|पीछे जाओ/.test(lower)){state.step=Math.max(0,state.step-1);updateStep();speakVoice(voiceText("ठीक है, पिछले step पर आ गए हैं।","Okay, I've moved to the previous step."));return;}
- if(/\b(continue listing|next step|aage chalo)\b|आगे चलो/.test(lower)){state.step=Math.min(4,state.step+1);updateStep();speakVoice(voiceText("ठीक है, listing के अगले step पर चलते हैं।","Okay, moving to the next listing step."));return;}
- if(/\b(stop listening|stop microphone|band karo|mic band)\b|रोक दो|बंद करो/.test(lower)){stopVoice();setVoiceReply(voiceText("ठीक है, microphone रोक दिया है।","Okay, I stopped listening."));return;}
- if(/\b(repeat|say again|dobara bolo|phir se bolo|फिर से बोलो|दोहराओ)\b/.test(lower)){speakVoice(state.voice.lastQuestion||state.voice.lastReply);return;}
- if(/\b(show details|details dikhao|meri details|सब दिखाओ|जानकारी दिखाओ)\b/.test(lower)){const keys=["propertyType","configuration","address","rent","deposit","furnishing"];const summary=keys.map(k=>currentVoiceValue(k)?voiceFieldLabel(k)+": "+voiceFieldValue(k,currentVoiceValue(k)):"").filter(Boolean).join(". ");speakVoice(summary||voiceText("अभी कोई detail नहीं भरी गई है।","No details have been entered yet."));return;}
- if(/\b(submit|publish|list my property|property submit|publish my property)\b/.test(lower)||/सबमिट|पब्लिश/.test(lower)){speakVoice(voiceText("मैं आपकी property अपने आप publish नहीं करूँगा। Preview में details check करके Publish My Property दबाएँ।","I won't publish automatically. Review the preview and press Publish My Property yourself."));return;}
- if(state.voice.awaitingConfirmation&&isVoiceYes(raw)){
-  state.voice.pending={};state.voice.awaitingConfirmation=false;renderVoicePending();
-  speakVoice(voiceText("ठीक है, details form में update हैं। अब अगली जानकारी लेते हैं।","Confirmed. The details are already updated in your form. Let's collect the next item."),nextVoiceQuestion);return;
- }
- if(state.voice.awaitingConfirmation&&isVoiceNo(raw)){
-  const correction=extractVoiceDetails(raw);
-  if(Object.keys(correction).length){
-   state.voice.pending={...correction};applyVoiceValues(correction);renderVoicePending();
-   const summary=Object.entries(state.voice.pending).map(([key,value])=>voiceFieldLabel(key)+" "+voiceFieldValue(key,value)).join(", ");
-   speakVoice(voiceText("ठीक है, मैंने form में correction कर दिया है: ","Okay, I updated the form with: ")+summary+voiceText(". आप इसे manually भी edit कर सकते हैं। Confirm details दबाएँ।",". You can also edit it manually. Press Confirm details when ready."));
-   return;
-  }
-  state.voice.pending={};state.voice.awaitingConfirmation=false;renderVoicePending();
-  speakVoice(voiceText("कोई बात नहीं। सही detail बताइए।","No problem. Tell me the correct detail."));return;
- }
- if(/\b(skip|chhodo)\b|छोड़ो|स्किप/.test(lower)){if(state.voice.lastField==="deposit"){state.voice.skippedDeposit=true;nextVoiceQuestion();return;}if(state.voice.lastField==="foodIncluded"){state.voice.skippedFood=true;nextVoiceQuestion();return;}speakVoice(voiceText("ठीक है, इस optional detail को बाद में भर सकते हैं।","Okay, you can fill this optional detail later."));return;}
- const extracted=extractVoiceDetails(raw);
- if(!Object.keys(extracted).length){speakVoice(voiceText("मैं आपकी बात पूरी तरह नहीं समझ पाया। कृपया property type, location या rent जैसी detail फिर से बताइए।","I couldn't identify a property detail. Please repeat the property type, location or rent."));return;}
- state.voice.pending={...state.voice.pending,...extracted};
- applyVoiceValues(extracted);
- state.voice.awaitingConfirmation=true;renderVoicePending();
- const summary=Object.entries(state.voice.pending).map(([key,value])=>voiceFieldLabel(key)+" "+voiceFieldValue(key,value)).join(", ");
- speakVoice(voiceText("मैंने details आपके actual form में update कर दी हैं: ","I updated these details in your actual form: ")+summary+voiceText(". आप अभी manually edit कर सकते हैं। Confirm details दबाकर आगे बढ़ें।",". You can edit them now. Press Confirm details to continue."));
-}
-function updateVoiceTranscript(){const area=$("#gdrStudioVoiceTranscript");if(area)area.value=[state.voice.finalText,state.voice.turnText,state.voice.interimText].filter(Boolean).join(" ").trim();}
-function updateVoiceTranscript(){const area=$("#gdrStudioVoiceTranscript");if(area)area.value=[state.voice.finalText,state.voice.turnText,state.voice.interimText].filter(Boolean).join(" ").trim();}
-function startVoiceRecognition(){
- if(!state.voice.active||state.voice.manualStop||state.voice.speaking||state.recognition)return;
- const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Speech){
-  state.voice.active=false;state.recording=false;setVoiceState("VOICE INPUT UNAVAILABLE",false);
-  setVoiceReply(voiceText("इस browser में voice recognition उपलब्ध नहीं है। नीचे type करके भी details भर सकते हैं।","Voice recognition is unavailable in this browser. You can type details below."));
-  return;
- }
- const rec=new Speech(),session=++state.voice.session;
- rec.lang=String($("#gdrStudioVoiceLanguage")?.value||"hi-IN").startsWith("en")?"en-IN":"hi-IN";
- rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=1;
- state.recognition=rec;state.voice.turnText="";state.voice.interimText="";
- rec.onstart=()=>{
-  if(session!==state.voice.session)return;
-  state.recording=true;setVoiceState("LISTENING · SPEAK NATURALLY",true);
-  const status=$("#gdrStudioVoiceStatus");if(status)status.textContent=voiceText("मैं सुन रहा हूँ। अपनी एक instruction बोलें; फिर microphone अपने आप बंद हो जाएगा।","Listening for one instruction. The microphone will stop automatically after this turn.");
- };
- rec.onresult=e=>{
-  if(session!==state.voice.session)return;
-  let interim="";
-  for(let i=e.resultIndex;i<e.results.length;i++){
-   const result=e.results[i],spoken=result[0]&&result[0].transcript||"";
-   if(result.isFinal&&spoken.trim())state.voice.turnText+=(state.voice.turnText?" ":"")+spoken.trim();
-   else interim+=spoken;
-  }
-  state.voice.interimText=interim;updateVoiceTranscript();
- };
- rec.onerror=e=>{
-  if(session!==state.voice.session)return;
-  state.voice.session++;state.voice.active=false;state.recording=false;state.recognition=null;
-  if(state.voice.turnTimer)clearTimeout(state.voice.turnTimer);
-  setVoiceState("MICROPHONE NEEDS ATTENTION",false);
-  const errors={
-   "not-allowed":voiceText("Microphone permission blocked है। Chrome site settings में अनुमति दें।","Microphone permission is blocked. Allow it in Chrome site settings."),
-   "service-not-allowed":voiceText("Browser speech recognition service blocked है। Network और browser settings check करें।","The browser speech recognition service is blocked. Check network and browser settings."),
-   "audio-capture":voiceText("Microphone device नहीं मिल रहा। Windows input device check करें।","No microphone input device was found. Check your Windows input device."),
-   "network":voiceText("Speech recognition service तक network connection नहीं पहुँच रहा। Internet check करें या text type करें।","The speech recognition service could not be reached. Check your internet connection or type instead."),
-   "no-speech":voiceText("कोई आवाज़ detect नहीं हुई। फिर से Start speaking दबाएँ।","No speech was detected. Press Start speaking and try again."),
-   "language-not-supported":voiceText("यह language browser में supported नहीं है। दूसरी language चुनें।","This language is not supported by the browser. Select another language.")
-  };
-  setVoiceReply(errors[e.error]||voiceText("Voice recognition error: "+String(e.error||"unknown"),"Voice recognition error: "+String(e.error||"unknown")));
- };
- rec.onend=()=>{
-  if(session!==state.voice.session)return;
-  const spoken=String(state.voice.turnText||"").trim();
-  state.recognition=null;state.recording=false;state.voice.active=false;
-  state.voice.interimText="";state.voice.turnText="";
-  setVoiceState("READY · MICROPHONE OFF",false);
-  if(spoken)processVoiceTurn(spoken);
-  else{
-   const status=$("#gdrStudioVoiceStatus");
-   if(status)status.textContent=voiceText("Microphone बंद है। अगली बात कहने के लिए Start speaking दबाएँ।","Microphone is off. Press Start speaking for your next instruction.");
-  }
- };
- try{rec.start();}
- catch(error){
-  state.voice.active=false;state.recording=false;state.recognition=null;state.voice.session++;
-  setVoiceState("READY · MICROPHONE OFF",false);
-  setVoiceReply(voiceText("Microphone start नहीं हो पाया: "+(error&&error.message||"unknown error"),"Could not start microphone: "+(error&&error.message||"unknown error")));
- }
-}
-function startVoice(){
- const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Speech){
-  setVoiceState("VOICE INPUT UNAVAILABLE",false);
-  setVoiceReply(voiceText("इस browser में voice input उपलब्ध नहीं है। नीचे manually type कर सकते हैं।","Voice input is unavailable in this browser. You can type manually below."));
-  return;
- }
- if(state.voice.active||state.recording)return;
- state.voice.manualStop=false;state.voice.permissionBlocked=false;state.voice.active=true;
- if(window.speechSynthesis)window.speechSynthesis.cancel();
- state.voice.speaking=false;
- const status=$("#gdrStudioVoiceStatus");if(status)status.textContent=voiceText("Microphone शुरू हो रहा है…","Starting microphone…");
- setVoiceState("STARTING",true);startVoiceRecognition();
-}
-function stopVoice(){
- state.voice.active=false;state.voice.manualStop=true;state.recording=false;state.voice.session++;
- if(state.voice.restartTimer)clearTimeout(state.voice.restartTimer);state.voice.restartTimer=null;
- if(state.voice.turnTimer)clearTimeout(state.voice.turnTimer);state.voice.turnTimer=null;
- if(state.recognition){const rec=state.recognition;state.recognition=null;try{rec.abort?rec.abort():rec.stop();}catch(e){}}
- if(window.speechSynthesis)window.speechSynthesis.cancel();
- state.voice.speaking=false;state.voice.interimText="";state.voice.turnText="";
- setVoiceState("MICROPHONE OFF",false);
- const status=$("#gdrStudioVoiceStatus");if(status)status.textContent=voiceText("Microphone पूरी तरह बंद है। अगली बार बोलने के लिए Start speaking दबाएँ।","Microphone is off. Press Start speaking when you want to speak again.");
-}
-function toggleVoiceMute(){
- state.voice.muted=!state.voice.muted;const btn=$("#gdrStudioVoiceMute");
- if(btn){btn.textContent=state.voice.muted?"🔇 Voice muted":"🔊 Voice on";btn.setAttribute("aria-pressed",state.voice.muted?"true":"false");}
- if(state.voice.muted&&window.speechSynthesis){window.speechSynthesis.cancel();state.voice.speaking=false;}
-}
-
 function bindEvents(){
  const root=studio();if(!root||root.dataset.bound==="1")return;root.dataset.bound="1";
- renderLiveVoiceForm();
+ 
  initStepSwipe(root);
  // Disable browser-saved suggestions for all listing inputs.
  $$("input,select,textarea",root).forEach(el=>{
@@ -1717,12 +1382,10 @@ function bindEvents(){
   const category=e.target.closest("[data-gdr-property-category]");if(category){selectPropertyCategory(category.dataset.gdrPropertyCategory);return;}
   const type=e.target.closest("[data-gdr-property-type]");if(type){selectedType(type.dataset.gdrPropertyType);return;}
   const config=e.target.closest("[data-gdr-configuration]");if(config){setConfiguration(config.dataset.gdrConfiguration);return;}
-  const edit=e.target.closest("[data-gdr-voice-edit]");if(edit){editVoiceField(edit.dataset.gdrVoiceEdit);return;}
   const step=e.target.closest("[data-gdr-studio-goto]");if(step){goToStep(Number(step.dataset.gdrStudioGoto));return;}
  });
  $("#gdrStudioBack")?.addEventListener("click",()=>goToStep(state.step-1));
  $("#gdrStudioFormNext")?.addEventListener("click",()=>goToStep(state.step+1));
- $("#gdrStudioNext")?.addEventListener("click",()=>goToStep(state.step+1));
  $("#gdrStudioClose")?.addEventListener("click",close);
  $("#gdrStudioDraftResume")?.addEventListener("click",dismissDraftRecovery);
  $("#gdrStudioDraftStartFresh")?.addEventListener("click",async()=>{
@@ -1736,7 +1399,7 @@ function bindEvents(){
   e.target.removeAttribute("aria-invalid");saveDraft();renderPropertyIdentityPreview();
  });
  $("#gdrStudioLocation")?.addEventListener("input",e=>{
-  state.address=e.target.value;state.pincode="";clearStudioCoordinateSelection();if(state.voice.pending&&Object.prototype.hasOwnProperty.call(state.voice.pending,"address"))state.voice.pending.address=state.address;const pin=$("#gdrStudioPincode");if(pin)pin.value="";state.nearbyPlaces=[];renderNearby();saveDraft();renderLiveVoiceForm();
+  state.address=e.target.value;state.pincode="";clearStudioCoordinateSelection();const pin=$("#gdrStudioPincode");if(pin)pin.value="";state.nearbyPlaces=[];renderNearby();saveDraft();
   if(searchTimer)clearTimeout(searchTimer);
   renderPropertyIdentityPreview();
   const q=e.target.value.trim();if(q.length<3){$("#gdrStudioLocationSuggestions").hidden=true;updateLocationStatus();return;}
@@ -1745,18 +1408,18 @@ function bindEvents(){
  $("#gdrStudioPincode")?.addEventListener("input",e=>{
   const nextPin=e.target.value.replace(/\D/g,"").slice(0,6);e.target.value=nextPin;
   if(nextPin!==state.pincode)invalidateStudioLocationForPinChange(nextPin);else state.pincode=nextPin;
-  if(state.voice.pending&&Object.prototype.hasOwnProperty.call(state.voice.pending,"pincode"))state.voice.pending.pincode=state.pincode;
+  
   if(pinResolveTimer){clearTimeout(pinResolveTimer);pinResolveTimer=null;}
   if(nextPin.length===6)pinResolveTimer=setTimeout(()=>resolveStudioPincode(nextPin),450);
-  saveDraft();renderLiveVoiceForm();
+  saveDraft();
  });
  $("#gdrStudioPincode")?.addEventListener("change",e=>{const pin=String(e.target.value||"").replace(/\D/g,"").slice(0,6);if(pin.length===6)resolveStudioPincode(pin);});
  $("#gdrStudioPincode")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const pin=String(e.target.value||"").replace(/\D/g,"").slice(0,6);if(pin.length===6)resolveStudioPincode(pin);}});
 
  ["gdrStudioRent","gdrStudioDeposit","gdrStudioFurnishing","gdrStudioDescription","gdrStudioRoomType","gdrStudioGender","gdrStudioTotalBeds","gdrStudioAvailableBeds","gdrStudioFoodIncluded"].forEach(id=>{
   const el=document.getElementById(id);if(!el)return;
-  el.addEventListener("input",()=>{const key={gdrStudioRent:"rent",gdrStudioDeposit:"deposit",gdrStudioFurnishing:"furnishing",gdrStudioDescription:"description",gdrStudioRoomType:"roomType",gdrStudioGender:"gender",gdrStudioTotalBeds:"totalBeds",gdrStudioAvailableBeds:"availableBeds",gdrStudioFoodIncluded:"foodIncluded"}[id];state[key]=el.value;if(state.voice.pending&&Object.prototype.hasOwnProperty.call(state.voice.pending,key))state.voice.pending[key]=el.value;saveDraft();renderLiveVoiceForm();renderPropertyIdentityPreview();});
-  el.addEventListener("change",()=>{const key={gdrStudioRent:"rent",gdrStudioDeposit:"deposit",gdrStudioFurnishing:"furnishing",gdrStudioDescription:"description",gdrStudioRoomType:"roomType",gdrStudioGender:"gender",gdrStudioTotalBeds:"totalBeds",gdrStudioAvailableBeds:"availableBeds",gdrStudioFoodIncluded:"foodIncluded"}[id];state[key]=el.value;if(state.voice.pending&&Object.prototype.hasOwnProperty.call(state.voice.pending,key))state.voice.pending[key]=el.value;saveDraft();renderLiveVoiceForm();renderPropertyIdentityPreview();});
+  el.addEventListener("input",()=>{const key={gdrStudioRent:"rent",gdrStudioDeposit:"deposit",gdrStudioFurnishing:"furnishing",gdrStudioDescription:"description",gdrStudioRoomType:"roomType",gdrStudioGender:"gender",gdrStudioTotalBeds:"totalBeds",gdrStudioAvailableBeds:"availableBeds",gdrStudioFoodIncluded:"foodIncluded"}[id];state[key]=el.value;saveDraft();renderPropertyIdentityPreview();});
+  el.addEventListener("change",()=>{const key={gdrStudioRent:"rent",gdrStudioDeposit:"deposit",gdrStudioFurnishing:"furnishing",gdrStudioDescription:"description",gdrStudioRoomType:"roomType",gdrStudioGender:"gender",gdrStudioTotalBeds:"totalBeds",gdrStudioAvailableBeds:"availableBeds",gdrStudioFoodIncluded:"foodIncluded"}[id];state[key]=el.value;saveDraft();renderPropertyIdentityPreview();});
  });
  $("#gdrStudioUseGps")?.addEventListener("click",useGps);
  $("#gdrStudioOpenMap")?.addEventListener("click",openMap);
@@ -1772,13 +1435,6 @@ function bindEvents(){
  }));
  $("#gdrStudioChoosePhotos")?.addEventListener("click",()=>$("#gdrStudioPhotoFiles")?.click());
  $("#gdrStudioTakePhotos")?.addEventListener("click",()=>$("#gdrStudioCameraFiles")?.click());
- $("#gdrStudioVoiceStart")?.addEventListener("click",startVoice);
- $("#gdrStudioVoiceStop")?.addEventListener("click",stopVoice);
- $("#gdrStudioVoiceMute")?.addEventListener("click",toggleVoiceMute);
- $("#gdrStudioVoiceConfirm")?.addEventListener("click",()=>{applyVoicePending();speakVoice(voiceText("ठीक है, details confirm कर दी हैं।","Details confirmed."),nextVoiceQuestion);});
- $("#gdrStudioVoiceEdit")?.addEventListener("click",()=>{const keys=Object.keys(state.voice.pending||{}),steps={propertyType:0,configuration:0,rent:1,deposit:1,furnishing:1,address:2,pincode:2};const key=keys.find(k=>Object.prototype.hasOwnProperty.call(steps,k));state.voice.pending={};state.voice.awaitingConfirmation=false;renderVoicePending();syncFormFromState();state.step=key?steps[key]:0;updateStep();$("#gdrStudioMain")?.scrollIntoView({behavior:"smooth",block:"start"});speakVoice(voiceText("Form खुल गया है। सभी भरी हुई details सुरक्षित हैं; आप उन्हें manually edit कर सकते हैं।","The original form is open. Your entered details are preserved and you can edit them manually."));});
- $("#gdrStudioVoiceLanguage")?.addEventListener("change",e=>{state.voice.language=String(e.target.value||"hi-IN").startsWith("en")?"en":"hi";});
- $("#gdrStudioVoiceTranscript")?.addEventListener("input",e=>{state.voice.finalText=e.target.value;});
  $("#gdrStudioPublish")?.addEventListener("click",publish);
  document.addEventListener("click",e=>{
   const target=e.target&&e.target.closest?e.target:null;
@@ -1888,10 +1544,10 @@ async function init(){
  if(studioRoot)studioRoot.hidden=true;
 }
 let readyPromise=Promise.resolve();
-window.GDRPropertyStudio={open:voice=>open(voice===true),openByVoice:()=>open(true),close:close};
+window.GDRPropertyStudio={open:()=>open(),close:close};
 function bindPropertyStudioLauncher(){
  if(window.__gdrListPropertyLauncherBound===VERSION)return;
- const selector="#gdrListPropertyStart,#gdrListPropertySpeak,#ownerAddPropertyBtn";
+ const selector="#gdrListPropertyStart,#ownerAddPropertyBtn";
  // Window capture runs before document-level dashboard guards. This prevents
  // other owner-dashboard click handlers from swallowing the primary launcher.
  window.addEventListener("click",function(event){
@@ -1909,7 +1565,7 @@ function bindPropertyStudioLauncher(){
   trigger.disabled=true;trigger.setAttribute("aria-busy","true");
   if(trigger.id==="gdrListPropertyStart")trigger.textContent="Opening…";
   Promise.resolve()
-   .then(()=>window.GDRPropertyStudio.open(trigger.id==="gdrListPropertySpeak"))
+   .then(()=>window.GDRPropertyStudio.open())
    .catch(error=>{
     console.error("GharDekho listing launcher failed",error);
     showLauncherFeedback(error&&error.message?error.message:"Could not open Property Studio. Please retry.","error");
