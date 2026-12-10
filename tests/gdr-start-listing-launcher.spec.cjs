@@ -25,8 +25,8 @@ test.describe("GDR owner Start Listing launcher", () => {
         dashboard.classList.add("active");
       }
       window.__gdrStartListingCalls = [];
-      window.GDRPropertyStudio.open = async voice => {
-        window.__gdrStartListingCalls.push(voice);
+      window.GDRPropertyStudio.open = async function() {
+        window.__gdrStartListingCalls.push(arguments.length);
         return true;
       };
     });
@@ -35,7 +35,7 @@ test.describe("GDR owner Start Listing launcher", () => {
     await expect(button).toBeVisible();
     await expect(button).toBeEnabled();
     await button.click();
-    await expect.poll(() => page.evaluate(() => window.__gdrStartListingCalls)).toEqual([false]);
+    await expect.poll(() => page.evaluate(() => window.__gdrStartListingCalls)).toEqual([0]);
     await expect(button).toBeEnabled();
     await expect(button).not.toHaveAttribute("aria-busy", "true");
   });
