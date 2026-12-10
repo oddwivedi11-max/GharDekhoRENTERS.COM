@@ -218,3 +218,18 @@ test("Renter and Owner profile save failures explain missing or duplicate phone 
     assert.match(source, /gdrShowLoginErrorPopup/);
   }
 });
+
+
+test("Owner/Renter access denial and Google provider failures display reason-specific popups", () => {
+  const login = functionSource("async function loginUser()", "// Keep auth actions available");
+  const google = functionSource("async function loginWithGoogle()", "async function forgotPassword()");
+  const signup = functionSource("async function signupUser()", "/* =========================================================\n   GDR AUTH ROUTE");
+  assert.match(login, /Admin access not authorized/);
+  assert.match(login, /Renter access could not be verified/);
+  assert.match(login, /Owner access not available/);
+  assert.match(login, /Owner access could not be verified/);
+  assert.match(google, /Google sign-in failed/);
+  assert.match(google, /Google sign-in unavailable/);
+  assert.match(signup, /Account already exists/);
+  assert.match(signup, /Email verification required/);
+});
