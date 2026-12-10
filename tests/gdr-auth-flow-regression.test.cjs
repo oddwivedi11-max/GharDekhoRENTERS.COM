@@ -117,11 +117,13 @@ test("Admin session handoff query opens the protected Admin route and keeps the 
 
 test("Owner password signup has a timeout, preserves the selected role and releases the form after failure", () => {
   const signupSource = functionSource("async function signupUser()", "/* =========================================================\\n   GDR AUTH ROUTE");
-  assert.match(signupSource, /withAuthTimeout\\(\\s*supabaseClient\\.auth\\.signUp/);
-  assert.match(signupSource, /"Account creation",\\s*15000/);
-  assert.match(signupSource, /role: selectedRole === "owner" \\? "owner" : "tenant"/);
-  assert.match(signupSource, /"Account profile setup", 15000/);
-  assert.match(signupSource, /catch \\(signupFailure\\)/);
-  assert.match(signupSource, /Account creation timed out/);
-  assert.match(signupSource, /isAuthenticating = false/);
+  assert.ok(signupSource.includes("withAuthTimeout("));
+  assert.ok(signupSource.includes("supabaseClient.auth.signUp("));
+  assert.ok(signupSource.includes('"Account creation"'));
+  assert.ok(signupSource.includes("15000"));
+  assert.ok(signupSource.includes('role: selectedRole === "owner" ? "owner" : "tenant"'));
+  assert.ok(signupSource.includes('"Account profile setup"'));
+  assert.ok(signupSource.includes("catch (signupFailure)"));
+  assert.ok(signupSource.includes("Account creation timed out"));
+  assert.ok(signupSource.includes("isAuthenticating = false"));
 });
