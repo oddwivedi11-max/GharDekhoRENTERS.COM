@@ -155,3 +155,15 @@ test("failed Google profile completion returns before dashboard rendering", () =
   assert.match(source, /if \(!oauthProfileReady\) \{[\s\S]*?return;[\s\S]*?\}/);
   assert.match(source, /const fallbackOAuthReady = await completePendingOAuthSignup\(\)/);
 });
+
+
+test("profile writes are read back from public.users before treating name and phone as saved", () => {
+  const oauth = functionSource("async function completePendingOAuthSignup()", "async function switchAccountRole(");
+  const renter = functionSource("async function saveRenterProfile(e)", "function updateOwnerProfileUI(");
+  const owner = functionSource("async function saveOwnerProfile(e)", "async function loadCurrentRental()");
+  for (const source of [oauth, renter, owner]) {
+    assert.match(source, /\.from\("users"\)/);
+    assert.match(source, /\.select\("id,name,email,phone,role,roles"\)/);
+    assert.match(source, /normalizePhone\(savedProfile\.phone \|\| ""\)/);
+  }
+});
