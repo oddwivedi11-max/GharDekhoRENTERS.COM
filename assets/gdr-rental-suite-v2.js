@@ -248,14 +248,23 @@ function addOwnerNearbyAction(){
 }
 
 function removeDuplicateReportButtons(){
- // Remove the redundant renter dashboard report card while preserving the
- // separate Support entry. Keep the existing owner-only cleanup unchanged.
+ // Remove the redundant "Report a Problem" action from the renter dashboard,
+ // regardless of which component/template injected it. Preserve unrelated support links.
  var renter=$("#renterDashboard");
  if(renter){
-  Array.from(renter.querySelectorAll("#gdrxSupport,[data-renter-report-problem]")).forEach(function(node){
-   if(!node.isConnected)return;
-   var label=String(node.textContent||"").replace(/\s+/g," ").trim();
-   if(/\breport\s+a\s+problem\b/i.test(label))node.remove();
+  Array.from(renter.querySelectorAll("button,a,[role='button'],[tabindex],[onclick],#gdrxSupport,[data-renter-report-problem]")).forEach(function(node){
+   if(!node.isConnected||!renter.contains(node))return;
+   var label=String(node.textContent||node.getAttribute("aria-label")||node.getAttribute("title")||"").replace(/\\s+/g," ").trim();
+   if(!/\\breport\\s+a\\s+problem\\b/i.test(label))return;
+   var target=node,parent=node.parentElement,depth=0;
+   while(parent&&parent!==renter&&depth<4){
+    var parentLabel=String(parent.textContent||"").replace(/\\s+/g," ").trim();
+    var actionCount=parent.querySelectorAll("a,button,[role='button'],[tabindex],[onclick]").length;
+    if(/\\breport\\s+a\\s+problem\\b/i.test(parentLabel)&&parentLabel.length<=260&&actionCount<=2){
+     target=parent;parent=parent.parentElement;depth++;
+    }else break;
+   }
+   if(target&&target!==renter)target.remove();
   });
  }
  var scope=$("#ownerDashboard");
@@ -265,9 +274,9 @@ function removeDuplicateReportButtons(){
   if(!node.isConnected)return;
   var target=node,parent=node.parentElement,depth=0;
   while(parent&&parent!==scope&&depth<3){
-   var label=String(parent.textContent||"").replace(/\s+/g," ").trim();
+   var label=String(parent.textContent||"").replace(/\\s+/g," ").trim();
    var actionCount=parent.querySelectorAll("a,button,[role='button'],[tabindex],[onclick]").length;
-   if(/\breport\s+a\s+problem\b/i.test(label)&&label.length<=220&&actionCount<=1){
+   if(/\\breport\\s+a\\s+problem\\b/i.test(label)&&label.length<=220&&actionCount<=1){
     target=parent;parent=parent.parentElement;depth++;
    }else break;
   }
