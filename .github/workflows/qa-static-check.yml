@@ -127,6 +127,7 @@ jobs:
 
       - name: Check standalone frontend modules
         run: |
+          python3 scripts/rehydrate-gdr-main-core.py
           node --check assets/gdr-pincode-search.js
           node --check assets/gdr-main-core.js
           node --test tests/gdr-performance-loading.test.cjs
@@ -181,6 +182,9 @@ jobs:
           node --check tests/gdr-nearby-preservation.spec.cjs
           node --check tests/gdr-role-switch-navigation.test.cjs
           node --test tests/gdr-role-switch-navigation.test.cjs
+          node --check assets/gdr-main-core.js
+          python3 scripts/extract-gdr-main-core.py
+          node --test tests/gdr-performance-loading.test.cjs
 
   auth-browser-regression:
     needs: javascript-syntax

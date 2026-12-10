@@ -113,6 +113,7 @@ jobs:
 
       - name: Validate owner Nearby map modules
         run: |
+          python3 scripts/rehydrate-gdr-main-core.py
           PYTHONPYCACHEPREFIX=/tmp/gdr-pycache python3 -m py_compile scripts/rehydrate-gdr-main-core.py scripts/extract-gdr-main-core.py scripts/patch-owner-dashboard-refresh.py scripts/patch-property-studio.py scripts/patch-auth-login-flow.py
           node --check assets/gdr-property-studio.js
           node --test tests/gdr-property-studio-voice.test.cjs
@@ -163,6 +164,7 @@ jobs:
           node --check assets/gdr-admin-command-center.js
           node --test tests/gdr-admin-command-center.test.cjs
           node --check assets/gdr-main-core.js
+          python3 scripts/extract-gdr-main-core.py
           node --test tests/gdr-performance-loading.test.cjs
 
       - name: Install Playwright test runner for the candidate build
