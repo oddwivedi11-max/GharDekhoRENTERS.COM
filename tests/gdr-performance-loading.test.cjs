@@ -9,6 +9,7 @@ const core = fs.readFileSync(path.join(root, "assets", "gdr-main-core.js"), "utf
 const versionMatches = [...html.matchAll(/gdr-main-core\.js\?v=(build-[0-9a-f]{12})/g)];
 const coreVersion = versionMatches[0]?.[1];
 const headers = fs.readFileSync(path.join(root, "_headers"), "utf8");
+const extractor = fs.readFileSync(path.join(root, "scripts", "extract-gdr-main-core.py"), "utf8");
 
 test("main application JavaScript is an external preloaded cacheable bundle", () => {
   assert.equal(versionMatches.length, 2, "the preload and script must share one build-versioned URL");
@@ -16,6 +17,8 @@ test("main application JavaScript is an external preloaded cacheable bundle", ()
   assert.ok(html.includes(`<link rel="preload" as="script" href="/assets/gdr-main-core.js?v=${coreVersion}">`));
   assert.ok(html.includes(`<script src="/assets/gdr-main-core.js?v=${coreVersion}"></script>`));
   assert.match(headers, /\/assets\/gdr-main-core\.js\s+Cache-Control: public, max-age=31536000, immutable/);
+  assert.ok(extractor.includes("main_core_url = preload_matches[0].group(1)"), "the extracted script must reuse the preload URL");
+  assert.doesNotMatch(extractor, /20261211-core-cache-refresh1|sha256-/, "the extractor must not reintroduce a stale or independent cache key");
   assert.ok(core.length > 300000, "the complete main frontend bundle should have been extracted");
   assert.match(core, /const SUPABASE_URL/);
   assert.match(core, /window\.__gdrSupabaseClient\s*=\s*supabaseClient/);
