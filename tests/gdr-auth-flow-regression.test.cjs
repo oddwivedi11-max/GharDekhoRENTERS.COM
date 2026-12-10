@@ -164,6 +164,6 @@ test("profile writes are read back from public.users before treating name and ph
   for (const source of [oauth, renter, owner]) {
     assert.match(source, /\.from\("users"\)/);
     assert.match(source, /\.select\("id,name,email,phone,role,roles"\)/);
-    assert.match(source, /normalizePhone\\(savedProfile\\.phone\\s*\\|\\|\\s*\"\"\\)/);
+    assert.match(source, /normalizePhone\(savedProfile\.phone\s*\|\|\s*""\)/);
   }
 });
