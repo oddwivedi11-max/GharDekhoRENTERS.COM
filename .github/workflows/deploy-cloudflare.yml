@@ -310,10 +310,22 @@ jobs:
             echo "The redundant Homes near me CTA is still present."
             exit 1
           fi
-          if [[ "$(grep -o 'gdr-owner-property-archive.js' /tmp/gdr-live-index.html | wc -l)" -ne 1 ]]; then
-            echo "The owner property archive script is not included exactly once."
+          archive_script_count="$(python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("/tmp/gdr-live-index.html").read_text(encoding="utf-8", errors="replace")
+          pattern = re.compile(r"""<script\\b[^>]*\\bsrc=["']/assets/gdr-owner-property-archive\\.js(?:\\?[^"']*)?["'][^>]*>""", re.I)
+          print(len(pattern.findall(html)))
+          PY
+          )"
+          echo "Owner archive script tags in canonical production HTML: $archive_script_count"
+          if [[ "$archive_script_count" -ne 1 ]]; then
+            echo "The owner property archive script tag is not included exactly once."
+            grep -n 'gdr-owner-property-archive.js' /tmp/gdr-live-index.html || true
             exit 1
           fi
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-owner-property-archive.js?v=20261109-soft-archive1" -o /tmp/gdr-owner-property-archive.js
+          test -s /tmp/gdr-owner-property-archive.js
           echo "Verified cached main app bundle, duplicate script cleanup and redundant CTA removal."
           echo "Verified Cloudflare production origin: $BASE_URL"
           echo "Live renter assistant script references (root / index):"
