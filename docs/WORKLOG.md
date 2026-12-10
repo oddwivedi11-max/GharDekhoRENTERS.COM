@@ -241,3 +241,13 @@ User decisions recorded:
 - Corrected the Owner profile path so a duplicate number cannot be reported as successfully completed when the database only saves it as an Owner contact number.
 - Added static regression coverage for Google signup field validation, callback profile persistence, mandatory-profile gating, and the no-dashboard-on-failure path. Inline JavaScript parsing passed in the branch review.
 - Production Supabase schema was inspected read-only; existing profile RPCs are reused. No database migration, production data write, account change, Cloudflare deployment or merge to `main` was performed. Mobile number format/uniqueness is checked; SMS OTP verification is not part of this change.
+
+## Authentication reason popups and required profile completion — 2026-12-10
+
+- Extended the existing GharDekho login error dialog with an action button, clear status label and callback. Mandatory profile dialogs cannot be dismissed by clicking the backdrop; the user must choose the completion action.
+- Login now explains missing/invalid email, missing password, incorrect credentials, unverified email, rate limiting, connection timeouts, and Renter/Owner/Admin access failures with specific messages.
+- Any non-admin account whose saved profile lacks a valid full name or Indian mobile number is stopped before dashboard access. The popup lists the missing fields and its Fill in details action opens the correct Renter or Owner profile editor.
+- Added matching popups for Google/password signup validation, OAuth-provider failures, email confirmation, existing accounts, and Renter/Owner profile save failures including duplicate mobile numbers.
+- The Owner/Renter profile editors continue to use the existing Supabase profile RPCs and verify the resulting public.users row before treating the values as saved. Existing complete profiles are not prompted again.
+- Validation: 21 auth-flow regression checks passed; all 34 inline script blocks in index.html passed JavaScript syntax parsing. Mock interaction verified the profile popup remains mandatory and its action opens/focuses the missing field.
+- No production Supabase migration/data write, main-branch merge or Cloudflare deployment was made.
