@@ -3,13 +3,15 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const html = fs.readFileSync("index.html", "utf8");
+const core = fs.readFileSync(path.join(__dirname, "..", "assets", "gdr-main-core.js"), "utf8");
+const appSource = html + "\n" + core;
 
 function functionSource(signature, nextSignature) {
-  const start = html.indexOf(signature);
+  const start = appSource.indexOf(signature);
   assert.notEqual(start, -1, "Missing function: " + signature);
-  const end = html.indexOf(nextSignature, start);
+  const end = appSource.indexOf(nextSignature, start);
   assert.notEqual(end, -1, "Could not find end marker for: " + signature);
-  return html.slice(start, end);
+  return appSource.slice(start, end);
 }
 
 test("explicit renter-to-owner request preserves existing roles before reauthentication", () => {
@@ -35,15 +37,15 @@ test("failed role persistence leaves the renter account unchanged", () => {
 });
 
 test("the renter List a Property action uses explicit owner role enablement", () => {
-  assert.match(html, /renterBecomeOwnerBtn/);
-  assert.match(html, /await switchAccountRole\("owner"\)/);
+  assert.match(appSource, /renterBecomeOwnerBtn/);
+  assert.match(appSource, /await switchAccountRole\("owner"\)/);
 });
 
 test("ordinary Owner login does not silently grant Owner access to a renter-only account", () => {
-  assert.match(html, /Never create Owner access during an ordinary login/);
-  assert.match(html, /if \(!roles\.includes\("owner"\)\)/);
-  assert.match(html, /activeRole = "renter"/);
-  assert.match(html, /localStorage\.setItem\("gd_preferred_role", "renter"\)/);
+  assert.match(appSource, /Never create Owner access during an ordinary login/);
+  assert.match(appSource, /if \(!roles\.includes\("owner"\)\)/);
+  assert.match(appSource, /activeRole = "renter"/);
+  assert.match(appSource, /localStorage\.setItem\("gd_preferred_role", "renter"\)/);
 });
 
 test("role persistence preserves the existing role when enabling the second mode", () => {
