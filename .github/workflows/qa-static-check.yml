@@ -124,6 +124,8 @@ jobs:
       - name: Check standalone frontend modules
         run: |
           node --check assets/gdr-pincode-search.js
+          node --check assets/gdr-main-core.js
+          node --test tests/gdr-performance-loading.test.cjs
           node --check assets/gdr-map-experience.js
           node --check assets/gdr-map-voice.js
           node --check tests/gdr-map-voice.test.cjs

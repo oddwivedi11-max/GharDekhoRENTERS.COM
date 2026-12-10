@@ -50,6 +50,7 @@ jobs:
               ("gdr-owner-renter-page.js", "20261114-renter-detail-route1"),
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
               ("gdr-map-experience.js", "20261210-citywide-location-match3"),
+              ("gdr-main-core.js", "20261210-performance1"),
               ("gdr-property-studio.js", "20261121-pin-required1"),
               ("gdr-property-studio.css", "20261116-property-identity-v1"),
               ("gdr-owner-property-archive.js", "20261109-soft-archive1"),
@@ -157,6 +158,8 @@ jobs:
           node --test tests/gdr-admin-layout.test.cjs
           node --check assets/gdr-admin-command-center.js
           node --test tests/gdr-admin-command-center.test.cjs
+          node --check assets/gdr-main-core.js
+          node --test tests/gdr-performance-loading.test.cjs
 
       - name: Install Playwright test runner for the candidate build
         run: npm install --no-save @playwright/test
@@ -292,6 +295,20 @@ jobs:
           grep -q 'gdr-admin-command-center.css?v=20261110-commandcenter1' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.css?v=20261110-commandcenter1' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.css?v=20261110-commandcenter1' /tmp/gdr-live-login.html
           echo "Verified live Admin Command Center JavaScript, CSS and HTML references."
 
+          # Verify the extracted, cacheable main application bundle and duplicate-control cleanup.
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-main-core.js?v=20261210-performance1" -o /tmp/gdr-main-core.js
+          grep -q 'const SUPABASE_URL' /tmp/gdr-main-core.js
+          grep -q 'window.__gdrSupabaseClient = supabaseClient' /tmp/gdr-main-core.js
+          grep -q 'gdr-main-core.js?v=20261210-performance1' /tmp/gdr-live-root.html || grep -q 'gdr-main-core.js?v=20261210-performance1' /tmp/gdr-live-index.html
+          if grep -q 'id="gdV6NearMe"' /tmp/gdr-live-root.html || grep -q 'id="gdV6NearMe"' /tmp/gdr-live-index.html; then
+            echo "The redundant Homes near me CTA is still present."
+            exit 1
+          fi
+          if [[ "$(grep -o 'gdr-owner-property-archive.js' /tmp/gdr-live-index.html | wc -l)" -ne 1 ]]; then
+            echo "The owner property archive script is not included exactly once."
+            exit 1
+          fi
+          echo "Verified cached main app bundle, duplicate script cleanup and redundant CTA removal."
           echo "Verified Cloudflare production origin: $BASE_URL"
           echo "Live renter assistant script references (root / index):"
           # Root may be routed through a Worker response that omits the static script tag.
