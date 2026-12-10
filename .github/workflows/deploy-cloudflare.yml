@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -314,14 +314,14 @@ jobs:
           archive_script_count="$(python3 - <<'PY'
           from pathlib import Path
           import re
-          html = Path("/tmp/gdr-live-index.html").read_text(encoding="utf-8", errors="replace")
+          html = Path("/tmp/gdr-live-root.html").read_text(encoding="utf-8", errors="replace")
           pattern = re.compile(r"""<script\b[^>]*\bsrc=["']/assets/gdr-owner-property-archive\.js(?:\?[^"']*)?["'][^>]*>""", re.I)
           print(len(pattern.findall(html)))
           PY
           )"
-          echo "Owner archive script tags in canonical production HTML: $archive_script_count"
+          echo "Owner archive script tags in canonical root HTML: $archive_script_count"
           if [[ "$archive_script_count" -ne 1 ]]; then
-            echo "The owner property archive script tag is not included exactly once."
+            echo "The owner property archive script tag is not included exactly once in the canonical root HTML."
             grep -n 'gdr-owner-property-archive.js' /tmp/gdr-live-index.html || true
             exit 1
           fi

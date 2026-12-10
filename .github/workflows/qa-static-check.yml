@@ -62,7 +62,7 @@ concurrency:
 
 jobs:
   javascript-syntax:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout QA branch
         uses: actions/checkout@v4
@@ -187,7 +187,7 @@ jobs:
 
   auth-browser-regression:
     needs: javascript-syntax
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - name: Checkout auth QA branch
