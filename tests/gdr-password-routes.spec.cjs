@@ -1,11 +1,13 @@
 const fs = require('node:fs');
 const { test, expect } = require('@playwright/test');
 
+const html = fs.readFileSync('index.html', 'utf8');
+const core = fs.readFileSync('assets/gdr-main-core.js', 'utf8');
+const appSource = html + '\n' + core;
+
 test.describe('GDR password and route safety regression checks', () => {
   test('owner and renter password change remains simple and does not ask for old password', async () => {
     const html = fs.readFileSync('index.html', 'utf8');
-const core = fs.readFileSync('assets/gdr-main-core.js', 'utf8');
-const appSource = html + '\n' + core;
 
     expect(appSource).toContain('No old password required. Enter a new password and save it.');
     expect(appSource).toContain('id="ownerNewPassword"');
