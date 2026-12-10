@@ -1280,7 +1280,7 @@ function showLauncherFeedback(text,tone){
  feedback.dataset.tone=tone||"error";
  feedback.textContent=String(text);
 }
-async function open()
+async function open(){
  if(state.publishing||state.opening)return false;
  state.opening=true;
  showLauncherFeedback("Opening Property Studio…","info");
