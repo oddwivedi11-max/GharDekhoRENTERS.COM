@@ -28,4 +28,4 @@
   X-Robots-Tag: noindex, nofollow
 
 /assets/gdr-main-core.js
-  Cache-Control: no-cache, must-revalidate
+  Cache-Control: public, max-age=31536000, immutable
