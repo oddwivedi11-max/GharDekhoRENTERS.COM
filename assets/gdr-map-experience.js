@@ -1458,7 +1458,18 @@ function closeOwnerMapPicker(){const p=$("gdrOwnerMapPicker");if(p)p.hidden=true
   }
 
   function bind(){
-    $("renterExploreMapBtn")?.addEventListener("click",openRenterMap);$("gdrMapBackBtn")?.addEventListener("click",closeRenterMap);
+    if(!document.documentElement.dataset.gdrMapActionsDelegated){
+      document.documentElement.dataset.gdrMapActionsDelegated="1";
+      document.addEventListener("click",event=>{
+        const target=event.target instanceof Element?event.target:null;
+        const trigger=target&&target.closest("#renterExploreMapBtn");
+        if(!trigger||trigger.disabled)return;
+        if(!document.getElementById("renterDashboard")?.contains(trigger))return;
+        event.preventDefault();
+        openRenterMap();
+      },true);
+    }
+    $("gdrMapBackBtn")?.addEventListener("click",closeRenterMap);
     $("gdrMapSearchAreaBtn")?.addEventListener("click",()=>{const query=String($("gdrMapPlaceSearch")?.value||"").trim();if(query)searchTypedMapLocation();else if(Array.isArray(state.browseInventory))renderBrowseViewport();else searchRenterArea(undefined,state.searchUsesRadius);});$("gdrMapLocateBtn")?.addEventListener("click",locateRenter);
     const radiusInput=$("gdrMapRadius");if(radiusInput){radiusInput.min="0.5";radiusInput.max="10";radiusInput.step="0.5";radiusInput.addEventListener("input",e=>{state.radiusKm=Math.max(.5,Math.min(10,Number(e.target.value)||5));const label=$("gdrMapRadiusValue");if(label)label.textContent=state.radiusKm<1?Math.round(state.radiusKm*1000)+" m":state.radiusKm+" km";});}
     $("gdrMapRadius")?.addEventListener("change",()=>{if(state.renterMap&&state.searchCenter)searchRenterArea(undefined,state.searchUsesRadius);});
