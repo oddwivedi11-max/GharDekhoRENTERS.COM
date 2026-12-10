@@ -1,57 +1,67 @@
 from pathlib import Path
-import hashlib
 import re
 
 INDEX = Path("index.html")
 ASSET = Path("assets/gdr-main-core.js")
 MARKER = "GHARDEKHO - SUPABASE FRONTEND"
 
-INLINE_PATTERN = re.compile(
-    r'<script\s*>([\s\S]*?' + re.escape(MARKER) + r'[\s\S]*?)</script>',
+INLINE_SCRIPT_PATTERN = re.compile(
+    r'<script\b[^>]*>([\s\S]*?)</script>',
     re.I
 )
 EXTERNAL_PATTERN = re.compile(
     r"""<script\b[^>]*\bsrc=["']/assets/gdr-main-core\.js(?:\?v=[^"']*)?["'][^>]*>\s*</script>""",
     re.I
 )
+PRELOAD_PATTERN = re.compile(
+    r"""<link\b[^>]*\brel=["']preload["'][^>]*\bas=["']script["'][^>]*\bhref=["'](/assets/gdr-main-core\.js(?:\?v=[^"']*)?)["'][^>]*>""",
+    re.I
+)
 
 source = INDEX.read_text(encoding="utf-8")
-inline_match = INLINE_PATTERN.search(source)
+preload_matches = list(PRELOAD_PATTERN.finditer(source))
+if len(preload_matches) != 1:
+    raise SystemExit("Expected exactly one main-core preload URL.")
+main_core_url = preload_matches[0].group(1)
+
+inline_matches = [
+    match for match in INLINE_SCRIPT_PATTERN.finditer(source)
+    if MARKER in match.group(1) or "const SUPABASE_URL" in match.group(1)
+]
 external_matches = list(EXTERNAL_PATTERN.finditer(source))
 
-if inline_match and external_matches:
+if inline_matches and external_matches:
     raise SystemExit("Both inline and external main-core scripts were found; refusing an ambiguous rewrite.")
-if len(external_matches) > 1:
-    raise SystemExit("Expected one external main-core script tag.")
+if len(inline_matches) > 1 or len(external_matches) > 1:
+    raise SystemExit("Expected exactly one main-core script source.")
 
-if inline_match:
-    core = inline_match.group(1).rstrip() + chr(10)
+script_tag = '<script src="' + main_core_url + '"></script>'
+if inline_matches:
+    match = inline_matches[0]
+    core = match.group(1).rstrip() + chr(10)
+    if MARKER not in core and "const SUPABASE_URL" not in core:
+        raise SystemExit("The inline main frontend marker is missing.")
     ASSET.write_text(core, encoding="utf-8")
-    print("Externalized the patched main frontend bundle.")
+    source = source[:match.start()] + script_tag + source[match.end():]
+    print("Externalized the patched main frontend bundle with the matching preload URL.")
 elif external_matches:
     if not ASSET.is_file():
-        raise SystemExit("Main-core asset is missing; refusing to version a missing bundle.")
+        raise SystemExit("Main-core asset is missing; refusing to publish an empty bundle.")
     core = ASSET.read_text(encoding="utf-8")
-    if MARKER not in core:
+    if MARKER not in core and "const SUPABASE_URL" not in core:
         raise SystemExit("Main-core asset does not contain the expected frontend marker.")
-    print("Main frontend is already externalized; refreshed its content-hash URL.")
+    match = external_matches[0]
+    source = source[:match.start()] + script_tag + source[match.end():]
+    print("Main frontend is already externalized; synchronized its script URL with the preload.")
 else:
     raise SystemExit("Could not find the main frontend source to externalize.")
 
-if MARKER not in core:
-    raise SystemExit("Main-core source does not contain the expected frontend marker.")
+if len(list(EXTERNAL_PATTERN.finditer(source))) != 1:
+    raise SystemExit("Main-core script URL did not normalize to exactly one script tag.")
 
-core_version = "sha256-" + hashlib.sha256(core.encode("utf-8")).hexdigest()[:12]
-script_tag = f'<script src="/assets/gdr-main-core.js?v={core_version}"></script>'
-if inline_match:
-    source = source[:inline_match.start()] + script_tag + source[inline_match.end():]
-else:
-    match = external_matches[0]
-    source = source[:match.start()] + script_tag + source[match.end():]
-
-# Keep exactly one owner archive controller. Prefer its versioned URL.
+# Keep exactly one owner archive controller. Prefer its existing versioned URL.
 archive_pattern = re.compile(
-    r"""<script\b[^>]*\bsrc=["']/assets/gdr-owner-property-archive\.js(?:\?[^"']*)?["'][^>]*>\s*</script>""",
+    r"""<script\b[^>]*\bsrc=["']/assets/gdr-owner-property-archive\.js(?:\?v=[^"']*)?["'][^>]*>\s*</script>""",
     re.I
 )
 archive_matches = list(archive_pattern.finditer(source))
@@ -79,20 +89,5 @@ while 'id="gdV6NearMe"' in source:
         raise SystemExit("Found the redundant CTA ID but could not safely isolate its button.")
     source = source[:start] + source[end + len("</button>"):]
     print("Removed redundant Homes near me CTA.")
-
-# Keep the preload URL in lockstep with the content-hashed script URL.
-preload_pattern = re.compile(
-    r"""<link\b[^>]*\brel=["']preload["'][^>]*\bas=["']script["'][^>]*\bhref=["']/assets/gdr-main-core\.js(?:\?v=[^"']*)?["'][^>]*>""",
-    re.I
-)
-preload_matches = list(preload_pattern.finditer(source))
-if len(preload_matches) != 1:
-    raise SystemExit("Expected exactly one preload link for the main-core bundle.")
-preload_tag = f'<link rel="preload" as="script" href="/assets/gdr-main-core.js?v={core_version}">'
-preload_match = preload_matches[0]
-source = source[:preload_match.start()] + preload_tag + source[preload_match.end():]
-
-if source.count(script_tag) != 1:
-    raise SystemExit("Main-core script URL did not normalize to exactly one content-hash tag.")
 
 INDEX.write_text(source, encoding="utf-8")
