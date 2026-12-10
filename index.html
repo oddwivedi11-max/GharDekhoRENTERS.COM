@@ -11094,13 +11094,15 @@ async function completePendingOAuthSignup() {
             const message = /already registered|already used|phone number/i.test(raw)
                 ? "This mobile number is already linked to another GharDekho account. Enter a different mobile number."
                 : "We could not save your Google profile. Please review your name and mobile number and try again.";
+            window.__gdOAuthProfileIssue = message;
             showMessage("backendMessage", message, "error");
             console.error("Google signup profile completion failed:", result.error || raw);
             return false;
         }
 
         if (result.data.phone_is_owner_contact_only === true) {
-            showMessage("backendMessage", "This mobile number is already linked to another GharDekho account. Enter a different mobile number.", "error");
+            window.__gdOAuthProfileIssue = "This mobile number is already linked to another GharDekho account. Kindly enter a different mobile number to continue.";
+            showMessage("backendMessage", window.__gdOAuthProfileIssue, "error");
             return false;
         }
 
@@ -11336,18 +11338,10 @@ async function requireMandatoryPhoneProfile() {
     const nameIsValid = name.length >= 2 && name.length <= 80 && name.toLowerCase() !== "user";
     const phoneIsValid = !gharDekhoPhoneError(phone);
     const pendingGoogleSignup = sessionStorage.getItem("gd_pending_oauth_signup") === "true";
-    const authProvider = String(currentUser.app_metadata?.provider || "").toLowerCase();
-    const isGoogleAccount = authProvider === "google" ||
-        (Array.isArray(currentUser.identities) && currentUser.identities.some(identity =>
-            String(identity?.provider || "").toLowerCase() === "google"
-        ));
 
-    // This gate is specific to Google identities (including new OAuth
-    // accounts); normal password-login accounts keep their existing flow.
-    if (!pendingGoogleSignup && !isGoogleAccount) return false;
-
-    // A pending Google signup must be confirmed against Supabase before
-    // dashboard access, even if the old profile happened to contain values.
+    // A standard non-admin account must have a saved name and valid mobile
+    // number before the dashboard is opened, regardless of sign-in provider.
+    // Accounts that already have both values are never interrupted.
     if (nameIsValid && phoneIsValid && !pendingGoogleSignup) return false;
 
     const pendingRole = pendingGoogleSignup
@@ -11383,16 +11377,43 @@ async function requireMandatoryPhoneProfile() {
         editor.setAttribute("aria-hidden", "false");
     }
 
-    if (useOwnerEditor) openOwnerProfileEditor();
-    else openRenterProfileEditor();
+    const missing = [];
+    if (!nameIsValid) missing.push("your full name");
+    if (!phoneIsValid) missing.push("a valid 10-digit Indian mobile number");
 
-    const title = editor?.querySelector("h3");
-    if (title) title.textContent = "Complete Your GharDekho Account";
+    let reason = String(window.__gdOAuthProfileIssue || "").trim();
+    if (!reason) {
+        if (profileWasNotSaved) {
+            reason = "We could not verify your saved account details. Kindly confirm your full name and mobile number to continue.";
+        } else if (missing.length) {
+            reason = "Your account is missing " + missing.join(" and ") + ". Kindly fill out these details to continue.";
+        } else {
+            reason = "We could not confirm your account details. Kindly review and save your name and mobile number to continue.";
+        }
+    }
 
-    const message = pendingGoogleSignup
-        ? "Your Google account is connected. Add or confirm your name and mobile number to finish creating your GharDekho account."
-        : "Please complete your name and mobile number before using your GharDekho dashboard.";
-    showMessage("backendMessage", message, "info");
+    showMessage("backendMessage", reason, "error");
+    const openRequiredEditor = () => {
+        if (useOwnerEditor) openOwnerProfileEditor();
+        else openRenterProfileEditor();
+        const firstField = !nameIsValid
+            ? document.getElementById(useOwnerEditor ? "ownerProfileEditName" : "renterProfileEditName")
+            : document.getElementById(useOwnerEditor ? "ownerProfileEditPhone" : "renterProfileEditPhone");
+        firstField?.focus();
+    };
+
+    if (window.__gdrShowLoginErrorPopup) {
+        window.__gdrShowLoginErrorPopup(
+            "Complete your account details",
+            reason,
+            "Fill in details",
+            openRequiredEditor,
+            "PROFILE DETAILS REQUIRED",
+            true
+        );
+    } else {
+        openRequiredEditor();
+    }
     return true;
 }
 
@@ -11880,24 +11901,42 @@ async function signupUser() {
     }
   }
 
-  function showLoginErrorPopup(title, body){
+  function showLoginErrorPopup(title, body, actionLabel, onAction, eyebrow, mandatory){
     let modal=document.getElementById("gdrLoginErrorPopup");
     if(!modal){
       modal=document.createElement("div");
       modal.id="gdrLoginErrorPopup";
-      modal.innerHTML='<div class="gdr-login-error-backdrop"></div><div class="gdr-login-error-card" role="alertdialog" aria-modal="true"><div class="gdr-login-error-icon">!</div><div class="gdr-login-error-copy"><span>LOGIN FAILED</span><h3></h3><p></p></div><button type="button" class="gdr-login-error-close">Try again</button></div>';
+      modal.innerHTML='<div class="gdr-login-error-backdrop"></div><div class="gdr-login-error-card" role="alertdialog" aria-modal="true" aria-labelledby="gdrLoginPopupTitle" aria-describedby="gdrLoginPopupBody"><div class="gdr-login-error-icon" aria-hidden="true">!</div><div class="gdr-login-error-copy"><span>LOGIN FAILED</span><h3 id="gdrLoginPopupTitle"></h3><p id="gdrLoginPopupBody"></p></div><button type="button" class="gdr-login-error-close">Try again</button></div>';
       document.body.appendChild(modal);
       modal.querySelector(".gdr-login-error-close").addEventListener("click",function(){
+        const callback=modal.__gdrOnAction;
         modal.classList.remove("active");
-        document.getElementById("userPassword")?.focus();
+        modal.__gdrOnAction=null;
+        modal.dataset.mandatory="0";
+        if(typeof callback==="function"){
+          try{callback();}catch(error){console.error("GDR login popup action failed:",error);}
+        }else{
+          document.getElementById("userPassword")?.focus();
+        }
       });
       modal.querySelector(".gdr-login-error-backdrop").addEventListener("click",function(){
+        if(modal.dataset.mandatory==="1") return;
         modal.classList.remove("active");
+        modal.__gdrOnAction=null;
       });
     }
-    modal.querySelector("h3").textContent=title||"Password Wrong";
-    modal.querySelector("p").textContent=body||"The password you entered is incorrect. Please try again.";
+    const heading=modal.querySelector("h3");
+    const description=modal.querySelector("p");
+    const button=modal.querySelector(".gdr-login-error-close");
+    const label=modal.querySelector(".gdr-login-error-copy>span");
+    if(heading) heading.textContent=title||"Login issue";
+    if(description) description.textContent=body||"We could not complete your request. Please review your details and try again.";
+    if(button) button.textContent=actionLabel||"Try again";
+    if(label) label.textContent=eyebrow||"LOGIN FAILED";
+    modal.__gdrOnAction=typeof onAction==="function"?onAction:null;
+    modal.dataset.mandatory=mandatory===true?"1":"0";
     modal.classList.add("active");
+    if(button) button.focus();
   }
 
   window.__gdrForceLoginRoute=forceLoginRoute;
@@ -11925,12 +11964,22 @@ async function loginUser() {
     const loginButton = document.getElementById("loginSubmitBtn");
 
     try {
-        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            authMessage.textContent = "Enter a valid email address.";
+        if (!email) {
+            const message = "Your email address is missing. Kindly enter your registered email address to continue.";
+            authMessage.textContent = message;
+            window.__gdrShowLoginErrorPopup?.("Email address missing", message, "Enter email", () => document.getElementById("userEmail")?.focus(), "DETAILS REQUIRED");
+            return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            const message = "The email address format is invalid. Please check it and enter a valid email address.";
+            authMessage.textContent = message;
+            window.__gdrShowLoginErrorPopup?.("Invalid email address", message, "Fix email", () => document.getElementById("userEmail")?.focus(), "CHECK YOUR DETAILS");
             return;
         }
         if (!password) {
-            authMessage.textContent = "Enter your password.";
+            const message = "Your password is missing. Kindly enter your password to continue.";
+            authMessage.textContent = message;
+            window.__gdrShowLoginErrorPopup?.("Password missing", message, "Enter password", () => document.getElementById("userPassword")?.focus(), "DETAILS REQUIRED");
             return;
         }
 
@@ -11953,16 +12002,30 @@ async function loginUser() {
             if (window.__gdrForceLoginRoute) window.__gdrForceLoginRoute(friendlyError);
 
             const rawLoginError = String(error?.message || "").toLowerCase();
+            let popupTitle = "Login could not be completed";
+            let popupBody = friendlyError;
             if (rawLoginError.includes("invalid login credentials") ||
                 rawLoginError.includes("invalid email or password") ||
                 rawLoginError.includes("invalid credentials")) {
-                if (window.__gdrShowLoginErrorPopup) {
-                    window.__gdrShowLoginErrorPopup(
-                        "Login failed",
-                        "Incorrect email or password."
-                    );
-                }
+                popupTitle = "Incorrect login details";
+                popupBody = "The email address or password does not match an account. Please check both details or use Forgot password to reset your password.";
+            } else if (rawLoginError.includes("email") && (rawLoginError.includes("not confirmed") || rawLoginError.includes("not verified"))) {
+                popupTitle = "Email verification required";
+                popupBody = "Your email address has not been verified yet. Open the confirmation link sent to your inbox, then try logging in again.";
+            } else if (rawLoginError.includes("too many") || rawLoginError.includes("rate limit") || rawLoginError.includes("429")) {
+                popupTitle = "Too many login attempts";
+                popupBody = "GharDekho has temporarily limited login attempts. Please wait a few minutes and try again.";
+            } else if (rawLoginError.includes("fetch") || rawLoginError.includes("network") || rawLoginError.includes("timeout")) {
+                popupTitle = "Connection problem";
+                popupBody = "We could not reach the login service. Check your internet connection and try again.";
             }
+            window.__gdrShowLoginErrorPopup?.(
+                popupTitle,
+                popupBody,
+                "Try again",
+                () => document.getElementById("userPassword")?.focus(),
+                "LOGIN ISSUE"
+            );
             return;
         }
 
@@ -12035,7 +12098,8 @@ async function loginUser() {
 
             currentProfile = profileBeforeRoleSync || currentProfile;
             if (profileLoadError || !currentProfile) {
-                authMessage.textContent = "Your password was accepted, but your account profile is still syncing. Please try logging in again in a moment.";
+                authMessage.textContent = "Your password was accepted, but your account profile could not be loaded. Check your connection and retry.";
+                window.__gdrShowLoginErrorPopup?.("Account details unavailable", authMessage.textContent, "Try again", () => window.location.reload(), "PROFILE CHECK FAILED");
                 return;
             }
             if (currentProfile) {
@@ -12121,7 +12185,8 @@ async function loginUser() {
 
             currentProfile = profileBeforeOwnerSync || currentProfile;
             if (ownerProfileLoadError || !currentProfile) {
-                authMessage.textContent = "Your password was accepted, but your Owner profile is still syncing. Please try logging in again in a moment.";
+                authMessage.textContent = "Your password was accepted, but your Owner profile could not be loaded. Check your connection and retry.";
+                window.__gdrShowLoginErrorPopup?.("Owner profile unavailable", authMessage.textContent, "Reload", () => window.location.reload(), "PROFILE CHECK FAILED");
                 return;
             }
             if (!currentProfile) {
@@ -12249,6 +12314,21 @@ async function loginUser() {
             });
             scrollToSection("dashboardSection");
         }
+    } catch (loginException) {
+        console.error("Login flow exception:", loginException);
+        window.__gdLoginAttemptActive = false;
+        const raw = String(loginException?.message || "").toLowerCase();
+        const message = raw.includes("timeout") || raw.includes("fetch") || raw.includes("network")
+            ? "The login request timed out or your internet connection was interrupted. Please check your connection and try again."
+            : "We could not complete your login because the account could not be verified. Please try again. If it continues, contact GharDekho support.";
+        if (authMessage) authMessage.textContent = message;
+        window.__gdrShowLoginErrorPopup?.(
+            raw.includes("timeout") || raw.includes("fetch") || raw.includes("network") ? "Connection problem" : "Login could not be completed",
+            message,
+            "Try again",
+            () => document.getElementById("userPassword")?.focus(),
+            "LOGIN ISSUE"
+        );
     } finally {
         window.__gdLoginAttemptActive = false;
         isAuthenticating = false;
