@@ -231,3 +231,11 @@ User decisions recorded:
 - Added an automated regression test to `tests/gdr-auth-flow-regression.test.cjs` for the query handoff, protected route lock, login intent and scoped observer.
 - Validation: JavaScript syntax checks passed; `node --test tests/gdr-auth-flow-regression.test.cjs` passed, including the new Admin session handoff test; the Cloudflare workflow's complete Playwright regression suite passed; Wrangler deployment, targeted Cloudflare cache purge and post-deploy production asset verification all succeeded (workflow run `48599577143`).
 - No production SQL migration, schema change, user/account record change, service-role key or password change was made.
+
+## Dedicated Admin login blank-page recovery — 2026-12-10
+
+- The screenshot route `/admin/` loads the standalone `admin/index.html` portal, not the public SPA route. The standalone page had a parser-blocking Supabase CDN script in `<head>`, which could prevent the document body from rendering while the CDN request stalled.
+- Removed the render-blocking script tag. The login page now renders first and asynchronously loads Supabase JS on demand/preload, tries jsDelivr then unpkg, applies a bounded timeout to each request, and shows a visible recoverable message if both fail. The authenticated redirect remains `/admin/control.html?auth=1&admin_session=1`.
+- Added a Playwright regression test that blocks both CDNs and confirms the Admin Login form still renders and returns a readable connection error on submit. The test passed in the Cloudflare candidate build.
+- The first post-deploy verifier then showed that the `/admin/` URL was not serving the standalone folder index. Removed the conflicting custom `/admin` rewrites and set Workers static assets `html_handling` explicitly to `auto-trailing-slash`, which serves `admin/index.html` at `/admin/`. The verification workflow now checks the real production `/admin/` response and purges both Admin HTML URLs.
+- No production Supabase schema, account, password, or user records were changed.
