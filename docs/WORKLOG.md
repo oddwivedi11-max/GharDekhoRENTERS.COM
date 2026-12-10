@@ -231,3 +231,13 @@ User decisions recorded:
 - Added an automated regression test to `tests/gdr-auth-flow-regression.test.cjs` for the query handoff, protected route lock, login intent and scoped observer.
 - Validation: JavaScript syntax checks passed; `node --test tests/gdr-auth-flow-regression.test.cjs` passed, including the new Admin session handoff test; the Cloudflare workflow's complete Playwright regression suite passed; Wrangler deployment, targeted Cloudflare cache purge and post-deploy production asset verification all succeeded (workflow run `48599577143`).
 - No production SQL migration, schema change, user/account record change, service-role key or password change was made.
+
+
+## Google signup profile completion — 2026-12-10
+
+- Updated Google signup to require a user-entered name, a valid 10-digit Indian mobile number, and Terms/Privacy acceptance before redirecting to Google. Existing Google sign-in mode does not ask complete users to re-enter their mobile number.
+- After OAuth returns, the submitted name and phone are saved through the existing validated Renter/Owner profile RPCs. A missing, invalid, duplicate, or unsaved mobile number prevents dashboard access and opens the existing required profile editor.
+- Enabled the previously disabled mandatory profile guard. It now checks the saved `public.users` profile, blocks placeholder names and missing/invalid mobile numbers, and leaves the Admin account flow exempt.
+- Corrected the Owner profile path so a duplicate number cannot be reported as successfully completed when the database only saves it as an Owner contact number.
+- Added static regression coverage for Google signup field validation, callback profile persistence, mandatory-profile gating, and the no-dashboard-on-failure path. Inline JavaScript parsing passed in the branch review.
+- Production Supabase schema was inspected read-only; existing profile RPCs are reused. No database migration, production data write, account change, Cloudflare deployment or merge to `main` was performed. Mobile number format/uniqueness is checked; SMS OTP verification is not part of this change.
