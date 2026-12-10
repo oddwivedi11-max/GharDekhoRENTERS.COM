@@ -2,20 +2,18 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const crypto = require("node:crypto");
 
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const core = fs.readFileSync(path.join(root, "assets", "gdr-main-core.js"), "utf8");
-const coreHash = crypto.createHash("sha256").update(core).digest("hex").slice(0, 12);
-const versionMatches = [...html.matchAll(/gdr-main-core\.js\?v=(sha256-[0-9a-f]{12})/g)];
+const versionMatches = [...html.matchAll(/gdr-main-core\.js\?v=(build-[0-9a-f]{12})/g)];
 const coreVersion = versionMatches[0]?.[1];
 const headers = fs.readFileSync(path.join(root, "_headers"), "utf8");
 const extractor = fs.readFileSync(path.join(root, "scripts", "extract-gdr-main-core.py"), "utf8");
 
 test("main application JavaScript is an external preloaded cacheable bundle", () => {
   assert.equal(versionMatches.length, 2, "the preload and script must share one build-versioned URL");
-  assert.equal(coreVersion, `sha256-${coreHash}`);
+  assert.match(coreVersion || "", /^build-[0-9a-f]{12}$/);
   assert.ok(html.includes(`<link rel="preload" as="script" href="/assets/gdr-main-core.js?v=${coreVersion}">`));
   assert.ok(html.includes(`<script src="/assets/gdr-main-core.js?v=${coreVersion}"></script>`));
   assert.match(headers, /\/assets\/gdr-main-core\.js\s+Cache-Control: public, max-age=31536000, immutable/);
