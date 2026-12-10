@@ -3,19 +3,21 @@ const path = require("node:path");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const core = fs.readFileSync(path.join(__dirname, "..", "assets", "gdr-main-core.js"), "utf8");
+const appSource = html + "\n" + core;
 
 function functionSource(signature, nextSignature) {
-  const start = html.indexOf(signature);
+  const start = appSource.indexOf(signature);
   assert.notEqual(start, -1, "Missing function: " + signature);
-  const end = html.indexOf(nextSignature, start);
+  const end = appSource.indexOf(nextSignature, start);
   assert.notEqual(end, -1, "Could not find end marker for: " + signature);
-  return html.slice(start, end);
+  return appSource.slice(start, end);
 }
 
 test("Owner/Renter switching controls are absent from the dashboard", () => {
-  assert.doesNotMatch(html, /id="dashboardRoleSwitch"/);
-  assert.doesNotMatch(html, /data-role-switch=/);
-  assert.match(html, /dashboardRoleSwitch/);
+  assert.doesNotMatch(appSource, /id="dashboardRoleSwitch"/);
+  assert.doesNotMatch(appSource, /data-role-switch=/);
+  assert.match(appSource, /dashboardRoleSwitch/);
 });
 
 test("explicit portal change persists role access, signs out and requires a new login", () => {
@@ -37,8 +39,8 @@ test("each dashboard is still gated by its own stored role", () => {
 });
 
 test("existing Owner and Renter login choices are preserved", () => {
-  assert.match(html, /gd-owner-choice/);
-  assert.match(html, /gd-renter-choice/);
-  assert.match(html, /openLoginAs\("owner"\)/);
-  assert.match(html, /openLoginAs\("renter"\)/);
+  assert.match(appSource, /gd-owner-choice/);
+  assert.match(appSource, /gd-renter-choice/);
+  assert.match(appSource, /openLoginAs\("owner"\)/);
+  assert.match(appSource, /openLoginAs\("renter"\)/);
 });
