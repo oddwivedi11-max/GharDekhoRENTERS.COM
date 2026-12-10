@@ -11,7 +11,9 @@ test("renter promotional welcome hero is hidden without changing the action dash
   assert.match(patch, /#renterDashboard #renterLiveNearbyBtn/);
 });
 
-test("owner archive adapter is added to the production page once", () => {
-  assert.match(patch, /gdr-owner-property-archive\.js/);
-  assert.match(patch, /if archive_tag not in source/);
+test("owner archive adapter is added only when no versioned or unversioned include exists", () => {
+  assert.match(patch, /archive_pattern = re\.compile/);
+  assert.match(patch, /if not archive_pattern\.search\(source\)/);
+  assert.match(patch, /gdr-owner-property-archive\.js\?v=20261109-soft-archive1/);
+  assert.match(patch, /source = source\[:body_end\] \+ archive_tag \+ chr\(10\)/);
 });
