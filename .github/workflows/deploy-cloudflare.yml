@@ -40,10 +40,10 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import hashlib
+          import os
           import re
           path = Path("index.html")
-          main_core_version = "sha256-" + hashlib.sha256(Path("assets/gdr-main-core.js").read_bytes()).hexdigest()[:12]
+          main_core_version = "build-" + os.environ["GITHUB_SHA"][:12]
           source = path.read_text(encoding="utf-8")
           assets = [
               ("gdr-renter-experience.js", "20261111-infinite-scroll1"),
@@ -305,7 +305,7 @@ jobs:
           echo "Verified live Admin Command Center JavaScript, CSS and HTML references."
 
           # Verify the extracted, cacheable main application bundle and duplicate-control cleanup.
-          MAIN_CORE_VERSION="sha256-$(sha256sum assets/gdr-main-core.js | cut -c1-12)"
+          MAIN_CORE_VERSION="build-${GITHUB_SHA:0:12}"
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-main-core.js?v=$MAIN_CORE_VERSION" -o /tmp/gdr-main-core.js
           grep -q 'const SUPABASE_URL' /tmp/gdr-main-core.js
           grep -q 'window.__gdrSupabaseClient = supabaseClient' /tmp/gdr-main-core.js
