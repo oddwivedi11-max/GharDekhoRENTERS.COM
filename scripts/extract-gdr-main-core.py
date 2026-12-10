@@ -80,6 +80,18 @@ while 'id="gdV6NearMe"' in source:
     source = source[:start] + source[end + len("</button>"):]
     print("Removed redundant Homes near me CTA.")
 
+# Keep the preload URL in lockstep with the content-hashed script URL.
+preload_pattern = re.compile(
+    r"""<link\b[^>]*\brel=["']preload["'][^>]*\bas=["']script["'][^>]*\bhref=["']/assets/gdr-main-core\.js(?:\?v=[^"']*)?["'][^>]*>""",
+    re.I
+)
+preload_matches = list(preload_pattern.finditer(source))
+if len(preload_matches) != 1:
+    raise SystemExit("Expected exactly one preload link for the main-core bundle.")
+preload_tag = f'<link rel="preload" as="script" href="/assets/gdr-main-core.js?v={core_version}">'
+preload_match = preload_matches[0]
+source = source[:preload_match.start()] + preload_tag + source[preload_match.end():]
+
 if source.count(script_tag) != 1:
     raise SystemExit("Main-core script URL did not normalize to exactly one content-hash tag.")
 
