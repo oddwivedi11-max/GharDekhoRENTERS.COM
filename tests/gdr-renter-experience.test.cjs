@@ -392,9 +392,12 @@ test('renter dashboard keeps Explore Map and Explore Nearby as separate actions'
   assert.match(index, /id="renterExploreMapBtn"/);
   assert.match(index, /id="renterLiveNearbyBtn"/);
   assert.match(index, /<strong>Explore Nearby<\/strong>/);
-  assert.match(map, /renterExploreMapBtn.*addEventListener\("click",openRenterMap\)/);
-  assert.match(index, /action\.addEventListener\("click",event=>\{/);
+  assert.match(map, /gdrMapActionsDelegated[\s\S]*?document\.addEventListener\("click",event=>\{[\s\S]*?closest\("#renterExploreMapBtn"\)/);
+  assert.match(index, /gdrLiveNearbyActionsDelegated[\s\S]*?document\.addEventListener\("click",event=>\{[\s\S]*?closest\("#renterLiveNearbyBtn"\)/);
+  assert.match(index, /closest\("#renterLiveNearbyStartBtn"\)/);
   assert.match(index, /function showPanel\(\)/);
+  assert.doesNotMatch(map, /renterExploreMapBtn.*addEventListener\("click",openRenterMap\)/);
+  assert.doesNotMatch(index, /action\.addEventListener\("click",event=>\{/);
 });
 test('renter dashboard keeps the Find a Home shortcut and working payment destination', () => {
   assert.match(index, /id="renterFindHomeBtn"/);
