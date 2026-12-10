@@ -11752,11 +11752,15 @@ async function signupUser() {
 
     try {
         if (!name || name.length < 2 || name.length > 80) {
-            authMessage.textContent = "Enter a valid name (2–80 characters).";
+            const message = "Your full name is missing or invalid. Kindly enter your name (2–80 characters) to create your account.";
+            authMessage.textContent = message;
+            window.__gdrShowLoginErrorPopup?.("Full name required", message, "Enter your name", () => document.getElementById("userName")?.focus(), "DETAILS REQUIRED");
             return;
         }
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            authMessage.textContent = "Enter a valid email address.";
+            const message = "Your email address is missing or invalid. Kindly enter a valid email address to create your account.";
+            authMessage.textContent = message;
+            window.__gdrShowLoginErrorPopup?.("Email address required", message, "Enter email", () => document.getElementById("userEmail")?.focus(), "DETAILS REQUIRED");
             return;
         }
         /*
@@ -11770,17 +11774,21 @@ async function signupUser() {
             !/^([0-9])\1{9}$/.test(mobileDigits);
 
         if (!validIndianMobile) {
-            authMessage.textContent = "Invalid phone number. Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8 or 9.";
-            document.getElementById("userPhone")?.focus();
+            const message = "Your mobile number is missing or invalid. Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8 or 9.";
+            authMessage.textContent = message;
+            window.__gdrShowLoginErrorPopup?.("Mobile number required", message, "Enter mobile number", () => document.getElementById("userPhone")?.focus(), "DETAILS REQUIRED");
             return;
         }
         if (!password || password.length < 8) {
-            authMessage.textContent = "Password must be at least 8 characters.";
+            const message = "Your password is missing or too short. Please enter a password with at least 8 characters.";
+            authMessage.textContent = message;
+            window.__gdrShowLoginErrorPopup?.("Password required", message, "Enter password", () => document.getElementById("userPassword")?.focus(), "DETAILS REQUIRED");
             return;
         }
         if (!document.getElementById("signupTermsAccepted")?.checked) {
-            authMessage.textContent = "Please accept the Terms of Use and Privacy Policy to create an account.";
-            document.getElementById("signupTermsAccepted")?.focus();
+            const message = "Please accept the Terms of Use and Privacy Policy before creating your GharDekho account.";
+            authMessage.textContent = message;
+            window.__gdrShowLoginErrorPopup?.("Terms acceptance required", message, "Review and accept", () => document.getElementById("signupTermsAccepted")?.focus(), "ACTION REQUIRED");
             return;
         }
 
@@ -12351,21 +12359,24 @@ async function loginWithGoogle() {
 
     if (isSignupMode) {
         if (googleName.length < 2 || googleName.length > 80 || googleName.toLowerCase() === "user") {
-            if (authMessage) authMessage.textContent = "Enter your full name (2–80 characters) before continuing with Google.";
-            googleNameInput?.focus();
+            const message = "Your full name is missing or invalid. Kindly fill in your full name before continuing with Google.";
+            if (authMessage) authMessage.textContent = message;
+            window.__gdrShowLoginErrorPopup?.("Full name required", message, "Enter your name", () => googleNameInput?.focus(), "DETAILS REQUIRED");
             return;
         }
 
         const googlePhoneError = gharDekhoPhoneError(googlePhone);
         if (googlePhoneError) {
-            if (authMessage) authMessage.textContent = googlePhoneError;
-            googlePhoneInput?.focus();
+            const message = "Your mobile number is missing or invalid. " + googlePhoneError + " Kindly enter it to continue.";
+            if (authMessage) authMessage.textContent = message;
+            window.__gdrShowLoginErrorPopup?.("Mobile number required", message, "Enter mobile number", () => googlePhoneInput?.focus(), "DETAILS REQUIRED");
             return;
         }
 
         if (!document.getElementById("signupTermsAccepted")?.checked) {
-            if (authMessage) authMessage.textContent = "Please accept the Terms of Use and Privacy Policy to create an account.";
-            document.getElementById("signupTermsAccepted")?.focus();
+            const message = "Please accept the Terms of Use and Privacy Policy before creating your GharDekho account.";
+            if (authMessage) authMessage.textContent = message;
+            window.__gdrShowLoginErrorPopup?.("Terms acceptance required", message, "Review and accept", () => document.getElementById("signupTermsAccepted")?.focus(), "ACTION REQUIRED");
             return;
         }
 
@@ -12852,9 +12863,19 @@ async function saveRenterProfile(e){
     const setInlineMessage=(message,type)=>{
         if(inlineMessage){inlineMessage.hidden=false;inlineMessage.textContent=message;inlineMessage.style.color=type==="error"?"#b42318":type==="success"?"#087443":"#526b65";}
     };
-    if(!name||!email){setInlineMessage("Please enter your name and contact email.","error");return;}
+    if(!name||!email){
+        const message="Your "+(!name?"full name":"contact email")+" is missing. Kindly fill in the required profile details.";
+        setInlineMessage(message,"error");
+        window.__gdrShowLoginErrorPopup?.("Profile details missing",message,"Complete details",()=>document.getElementById(!name?"renterProfileEditName":"renterProfileEditEmail")?.focus(),"DETAILS REQUIRED");
+        return;
+    }
     const phoneError=gharDekhoPhoneError(phone);
-    if(phoneError){setInlineMessage(phoneError,"error");document.getElementById("renterProfileEditPhone")?.focus();return;}
+    if(phoneError){
+        const message="Your mobile number is missing or invalid. "+phoneError+" Kindly correct it to continue.";
+        setInlineMessage(message,"error");
+        window.__gdrShowLoginErrorPopup?.("Mobile number required",message,"Fix mobile number",()=>document.getElementById("renterProfileEditPhone")?.focus(),"DETAILS REQUIRED");
+        return;
+    }
     if(saveButton){saveButton.disabled=true;saveButton.textContent="Saving...";}
     setInlineMessage("Saving your renter details…","info");
     try{
@@ -12901,6 +12922,14 @@ async function saveRenterProfile(e){
         const message=/already registered|already used|valid 10-digit|repeated|dummy|valid email|name is required|authentication required|renter profile required/i.test(raw)?raw:"Could not save renter details. Please try again.";
         setInlineMessage(message,"error");
         showMessage("backendMessage",message,"error");
+        const duplicate=/already registered|already used/i.test(raw);
+        window.__gdrShowLoginErrorPopup?.(
+            duplicate?"Mobile number already registered":"Could not save profile",
+            duplicate?"This mobile number is already linked to another GharDekho account. Kindly enter a different mobile number.":message,
+            "Review details",
+            ()=>document.getElementById("renterProfileEditPhone")?.focus(),
+            duplicate?"PHONE NUMBER IN USE":"PROFILE SAVE ISSUE"
+        );
     }finally{if(saveButton){saveButton.disabled=false;saveButton.textContent="Save details";}}
 }
 
@@ -12961,9 +12990,19 @@ async function saveOwnerProfile(e){
     const phone=normalizePhone(document.getElementById("ownerProfileEditPhone").value);
     const saveButton=document.querySelector("#ownerProfileForm button[type='submit']");
 
-    if(!name||!email){showMessage("backendMessage","Please enter your name and contact email.","error");return;}
+    if(!name||!email){
+        const message="Your "+(!name?"full name":"contact email")+" is missing. Kindly fill in the required profile details.";
+        showMessage("backendMessage",message,"error");
+        window.__gdrShowLoginErrorPopup?.("Profile details missing",message,"Complete details",()=>document.getElementById(!name?"ownerProfileEditName":"ownerProfileEditEmail")?.focus(),"DETAILS REQUIRED");
+        return;
+    }
     const phoneError=gharDekhoPhoneError(phone);
-    if(phoneError){showMessage("backendMessage",phoneError,"error");document.getElementById("ownerProfileEditPhone")?.focus();return;}
+    if(phoneError){
+        const message="Your mobile number is missing or invalid. "+phoneError+" Kindly correct it to continue.";
+        showMessage("backendMessage",message,"error");
+        window.__gdrShowLoginErrorPopup?.("Mobile number required",message,"Fix mobile number",()=>document.getElementById("ownerProfileEditPhone")?.focus(),"DETAILS REQUIRED");
+        return;
+    }
 
     if(saveButton){saveButton.disabled=true;saveButton.textContent="Saving...";}
     try{
@@ -12978,6 +13017,7 @@ async function saveOwnerProfile(e){
             const inline=document.getElementById("ownerProfileMessage");
             if(inline){inline.hidden=false;inline.textContent=message;inline.style.color="#b42318";}
             showMessage("backendMessage",message,"error");
+            window.__gdrShowLoginErrorPopup?.("Could not save owner details",message,"Review details",()=>document.getElementById("ownerProfileEditPhone")?.focus(),"PROFILE SAVE ISSUE");
             return;
         }
         if(data.phone_is_owner_contact_only === true){
@@ -12985,6 +13025,7 @@ async function saveOwnerProfile(e){
             const inline=document.getElementById("ownerProfileMessage");
             if(inline){inline.hidden=false;inline.textContent=message;inline.style.color="#b42318";}
             showMessage("backendMessage",message,"error");
+            window.__gdrShowLoginErrorPopup?.("Mobile number already registered",message,"Enter another number",()=>document.getElementById("ownerProfileEditPhone")?.focus(),"PHONE NUMBER IN USE");
             return;
         }
         const {data:savedProfile,error:verifyError}=await supabaseClient
@@ -12999,6 +13040,7 @@ async function saveOwnerProfile(e){
             const inline=document.getElementById("ownerProfileMessage");
             if(inline){inline.hidden=false;inline.textContent=message;inline.style.color="#b42318";}
             showMessage("backendMessage",message,"error");
+            window.__gdrShowLoginErrorPopup?.("Profile details not verified",message,"Review details",()=>document.getElementById("ownerProfileEditPhone")?.focus(),"PROFILE SAVE ISSUE");
             return;
         }
         currentOwnerProfile={...(currentOwnerProfile||{}),...(data||{}),name,email,phone};
@@ -13026,7 +13068,9 @@ async function saveOwnerProfile(e){
         await updateAuthUI();
     }catch(error){
         console.error("Owner profile update exception:",error);
-        showMessage("backendMessage","Could not save owner details. Please try again.","error");
+        const message="Could not save owner details because the request failed. Please check your connection and try again.";
+        showMessage("backendMessage",message,"error");
+        window.__gdrShowLoginErrorPopup?.("Connection or save problem",message,"Try again",()=>document.getElementById("ownerProfileEditPhone")?.focus(),"PROFILE SAVE ISSUE");
     }finally{
         if(saveButton){saveButton.disabled=false;saveButton.textContent="Save details";}
     }
