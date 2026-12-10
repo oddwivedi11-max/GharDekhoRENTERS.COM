@@ -23,8 +23,9 @@ test("List Your Property is the first major owner dashboard action before statis
   const heroEnd = html.indexOf("</section>", hero);
   const heroMarkup = html.slice(hero, heroEnd);
   assert.doesNotMatch(heroMarkup, /id="gdrListPropertySpeak"/);
-  assert.match(studioMarkup, /Manual entry is the primary option/);
-  assert.ok(studioMarkup.indexOf('class="gdr-studio-voice"') > studioMarkup.indexOf('data-gdr-studio-panel="4"'));
+  assert.doesNotMatch(studioMarkup,/gdr-studio-voice|gdrStudioVoice|gdrStudioLive|gdrStudioNext|Start speaking|voice assistant/i);
+  assert.match(studioMarkup,/class="gdr-studio-form-navigation"/);
+  assert.match(studioMarkup,/id="gdrStudioFormNext"/);
 });
 
 test("dashboard role switch is removed while role choice remains at login", () => {
@@ -58,7 +59,7 @@ test("Property Studio is a separate guided page with the required simple listing
     "gdrStudioStepTitle", "gdrStudioRent",
     "gdrStudioDeposit", "gdrStudioFurnishing", "gdrStudioLocation", "gdrStudioUseGps",
     "gdrStudioOpenMap", "gdrStudioPhotoFiles", "gdrStudioCameraFiles",
-    "gdrStudioVoiceStart", "gdrStudioPublish"
+    "gdrStudioPublish"
   ]) assert.ok(studioMarkup.includes(token), token);
   for (const type of ["apartment", "room", "independent_house", "villa", "pg", "hostel", "other"]) {
     assert.ok(studioMarkup.includes('data-gdr-property-type="' + type + '"'), type);
@@ -88,7 +89,7 @@ test("Property Studio starts each new listing blank and uses the secure publish 
   assert.ok(studio.includes("p_submission_id"));
   assert.ok(studio.includes("p_photo_urls"));
   assert.ok(studio.includes("p_furnishing:state.furnishing||null"));
-  assert.ok(studio.includes("SpeechRecognition"));
+  assert.doesNotMatch(studio,/SpeechRecognition|webkitSpeechRecognition|SpeechSynthesisUtterance|speechSynthesis|processVoiceTurn|state\\.voice|gdrStudioVoice|gdrStudioNext/);
   assert.ok(studio.includes("GDRMapExperience.openOwnerMapPicker"));
   assert.ok(studio.includes("overpass-api.de/api/interpreter"));
   assert.ok(studio.includes("distanceMeters(lat,lng,placeLat,placeLng)"));
@@ -181,18 +182,14 @@ test("Owner profile editing is available from the Owner Dashboard and uses the e
   assert.match(read("assets/gdr-property-studio.css"), /#ownerDashboard \.owner-profile-card #ownerEditProfileBtn/);
 });
 
-test("Manual form Next and final Submit are separate from GDR voice Continue",()=>{
+test("Manual form Next and final Submit remain the only listing navigation",()=>{
   const markup=read("assets/gdr-property-studio.txt");
-  const manualNav=markup.indexOf('class="gdr-studio-form-navigation"');
-  const voice=markup.indexOf('class="gdr-studio-voice"');
-  const assistantFooter=markup.indexOf('data-gdr-studio-assistant-footer');
-  assert.ok(manualNav>=0 && manualNav<voice && voice<assistantFooter);
   assert.match(markup,/id="gdrStudioFormNext"/);
-  assert.match(markup,/Submit Your Property/);
-  assert.match(markup,/id="gdrStudioNext">Continue →/);
+  assert.match(markup,/id="gdrStudioPublish"/);
+  assert.doesNotMatch(markup,/gdrStudioNext|gdr-studio-voice|gdrStudioVoice|voice assistant/i);
   assert.match(studio,/gdrStudioFormNext/);
-  assert.match(studio,/assistantNext/);
-  assert.match(studio,/Submit Your Property/);
+  assert.doesNotMatch(studio,/assistantNext|gdrStudioNext/);
+  assert.match(studio,/owner_publish_property_studio/);
 });
 
 test("New listing fields are blanked and browser autocomplete is disabled",()=>{
@@ -237,8 +234,8 @@ test("Owner Property Studio assets are loaded once and deployment patcher keeps 
  assert.ok(html.includes("gdr-property-studio.css") || patcher.includes("css_ref_v6"));
  assert.match(patcher,/if css_ref_v6 not in source:/);
  assert.match(patcher,/Normalized Property Studio controller include to exactly one script tag/);
- assert.match(patcher,/gdr-property-studio\.js\?v=20261116-property-identity-v3/);
- assert.match(patcher,/gdr-property-studio\.css\?v=20261116-property-identity-v1/);
+ assert.match(patcher,/gdr-property-studio\.js\?v=20261211-owner-voice-removed1/);
+ assert.match(patcher,/gdr-property-studio\.css\?v=20261211-owner-voice-ui-removed1/);
  assert.match(patcher,/20261109-start-listing-resetfix2/);
  assert.match(patcher,/20261109-start-listing-clickfix1/);
  assert.match(patcher,/20261109-gallery-batch1/);

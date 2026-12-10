@@ -36,7 +36,7 @@ jobs:
           python3 scripts/patch-auth-login-flow.py
           python3 scripts/extract-gdr-main-core.py
 
-      - name: Version the GDR voice and map assets in the production HTML
+      - name: Version the manual owner listing and renter map assets in the production HTML
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -57,8 +57,8 @@ jobs:
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
               ("gdr-map-experience.js", "20261211-renter-dashboard-click-delegation1"),
               ("gdr-main-core.js", main_core_version),
-              ("gdr-property-studio.js", "20261121-pin-required1"),
-              ("gdr-property-studio.css", "20261116-property-identity-v1"),
+              ("gdr-property-studio.js", "20261211-owner-voice-removed1"),
+              ("gdr-property-studio.css", "20261211-owner-voice-ui-removed1"),
               ("gdr-owner-property-archive.js", "20261109-soft-archive1"),
           ]
           for asset, version in assets:
@@ -68,7 +68,7 @@ jobs:
               if count != expected_count:
                   raise SystemExit("Could not safely version existing asset: " + asset)
           # Publish one authoritative Property Studio stylesheet link.
-          new_studio_css = '/assets/gdr-property-studio.css?v=20261116-property-identity-v1'
+          new_studio_css = '/assets/gdr-property-studio.css?v=20261211-owner-voice-ui-removed1'
           source, removed_studio_links = re.subn(
               r'(?m)^\s*<link rel="stylesheet" href="/assets/gdr-property-studio\.css(?:\?v=[^"]*)?">\s*\n?',
               '',
@@ -82,7 +82,7 @@ jobs:
           if source.count(studio_link) != 1:
               raise SystemExit("Property Studio stylesheet link did not normalize to exactly one copy")
           path.write_text(source, encoding="utf-8")
-          print("Updated GDR voice and map assistant cache versions.")
+          print("Updated manual owner listing and renter map cache versions.")
           PY
 
       - name: Commit corrected index.html back to main
@@ -375,11 +375,11 @@ jobs:
           grep -oE 'gdr-property-studio.js[^" ]*' /tmp/gdr-live-root.html | head -3 || true
           grep -oE 'gdr-property-studio.js[^" ]*' /tmp/gdr-live-index.html | head -3 || true
           grep -oE 'gdr-property-studio.js[^" ]*' /tmp/gdr-live-login.html | head -3 || true
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.js?v=20261121-pin-required1" -o /tmp/gdr-property-studio.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.js?v=20261211-owner-voice-removed1" -o /tmp/gdr-property-studio.js
           grep -q 'bindPropertyStudioLauncher();' /tmp/gdr-property-studio.js
           grep -q 'function showLauncherFeedback(text,tone)' /tmp/gdr-property-studio.js
           grep -q 'dash.getBoundingClientRect()' /tmp/gdr-property-studio.js
-          grep -q 'gdrListPropertyStart,#gdrListPropertySpeak,#ownerAddPropertyBtn' /tmp/gdr-property-studio.js
+          grep -q 'gdrListPropertyStart,#ownerAddPropertyBtn' /tmp/gdr-property-studio.js
           grep -Fq 'window.addEventListener("click",function(event){' /tmp/gdr-property-studio.js
           grep -Fq 'Opening Property Studio…' /tmp/gdr-property-studio.js
           grep -Fq 'setAttribute("aria-busy","true")' /tmp/gdr-property-studio.js
@@ -387,7 +387,7 @@ jobs:
             echo "Stale aria-hidden launcher guard is still present."
             exit 1
           fi
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.css?v=20261116-property-identity-v1" -o /tmp/gdr-property-studio.css
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.css?v=20261211-owner-voice-ui-removed1" -o /tmp/gdr-property-studio.css
           grep -q 'gdrListPropertyFeedback' /tmp/gdr-property-studio.css
           grep -q 'gdr-list-hero-copy' /tmp/gdr-property-studio.css
           grep -q 'gdr-list-hero-actions' /tmp/gdr-property-studio.css
@@ -510,12 +510,12 @@ jobs:
           grep -q 'data-gd-open-property-picker' /tmp/gdr-live-root.html || grep -q 'data-gd-open-property-picker' /tmp/gdr-live-login.html || grep -q 'data-gd-open-property-picker' /tmp/gdr-live-index.html
           grep -q 'gdPickerAuthorized' /tmp/gdr-main-core.js
           grep -q 'List Your Property' /tmp/gdr-live-root.html || grep -q 'List Your Property' /tmp/gdr-live-login.html || grep -q 'List Your Property' /tmp/gdr-live-index.html
-          grep -q 'gdr-property-studio.js?v=20261121-pin-required1' /tmp/gdr-live-root.html || grep -q 'gdr-property-studio.js?v=20261121-pin-required1' /tmp/gdr-live-login.html || grep -q 'gdr-property-studio.js?v=20261121-pin-required1' /tmp/gdr-live-index.html
-          grep -q 'gdr-property-studio.css?v=20261116-property-identity-v1' /tmp/gdr-live-root.html || grep -q 'gdr-property-studio.css?v=20261116-property-identity-v1' /tmp/gdr-live-login.html || grep -q 'gdr-property-studio.css?v=20261116-property-identity-v1' /tmp/gdr-live-index.html
+          grep -q 'gdr-property-studio.js?v=20261211-owner-voice-removed1' /tmp/gdr-live-root.html || grep -q 'gdr-property-studio.js?v=20261211-owner-voice-removed1' /tmp/gdr-live-login.html || grep -q 'gdr-property-studio.js?v=20261211-owner-voice-removed1' /tmp/gdr-live-index.html
+          grep -q 'gdr-property-studio.css?v=20261211-owner-voice-ui-removed1' /tmp/gdr-live-root.html || grep -q 'gdr-property-studio.css?v=20261211-owner-voice-ui-removed1' /tmp/gdr-live-login.html || grep -q 'gdr-property-studio.css?v=20261211-owner-voice-ui-removed1' /tmp/gdr-live-index.html
           grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-root.html || grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-login.html || grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-index.html
           grep -q 'href="/assets/gdr-rental-suite.css"' /tmp/gdr-live-root.html || grep -q 'href="/assets/gdr-rental-suite.css"' /tmp/gdr-live-login.html || grep -q 'href="/assets/gdr-rental-suite.css"' /tmp/gdr-live-index.html
           if grep -q 'id="dashboardRoleSwitch"' /tmp/gdr-live-root.html || grep -q 'id="dashboardRoleSwitch"' /tmp/gdr-live-login.html || grep -q 'id="dashboardRoleSwitch"' /tmp/gdr-live-index.html; then echo 'Dashboard role switch UI still present'; exit 1; fi
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.js?v=20261121-pin-required1" -o /tmp/gdr-property-studio.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.js?v=20261211-owner-voice-removed1" -o /tmp/gdr-property-studio.js
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-property-archive.js?v=20261109-soft-archive1" -o /tmp/gdr-owner-property-archive.js
           grep -q 'owner_archive_property' /tmp/gdr-owner-property-archive.js
           grep -q 'owner_publish_property_studio' /tmp/gdr-property-studio.js
@@ -523,33 +523,23 @@ jobs:
           grep -q 'function clearOwnerMapSelectionForPinChange' /tmp/gdr-map-experience.js
           grep -q 'state.locationConfirmed=confirmed===true&&valid' /tmp/gdr-property-studio.js
           grep -q 'if(!state.locationConfirmed)' /tmp/gdr-property-studio.js
-          grep -q 'continuous=false' /tmp/gdr-property-studio.js
-          grep -q 'interimResults=true' /tmp/gdr-property-studio.js
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.txt?v=20261116-property-identity-v1" -o /tmp/gdr-property-studio.html
+          if grep -Eq 'SpeechRecognition|webkitSpeechRecognition|SpeechSynthesisUtterance|speechSynthesis|processVoiceTurn|state\\.voice|gdrStudioVoice|gdrStudioLive|gdrStudioNext|startVoice|stopVoice|openByVoice|gdrListPropertySpeak' /tmp/gdr-property-studio.js; then echo 'Removed owner voice assistant code is still present.'; exit 1; fi
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.txt?v=20261211-owner-voice-removed1" -o /tmp/gdr-property-studio.html
           grep -q 'id="gdrStudioPanelStage"' /tmp/gdr-property-studio.html
           grep -q 'data-gdr-studio-panel="4"' /tmp/gdr-property-studio.html
-          grep -q 'processVoiceTurn' /tmp/gdr-property-studio.js
-          grep -q 'function applyVoiceValues' /tmp/gdr-property-studio.js
-          grep -q 'String(state.voice.turnText||"").trim()' /tmp/gdr-property-studio.js
-          if grep -q 'scheduleVoiceRestart' /tmp/gdr-property-studio.js; then echo 'Automatic owner microphone restart still present.'; exit 1; fi
-          grep -q 'speechSynthesis' /tmp/gdr-property-studio.js
-          grep -q 'SpeechRecognition' /tmp/gdr-property-studio.js
           grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-root.html || grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-login.html || grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-index.html
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.css?v=20261116-property-identity-v1" -o /tmp/gdr-property-studio.css
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.css?v=20261211-owner-voice-ui-removed1" -o /tmp/gdr-property-studio.css
           grep -q 'gdr-studio-topbar' /tmp/gdr-property-studio.css
-          grep -q 'gdr-studio-voice-assistant' /tmp/gdr-property-studio.css
+          if grep -Eq 'gdr-studio-voice|gdrStudioVoice|gdr-studio-live-|gdrStudioLive|gdrStudioMicPulse|gdr-studio-mic-' /tmp/gdr-property-studio.css; then echo 'Owner voice-only Property Studio styles remain.'; exit 1; fi
           grep -q 'gdr-moveout-notice' /tmp/gdr-property-studio.css
           grep -q 'data-gdr-property-type="room"' /tmp/gdr-property-studio.html
-          grep -q 'Microphone is OFF. Press Start speaking' /tmp/gdr-property-studio.html
           grep -q 'gdrStudioPhotoFiles' /tmp/gdr-property-studio.html
            grep -q 'gdrStudioDraftRecovery' /tmp/gdr-property-studio.html
            grep -q 'data-gdr-studio-photo-upload="exterior"' /tmp/gdr-property-studio.html
            grep -q 'data-gdr-studio-photo-upload="interior"' /tmp/gdr-property-studio.html
-          grep -q 'gdrStudioVoiceAssistant' /tmp/gdr-property-studio.html
-          grep -q 'gdrStudioLiveFields' /tmp/gdr-property-studio.html
+          if grep -Eqi 'gdrStudioVoice|gdr-studio-voice|gdrStudioLive|gdrStudioNext|Start speaking|Fill details by speaking|voice assistant' /tmp/gdr-property-studio.html; then echo 'Owner voice UI remains in Property Studio markup.'; exit 1; fi
           grep -q 'gdrStudioFormNext' /tmp/gdr-property-studio.html
           grep -q 'Submit Your Property' /tmp/gdr-property-studio.html
-          grep -q 'id="gdrStudioNext">Continue →' /tmp/gdr-property-studio.html
           grep -q 'gdr-studio-form-navigation' /tmp/gdr-property-studio.css
           grep -q 'function initStepSwipe(root)' /tmp/gdr-property-studio.js
           grep -q 'STUDIO_SWIPE_THRESHOLD=56' /tmp/gdr-property-studio.js
@@ -560,8 +550,6 @@ jobs:
            grep -q 'function photoEntries' /tmp/gdr-property-studio.js
           grep -q 'returnToOwnerDashboard' /tmp/gdr-property-studio.js
           grep -q 'autocomplete="off"' /tmp/gdr-property-studio.html
-          grep -q 'value="hi-IN-hinglish"' /tmp/gdr-property-studio.html
-          grep -q 'gdr-studio-mic-button' /tmp/gdr-property-studio.html
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1" -o /tmp/gdr-rental-suite.js
           grep -q "Explore Nearby Properties" /tmp/gdr-rental-suite.js
           grep -q "gdr-nearby-btn-copy" /tmp/gdr-rental-suite.js

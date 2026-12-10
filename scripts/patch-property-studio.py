@@ -110,7 +110,6 @@ hero = '''<section id="gdrListPropertyHero" aria-labelledby="gdrListPropertyHead
     <p>Your property deserves the right tenants. List it in just a few simple steps.</p>
     <div class="gdr-list-hero-actions">
       <button type="button" id="gdrListPropertyStart">＋ Start Listing</button>
-      <button type="button" id="gdrListPropertySpeak">♬ List by Speaking</button>
     </div>
   </div>
   <div class="gdr-list-hero-art"><img src="/assets/gdr-list-property-hero.svg" alt="Illustration of a premium rental home" loading="lazy"></div>
@@ -126,16 +125,19 @@ if 'id="gdrPropertyStudioMount"' not in source:
         raise SystemExit("Stopped safely: closing body tag missing.")
     source = source[:body_pos] + '<div id="gdrPropertyStudioMount"></div>\n' + source[body_pos:]
 
-# Manual listing is the only primary hero action. Voice remains available
-# inside Property Studio, after the complete manual listing panels.
-hero_voice_button = '      <button type="button" id="gdrListPropertySpeak">♬ List by Speaking</button>\n'
-if hero_voice_button in source:
-    source = source.replace(hero_voice_button, "", 1)
-    print("Moved voice listing out of the primary owner hero.")
-elif 'id="gdrListPropertySpeak"' in source:
-    raise SystemExit("Stopped safely: voice listing button was found outside the expected hero.")
-else:
-    print("Already applied: voice listing is secondary to manual listing.")
+# Owner property listings are manual-only. Strip any stale voice shortcut
+# from index.html so older fragments cannot reintroduce it during deployment.
+source, removed_voice_shortcuts = re.subn(
+    r'<button\b(?=[^>]*\bid="gdrListPropertySpeak")[^>]*>.*?</button>',
+    "",
+    source,
+    count=1,
+    flags=re.S
+)
+if removed_voice_shortcuts:
+    print("Removed legacy owner voice-listing shortcut.")
+if 'id="gdrListPropertySpeak"' in source or "List by Speaking" in source:
+    raise SystemExit("Stopped safely: owner voice-listing shortcut remains in index.html.")
 
 replace_once(
     '<button type="button" class="secondary-button" id="ownerEditProfileBtn">✏️ Edit details</button>',
@@ -152,9 +154,10 @@ css_ref_v4_prev = '<link rel="stylesheet" href="/assets/gdr-property-studio.css?
 css_ref_v4 = '<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261109-gallery-categories1">'
 css_ref_v5 = '<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261109-start-listing-clickfix1">'
 css_ref_v6_old = '<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261109-draft-gallery2">'
-css_ref_v6 = '<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261116-property-identity-v1">'
+css_ref_v6_previous = '<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261116-property-identity-v1">'
+css_ref_v6 = '<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261211-owner-voice-ui-removed1">'
 if css_ref_v6 not in source:
-    candidates = ['<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261116-studio-mobile-swipe1">', css_ref_v6_old, css_ref_v5, css_ref_v4, css_ref_v4_prev, css_ref_v4_old, css_ref_old, css_ref_v3, css_ref_v2, css_ref_v1]
+    candidates = ['<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261116-studio-mobile-swipe1">', css_ref_v6_previous, css_ref_v6_old, css_ref_v5, css_ref_v4, css_ref_v4_prev, css_ref_v4_old, css_ref_old, css_ref_v3, css_ref_v2, css_ref_v1]
     for old_ref in candidates:
         if old_ref in source:
             source = source.replace(old_ref, css_ref_v6, 1)
@@ -204,7 +207,7 @@ source = source.replace("● Soon Available", "● Vacating Soon")
 source = source.replace('"Soon Available"', '"Vacating Soon"')
 source = source.replace('"Soon available"', '"Vacating Soon"')
 
-script_ref = '<script src="/assets/gdr-property-studio.js?v=20261116-property-identity-v3" defer></script>'
+script_ref = '<script src="/assets/gdr-property-studio.js?v=20261211-owner-voice-removed1" defer></script>'
 old_script_refs = [
     '<script src="/assets/gdr-property-studio.js?v=20261109-start-listing-rescue3" defer></script>',
     '<script src="/assets/gdr-property-studio.js?v=20261107-stepnav3d1" defer></script>',
