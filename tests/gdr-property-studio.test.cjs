@@ -360,10 +360,10 @@ test("Location can advance to Photos before exact pin confirmation, but publishi
   const validation = studio.slice(validationStart, navigationStart);
   const navigation = studio.slice(navigationStart, publishStart);
   const publish = studio.slice(publishStart);
-  assert.match(validation, /const strictLocation=!!\\(options&&options\\.strictLocation===true\\)/);
-  assert.match(validation, /if\\(!strictLocation\\)return true/);
-  assert.match(validation, /if\\(state\\.resolvedPincode!==state\\.pincode\\)/);
-  assert.match(validation, /if\\(!state\\.locationConfirmed\\)/);
-  assert.match(navigation, /if\\(target>state\\.step&&!validateStep\\(state\\.step\\)\\)return false/);
-  assert.match(publish, /validateStep\\(i,\\{strictLocation:true\\}\\)/);
+  assert.ok(validation.includes("const strictLocation=!!(options&&options.strictLocation===true)"));
+  assert.ok(validation.includes("if(!strictLocation)return true"));
+  assert.ok(validation.includes("if(state.resolvedPincode!==state.pincode)"));
+  assert.ok(validation.includes("if(!state.locationConfirmed)"));
+  assert.ok(navigation.includes("if(target>state.step&&!validateStep(state.step))return false"));
+  assert.ok(publish.includes("validateStep(i,{strictLocation:true})"));
 });
