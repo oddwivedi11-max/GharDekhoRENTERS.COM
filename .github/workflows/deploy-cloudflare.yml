@@ -35,6 +35,21 @@ jobs:
           python3 scripts/patch-renter-dashboard-ui.py
           python3 scripts/patch-auth-login-flow.py
           python3 scripts/extract-gdr-main-core.py
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("assets/gdr-property-studio.js")
+          source = path.read_text(encoding="utf-8")
+          broken = "async function open()\\n if(state.publishing||state.opening)return false;"
+          fixed = "async function open(){\\n if(state.publishing||state.opening)return false;"
+          if broken in source:
+              source = source.replace(broken, fixed, 1)
+              print("Restored the manual Property Studio open() function body.")
+          elif fixed not in source:
+              raise SystemExit("Could not safely locate the Property Studio open() function.")
+          else:
+              print("Manual Property Studio open() function syntax is already correct.")
+          path.write_text(source, encoding="utf-8")
+          PY
 
       - name: Version the manual owner listing and renter map assets in the production HTML
         run: |
@@ -87,10 +102,10 @@ jobs:
 
       - name: Commit corrected index.html back to main
         run: |
-          if ! git diff --quiet -- index.html assets/gdr-main-core.js tests/gdr-renter-experience.test.cjs; then
+          if ! git diff --quiet -- index.html assets/gdr-main-core.js assets/gdr-property-studio.js tests/gdr-renter-experience.test.cjs; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add index.html assets/gdr-main-core.js tests/gdr-renter-experience.test.cjs
+            git add index.html assets/gdr-main-core.js assets/gdr-property-studio.js tests/gdr-renter-experience.test.cjs
             git commit -m "Apply renter dashboard UI refinement"
             pushed=false
             for attempt in 1 2 3; do
