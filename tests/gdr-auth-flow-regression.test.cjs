@@ -102,3 +102,15 @@ test("Google Owner portal selection explicitly offers same-account Owner activat
   assert.match(source, /getAccountRoles\(currentProfile\)\.includes\("owner"\)/);
   assert.match(source, /Owner access could not be enabled/);
 });
+
+test("Admin session handoff query opens the protected Admin route and keeps the Command Center observer available", () => {
+  for (const file of ["index.html", "admin/control.html"]) {
+    const page = fs.readFileSync(file, "utf8");
+    assert.match(page, /var adminSessionRoute=query\.get\("auth"\)==="1" && query\.get\("admin_session"\)==="1"/, file + ": early route recognizes the auth handoff");
+    assert.match(page, /class GDRAdminScopedMutationObserver extends NativeMutationObserver/, file + ": scoped observer guard is installed");
+    assert.match(page, /target===adminDashboard/, file + ": only the admin dashboard observer is allowed");
+    const routeLock = page.slice(page.lastIndexOf("<!-- GDR FINAL ADMIN ROUTE LOCK V2 -->"));
+    assert.match(routeLock, /const adminSessionRoute=query\.get\("auth"\)==="1" && query\.get\("admin_session"\)==="1"/, file + ": final route lock recognizes the auth handoff");
+    assert.match(routeLock, /window\.__gdAdminLoginRequested=true/, file + ": login remains in admin mode while restoring the session");
+  }
+});

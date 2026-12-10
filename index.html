@@ -18,22 +18,35 @@
 <script id="gdr-admin-route-hard-isolation">
 (function(){
   var path=String(window.location.pathname||"").replace(/\/+$/,"")||"/";
-  var isAdmin=path==="/admin" || path==="/admin/control" || path==="/admin/control.html" || new URLSearchParams(window.location.search).get("admin")==="1";
+  var query=new URLSearchParams(window.location.search);
+  var adminSessionRoute=query.get("auth")==="1" && query.get("admin_session")==="1";
+  var isAdmin=path==="/admin" || path==="/admin/control" || path==="/admin/control.html" || query.get("admin")==="1" || adminSessionRoute;
   if(!isAdmin) return;
 
   window.__gdAdminHardRoute=true;
   document.documentElement.classList.add("gd-admin-hard-route");
 
-  /* The page accumulated many DOM MutationObservers. On /admin they are not
-     needed and were causing a feedback/render storm (~500 MB and 'Page
-     Unresponsive'). Keep the public SPA observers disabled on this route. */
+  /* The public SPA has several body-wide observers that can trigger a render
+     storm on the Admin route. Keep those disabled, but allow only the narrow
+     #adminDashboard visibility observer used by the secure Command Center. */
   try{
-    window.MutationObserver=class GDRAdminNoopMutationObserver{
-      constructor(){}
-      observe(){}
-      disconnect(){}
-      takeRecords(){return [];}
-    };
+    var NativeMutationObserver=window.MutationObserver;
+    if(typeof NativeMutationObserver==="function"){
+      window.MutationObserver=class GDRAdminScopedMutationObserver extends NativeMutationObserver{
+        observe(target,options){
+          var adminDashboard=document.getElementById("adminDashboard");
+          var isCommandCenterVisibilityObserver=!!adminDashboard &&
+            target===adminDashboard &&
+            options && options.attributes===true &&
+            Array.isArray(options.attributeFilter) &&
+            options.attributeFilter.every(function(attribute){
+              return attribute==="style" || attribute==="class" || attribute==="hidden";
+            });
+          if(!isCommandCenterVisibilityObserver) return;
+          return super.observe(target,options);
+        }
+      };
+    }
   }catch(e){}
 
   function enforce(){
@@ -23031,7 +23044,9 @@ body.gd-auth-page.gd-password-recovery #passwordResetSection #updatePasswordBtn{
 
   function adminRoute(){
     const path=window.location.pathname.replace(/\/+$/,"") || "/";
-    return path==="/admin" || path==="/admin/control" || path==="/admin/control.html" || new URLSearchParams(window.location.search).get("admin")==="1" || window.__gdAdminHardRoute===true;
+    const query=new URLSearchParams(window.location.search);
+    const adminSessionRoute=query.get("auth")==="1" && query.get("admin_session")==="1";
+    return path==="/admin" || path==="/admin/control" || path==="/admin/control.html" || query.get("admin")==="1" || adminSessionRoute || window.__gdAdminHardRoute===true;
   }
 
   function authorized(){
@@ -23054,6 +23069,12 @@ body.gd-auth-page.gd-password-recovery #passwordResetSection #updatePasswordBtn{
   }
 
   function showAdminLogin(){
+    try{
+      window.__gdAdminLoginRequested=true;
+      sessionStorage.setItem("gd_login_destination","admin");
+      sessionStorage.setItem("gd_pending_login_role","admin");
+      sessionStorage.setItem("gd_active_role","admin");
+    }catch(e){}
     const login=document.getElementById("loginSection");
     const form=document.getElementById("gdAuthFormShell");
     const dashboard=document.getElementById("dashboardSection");
