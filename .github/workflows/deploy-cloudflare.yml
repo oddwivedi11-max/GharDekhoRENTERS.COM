@@ -314,7 +314,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path("/tmp/gdr-live-index.html").read_text(encoding="utf-8", errors="replace")
-          pattern = re.compile(r"""<script\\b[^>]*\\bsrc=["']/assets/gdr-owner-property-archive\\.js(?:\\?[^"']*)?["'][^>]*>""", re.I)
+          pattern = re.compile(r"""<script\b[^>]*\bsrc=["']/assets/gdr-owner-property-archive\.js(?:\?[^"']*)?["'][^>]*>""", re.I)
           print(len(pattern.findall(html)))
           PY
           )"
