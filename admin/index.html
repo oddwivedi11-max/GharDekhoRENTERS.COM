@@ -15,8 +15,7 @@
   <meta property="og:url" content="https://ghardekhorenters.com/admin/">
   <meta name="twitter:card" content="summary">
   <title>GharDekho Renters Admin Login | Official Admin Portal</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
+    <style>
     *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
     body{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 15% 10%,rgba(255,173,118,.18),transparent 28%),radial-gradient(circle at 85% 90%,rgba(14,120,103,.18),transparent 30%),linear-gradient(135deg,#eef4f1,#f9faf8)}
     .shell{width:min(960px,100%);display:grid;grid-template-columns:1.05fr .95fr;overflow:hidden;border-radius:30px;background:#fff;border:1px solid #dce7e2;box-shadow:0 30px 90px rgba(7,49,44,.16)}
@@ -57,40 +56,137 @@
   </main>
   <script>
     const ADMIN_EMAIL="dwivedijiod@gmail.com";
-    const supabaseClient=window.supabase.createClient("https://gktmaiwqvtusnegevdle.supabase.co","sb_publishable_b1ExSH1OMLq9HiVQZ-8ewg_4wjK8AED",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-    const form=document.getElementById("form"),btn=document.getElementById("btn"),msg=document.getElementById("msg"),passwordInput=document.getElementById("password"),togglePassword=document.getElementById("togglePassword");
-    togglePassword.addEventListener("click",()=>{const show=passwordInput.type==="password";passwordInput.type=show?"text":"password";togglePassword.textContent=show?"Hide":"Show";togglePassword.setAttribute("aria-label",show?"Hide password":"Show password");togglePassword.setAttribute("aria-pressed",String(show));});
-    form.addEventListener("submit",async e=>{
-      e.preventDefault();
-      const email=document.getElementById("email").value.trim().toLowerCase(),password=document.getElementById("password").value;
-      msg.textContent="";
-      if(email!==ADMIN_EMAIL){msg.textContent="This account is not authorized for Admin access.";return}
-      btn.disabled=true;btn.textContent="Authenticating…";
-      const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-      if(error||!data.user){msg.textContent=error?.message||"Login failed.";btn.disabled=false;btn.textContent="Enter Admin Control Center →";return}
-      sessionStorage.setItem("gd_login_destination","admin");
-      sessionStorage.setItem("gd_pending_login_role","admin");
-      sessionStorage.setItem("gd_active_role","admin");
-      sessionStorage.setItem("gd_admin_authenticated_redirect","1");
-      localStorage.setItem("gd_login_destination","admin");
-      localStorage.setItem("gd_active_role","admin");
+    const SUPABASE_URL="https://gktmaiwqvtusnegevdle.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY="sb_publishable_b1ExSH1OMLq9HiVQZ-8ewg_4wjK8AED";
+    const form=document.getElementById("form");
+    const btn=document.getElementById("btn");
+    const msg=document.getElementById("msg");
+    const passwordInput=document.getElementById("password");
+    const togglePassword=document.getElementById("togglePassword");
 
-      // Make sure Supabase has persisted the authenticated session before
-      // navigating into the main Admin Control Center.
-      const { data: persistedSession } = await supabaseClient.auth.getSession();
-      if (!persistedSession?.session) {
-        msg.textContent="Admin session could not be persisted. Please try again.";
-        btn.disabled=false;
-        btn.textContent="Enter Admin Control Center →";
+    let supabaseClient=null;
+    let supabaseClientPromise=null;
+
+    togglePassword.addEventListener("click",()=>{
+      const show=passwordInput.type==="password";
+      passwordInput.type=show?"text":"password";
+      togglePassword.textContent=show?"Hide":"Show";
+      togglePassword.setAttribute("aria-label",show?"Hide password":"Show password");
+      togglePassword.setAttribute("aria-pressed",String(show));
+    });
+
+    function loadSupabaseScript(src){
+      return new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        let settled=false;
+        const timeout=window.setTimeout(()=>{
+          if(settled)return;
+          settled=true;
+          script.remove();
+          reject(new Error("Timed out loading the secure sign-in library."));
+        },10000);
+        script.src=src;
+        script.async=true;
+        script.onload=()=>{
+          if(settled)return;
+          settled=true;
+          window.clearTimeout(timeout);
+          resolve();
+        };
+        script.onerror=()=>{
+          if(settled)return;
+          settled=true;
+          window.clearTimeout(timeout);
+          script.remove();
+          reject(new Error("Could not load the secure sign-in library."));
+        };
+        document.head.appendChild(script);
+      });
+    }
+
+    async function ensureSupabaseClient(){
+      if(supabaseClient)return supabaseClient;
+      if(!supabaseClientPromise){
+        supabaseClientPromise=(async()=>{
+          if(!window.supabase?.createClient){
+            try{
+              await loadSupabaseScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2");
+            }catch(primaryError){
+              if(!window.supabase?.createClient){
+                await loadSupabaseScript("https://unpkg.com/@supabase/supabase-js@2");
+              }
+            }
+          }
+          if(!window.supabase?.createClient){
+            throw new Error("The secure sign-in library is unavailable.");
+          }
+          supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
+            auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+          });
+          return supabaseClient;
+        })().catch(error=>{
+          supabaseClientPromise=null;
+          throw error;
+        });
+      }
+      return supabaseClientPromise;
+    }
+
+    function resetButton(){
+      btn.disabled=false;
+      btn.textContent="Enter Admin Control Center →";
+    }
+
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const email=document.getElementById("email").value.trim().toLowerCase();
+      const password=passwordInput.value;
+      msg.textContent="";
+
+      if(email!==ADMIN_EMAIL){
+        msg.textContent="This account is not authorized for Admin access.";
         return;
       }
 
-      // Give the auth storage write a moment to finish before the full app loads.
-      await new Promise(resolve => setTimeout(resolve, 250));
-      // Cache-bust the main SPA so Cloudflare cannot reuse an older public-home
-      // index.html response after the Admin login redirect.
-      window.location.replace("/admin/control.html?auth=1&admin_session=1");
+      btn.disabled=true;
+      btn.textContent="Loading secure sign-in…";
+
+      try{
+        const client=await ensureSupabaseClient();
+        btn.textContent="Authenticating…";
+        const {data,error}=await client.auth.signInWithPassword({email,password});
+        if(error||!data.user){
+          msg.textContent=error?.message||"Login failed.";
+          resetButton();
+          return;
+        }
+
+        sessionStorage.setItem("gd_login_destination","admin");
+        sessionStorage.setItem("gd_pending_login_role","admin");
+        sessionStorage.setItem("gd_active_role","admin");
+        sessionStorage.setItem("gd_admin_authenticated_redirect","1");
+        localStorage.setItem("gd_login_destination","admin");
+        localStorage.setItem("gd_active_role","admin");
+
+        const {data:persistedSession,error:sessionError}=await client.auth.getSession();
+        if(sessionError||!persistedSession?.session){
+          msg.textContent="Admin session could not be persisted. Please try again.";
+          resetButton();
+          return;
+        }
+
+        window.location.replace("/admin/control.html?auth=1&admin_session=1");
+      }catch(error){
+        console.error("Admin sign-in initialization failed:",error);
+        msg.textContent="Secure admin sign-in could not load. Check your connection and try again.";
+        resetButton();
+      }
     });
+
+    // Preload the SDK asynchronously after the login UI is already available.
+    // If a CDN is blocked, the page remains usable and the second CDN is tried on submit.
+    ensureSupabaseClient().catch(()=>{});
+  </script>
   </script>
 </body>
 </html>

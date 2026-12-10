@@ -213,7 +213,7 @@ jobs:
             exit 1
           fi
 
-          purge_payload='{"files":["https://ghardekhorenters.com/","https://ghardekhorenters.com/index.html","https://ghardekhorenters.com/login"]}'
+          purge_payload='{"files":["https://ghardekhorenters.com/","https://ghardekhorenters.com/index.html","https://ghardekhorenters.com/login","https://ghardekhorenters.com/admin/","https://ghardekhorenters.com/admin/index.html"]}'
           purge_response="$(curl --silent --show-error -w '\n%{http_code}' -X POST \
             "https://api.cloudflare.com/client/v4/zones/$zone_id/purge_cache" \
             -H "Authorization: Bearer $CF_API_TOKEN" \
@@ -264,6 +264,16 @@ jobs:
             exit 1
           fi
           BASE_URL="$VERIFIED_BASE_URL"
+
+          # Verify the dedicated /admin/ login page independently of the main SPA.
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "$BASE_URL/admin/?__gdr_admin_verify=$GITHUB_SHA" -o /tmp/gdr-live-admin-login.html
+          grep -q '<h2>Admin Login</h2>' /tmp/gdr-live-admin-login.html
+          grep -q 'function ensureSupabaseClient()' /tmp/gdr-live-admin-login.html
+          if grep -Fq '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>' /tmp/gdr-live-admin-login.html; then
+            echo "The dedicated Admin login page still has a render-blocking Supabase script."
+            exit 1
+          fi
+          echo "Verified the dedicated /admin/ login page renders with non-blocking authentication bootstrap."
 
           # Verify the new Admin Command Center bundles, not only legacy assets.
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.js?v=20261113-owner-report-launcher-remove1" -o /tmp/gdr-admin-command-center.js

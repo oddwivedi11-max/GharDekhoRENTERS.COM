@@ -1,4 +1,5 @@
 /admin /admin/ 302
+/admin/ /admin/index.html 200
 /admin/control /index.html 200
 /admin/control/ /index.html 200
 /favicon.ico /favicon.svg 302

@@ -60,3 +60,18 @@ test('global search correction scopes renter results by both role and query', ()
   assert.match(sql, /where \(lower\(coalesce\(u\.role,''\)\) in \('tenant','renter'\) or coalesce\(u\.roles/i);
   assert.match(sql, /array_to_string\(u\.roles,' '\)\) ilike/i);
 });
+
+
+test('dedicated /admin/ login route renders without a render-blocking Supabase CDN script', () => {
+  const html = read('admin/index.html');
+  const head = html.slice(0, html.indexOf('</head>'));
+  assert.match(html, /<h2>Admin Login<\/h2>/);
+  assert.match(html, /id="form"/);
+  assert.match(html, /function ensureSupabaseClient\(\)/);
+  assert.match(html, /script\.async=true/);
+  assert.match(html, /cdn\.jsdelivr\.net/);
+  assert.match(html, /unpkg\.com/);
+  assert.doesNotMatch(head, /<script[^>]+src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2/);
+  assert.match(html, /Secure admin sign-in could not load/);
+  assert.match(html, /window\.location\.replace\("\/admin\/control\.html\?auth=1&admin_session=1"\)/);
+});
