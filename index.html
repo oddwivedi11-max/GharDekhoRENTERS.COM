@@ -11811,9 +11811,11 @@ async function signupUser() {
                 authMessage.textContent = selectedRole === "owner"
                     ? "This email already has an account. Choose Login. If it is your Renter account, sign in and use List a Property → Enable Owner access. You do not need a second account."
                     : "This email or phone is already registered. Choose Login or Forgot password to access your existing account.";
+                window.__gdrShowLoginErrorPopup?.("Account already exists",authMessage.textContent,"Go to login",()=>setAuthLoginMode(true),"ACCOUNT EXISTS");
                 return;
             }
             authMessage.textContent = getFriendlyAuthError(error);
+            window.__gdrShowLoginErrorPopup?.("Account could not be created",authMessage.textContent,"Review details",()=>document.getElementById("userEmail")?.focus(),"SIGNUP ISSUE");
             return;
         }
 
@@ -11826,6 +11828,7 @@ async function signupUser() {
             authMessage.textContent = selectedRole === "owner"
                 ? "This email already has an account. Choose Login. If it is your Renter account, sign in and use List a Property → Enable Owner access. You do not need a second account."
                 : "This email is already registered. Choose Login or Forgot password to access your existing account.";
+            window.__gdrShowLoginErrorPopup?.("Email already registered",authMessage.textContent,"Go to login",()=>setAuthLoginMode(true),"ACCOUNT EXISTS");
             return;
         }
 
@@ -11859,6 +11862,7 @@ async function signupUser() {
 
         authMessage.textContent =
             "Confirm your email first, then log in with your registered email address and password.";
+        window.__gdrShowLoginErrorPopup?.("Email verification required",authMessage.textContent,"Check email",()=>document.getElementById("userEmail")?.focus(),"NEXT STEP REQUIRED");
         const passwordField = document.getElementById("userPassword");
         if (passwordField) passwordField.value = "";
         return;
@@ -12054,6 +12058,7 @@ async function loginUser() {
                 await supabaseClient.auth.signOut();
                 currentUser = null;
                 authMessage.textContent = "This account is not authorized for Admin access.";
+                window.__gdrShowLoginErrorPopup?.("Admin access not authorized",authMessage.textContent,"Try another account",()=>document.getElementById("userEmail")?.focus(),"ACCESS NOT AVAILABLE");
                 return;
             }
 
@@ -12122,6 +12127,7 @@ async function loginUser() {
                 if (!renterRoleReady) {
                     console.error("Renter role persistence failed; refusing client-only role access.");
                     authMessage.textContent = "Your password was accepted, but Renter access could not be verified or saved. Please try again. No role changes were made.";
+                    window.__gdrShowLoginErrorPopup?.("Renter access could not be verified",authMessage.textContent,"Try again",()=>document.getElementById("userPassword")?.focus(),"ACCESS CHECK FAILED");
                     await supabaseClient.auth.signOut().catch(error => console.warn("Sign-out after Renter role failure:", error));
                     currentUser = null;
                     currentProfile = null;
@@ -12259,7 +12265,12 @@ async function loginUser() {
                     sessionStorage.setItem("gd_pending_login_role", "owner");
                     sessionStorage.setItem("gd_active_role", "owner");
                     sessionStorage.removeItem("gd_login_destination");
-                    authMessage.textContent = "This account does not have Owner access. Please create an Owner account or use the correct login option.";
+                    authMessage.textContent = "This account does not have Owner access. Please create an Owner account or choose Renter to use your existing Renter profile.";
+                    window.__gdrShowLoginErrorPopup?.("Owner access not available",authMessage.textContent,"Go to Renter login",()=>{
+                        const renter=document.getElementById("roleRenter");
+                        if(renter){renter.checked=true;pendingLoginRole="renter";sessionStorage.setItem("gd_pending_login_role","renter");}
+                        applyLoginRolePresentation("renter");
+                    },"ACCESS NOT AVAILABLE");
                     try {
                         await supabaseClient.auth.signOut();
                     } catch (signOutError) {
@@ -12291,6 +12302,7 @@ async function loginUser() {
             if (!ownerRoleReady) {
                 console.error("Owner role persistence failed; refusing client-only role access.");
                 authMessage.textContent = "Your password was accepted, but Owner access could not be verified or saved. Your existing account and roles are unchanged. Please try again.";
+                window.__gdrShowLoginErrorPopup?.("Owner access could not be verified",authMessage.textContent,"Try again",()=>document.getElementById("userPassword")?.focus(),"ACCESS CHECK FAILED");
                 await supabaseClient.auth.signOut().catch(error => console.warn("Sign-out after Owner role failure:", error));
                 currentUser = null;
                 currentProfile = null;
@@ -12417,6 +12429,7 @@ async function loginWithGoogle() {
         if (error) {
             console.error("Google login error:", error);
             if (authMessage) authMessage.textContent = getFriendlyAuthError(error);
+            window.__gdrShowLoginErrorPopup?.("Google sign-in failed",getFriendlyAuthError(error),"Try again",()=>document.getElementById("googleLoginBtn")?.focus(),"GOOGLE LOGIN ISSUE");
             sessionStorage.removeItem("gd_pending_oauth_signup");
             sessionStorage.removeItem("gd_pending_oauth_signup_role");
             sessionStorage.removeItem("gd_pending_oauth_name");
@@ -12424,7 +12437,8 @@ async function loginWithGoogle() {
         }
     } catch (error) {
         console.error("Google login error:", error);
-        if (authMessage) authMessage.textContent = "Google sign-in could not be started. Please try again.";
+        if (authMessage) authMessage.textContent = "Google sign-in could not be started. Please check your internet connection and try again.";
+        window.__gdrShowLoginErrorPopup?.("Google sign-in unavailable",authMessage.textContent,"Try again",()=>document.getElementById("googleLoginBtn")?.focus(),"CONNECTION ISSUE");
         sessionStorage.removeItem("gd_pending_oauth_signup");
         sessionStorage.removeItem("gd_pending_oauth_signup_role");
         sessionStorage.removeItem("gd_pending_oauth_name");
