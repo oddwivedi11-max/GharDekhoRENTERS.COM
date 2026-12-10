@@ -1,37 +1,71 @@
 from pathlib import Path
+import hashlib
 import re
 
 INDEX = Path("index.html")
 ASSET = Path("assets/gdr-main-core.js")
-SCRIPT_TAG = '<script src="/assets/gdr-main-core.js?v=20261211-core-cache-refresh1"></script>'
 MARKER = "GHARDEKHO - SUPABASE FRONTEND"
 
+INLINE_PATTERN = re.compile(
+    r'<script\\s*>([\\s\\S]*?' + re.escape(MARKER) + r'[\\s\\S]*?)</script>',
+    re.I
+)
+EXTERNAL_PATTERN = re.compile(
+    r"""<script\\b[^>]*\\bsrc=["']/assets/gdr-main-core\\.js(?:\\?v=[^"']*)?["'][^>]*>\\s*</script>""",
+    re.I
+)
+
 source = INDEX.read_text(encoding="utf-8")
-pattern = re.compile(r'<script\s*>([\s\S]*?' + re.escape(MARKER) + r'[\s\S]*?)</script>', re.I)
-match = pattern.search(source)
-if match:
-    core = match.group(1).rstrip() + chr(10)
+inline_match = INLINE_PATTERN.search(source)
+external_matches = list(EXTERNAL_PATTERN.finditer(source))
+
+if inline_match and external_matches:
+    raise SystemExit("Both inline and external main-core scripts were found; refusing an ambiguous rewrite.")
+if len(external_matches) > 1:
+    raise SystemExit("Expected one external main-core script tag.")
+
+if inline_match:
+    core = inline_match.group(1).rstrip() + chr(10)
     ASSET.write_text(core, encoding="utf-8")
-    source = source[:match.start()] + SCRIPT_TAG + source[match.end():]
     print("Externalized the patched main frontend bundle.")
-elif SCRIPT_TAG in source:
-    print("Main frontend is already externalized.")
+elif external_matches:
+    if not ASSET.is_file():
+        raise SystemExit("Main-core asset is missing; refusing to version a missing bundle.")
+    core = ASSET.read_text(encoding="utf-8")
+    if MARKER not in core:
+        raise SystemExit("Main-core asset does not contain the expected frontend marker.")
+    print("Main frontend is already externalized; refreshed its content-hash URL.")
 else:
     raise SystemExit("Could not find the main frontend source to externalize.")
 
+if MARKER not in core:
+    raise SystemExit("Main-core source does not contain the expected frontend marker.")
+
+core_version = "sha256-" + hashlib.sha256(core.encode("utf-8")).hexdigest()[:12]
+script_tag = f'<script src="/assets/gdr-main-core.js?v={core_version}"></script>'
+if inline_match:
+    source = source[:inline_match.start()] + script_tag + source[inline_match.end():]
+else:
+    match = external_matches[0]
+    source = source[:match.start()] + script_tag + source[match.end():]
+
 # Keep exactly one owner archive controller. Prefer its versioned URL.
-archive_pattern = re.compile(r"""<script\b[^>]*\bsrc=["']/assets/gdr-owner-property-archive\.js(?:\?[^"']*)?["'][^>]*>\s*</script>""", re.I)
+archive_pattern = re.compile(
+    r"""<script\\b[^>]*\\bsrc=["']/assets/gdr-owner-property-archive\\.js(?:\\?[^"']*)?["'][^>]*>\\s*</script>""",
+    re.I
+)
 archive_matches = list(archive_pattern.finditer(source))
 if len(archive_matches) > 1:
     keep = next((m for m in archive_matches if "?v=" in m.group(0)), archive_matches[0])
+    keep_start = keep.start()
     for item in reversed(archive_matches):
-        if item.start() != keep.start():
+        if item.start() != keep_start:
             source = source[:item.start()] + source[item.end():]
     print("Removed duplicate owner archive script includes.")
 elif not archive_matches:
-    if "</body>" not in source.lower():
-        raise SystemExit("Could not safely restore the owner archive controller.")
     body_end = source.lower().rfind("</body>")
+    if body_end < 0:
+        raise SystemExit("Could not safely restore the owner archive controller.")
     tag = '<script src="/assets/gdr-owner-property-archive.js?v=20261109-soft-archive1"></script>'
     source = source[:body_end] + tag + chr(10) + source[body_end:]
     print("Restored the single owner archive controller.")
@@ -45,5 +79,8 @@ while 'id="gdV6NearMe"' in source:
         raise SystemExit("Found the redundant CTA ID but could not safely isolate its button.")
     source = source[:start] + source[end + len("</button>"):]
     print("Removed redundant Homes near me CTA.")
+
+if source.count(script_tag) != 1:
+    raise SystemExit("Main-core script URL did not normalize to exactly one content-hash tag.")
 
 INDEX.write_text(source, encoding="utf-8")
