@@ -2,14 +2,18 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const core = fs.readFileSync(path.join(root, "assets", "gdr-main-core.js"), "utf8");
+const coreVersion = `sha256-${crypto.createHash("sha256").update(core).digest("hex").slice(0, 12)}`;
+const headers = fs.readFileSync(path.join(root, "_headers"), "utf8");
 
 test("main application JavaScript is an external preloaded cacheable bundle", () => {
-  assert.match(html, /<link rel="preload" as="script" href="\/assets\/gdr-main-core\.js\?v=20261211-core-cache-refresh1">/);
-  assert.match(html, /<script src="\/assets\/gdr-main-core\.js\?v=20261211-core-cache-refresh1"><\/script>/);
+  assert.ok(html.includes(`<link rel="preload" as="script" href="/assets/gdr-main-core.js?v=${coreVersion}">`));
+  assert.ok(html.includes(`<script src="/assets/gdr-main-core.js?v=${coreVersion}"></script>`));
+  assert.match(headers, /\/assets\/gdr-main-core\.js\s+Cache-Control: public, max-age=31536000, immutable/);
   assert.ok(core.length > 300000, "the complete main frontend bundle should have been extracted");
   assert.match(core, /const SUPABASE_URL/);
   assert.match(core, /window\.__gdrSupabaseClient\s*=\s*supabaseClient/);
