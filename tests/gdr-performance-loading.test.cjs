@@ -8,8 +8,8 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const core = fs.readFileSync(path.join(root, "assets", "gdr-main-core.js"), "utf8");
 
 test("main application JavaScript is an external preloaded cacheable bundle", () => {
-  assert.match(html, /<link rel="preload" as="script" href="\/assets\/gdr-main-core\.js\?v=20261210-performance1">/);
-  assert.match(html, /<script src="\/assets\/gdr-main-core\.js\?v=20261210-performance1"><\/script>/);
+  assert.match(html, /<link rel="preload" as="script" href="\/assets\/gdr-main-core\.js\?v=20261211-core-cache-refresh1">/);
+  assert.match(html, /<script src="\/assets\/gdr-main-core\.js\?v=20261211-core-cache-refresh1"><\/script>/);
   assert.ok(core.length > 300000, "the complete main frontend bundle should have been extracted");
   assert.match(core, /const SUPABASE_URL/);
   assert.match(core, /window\.__gdrSupabaseClient\s*=\s*supabaseClient/);

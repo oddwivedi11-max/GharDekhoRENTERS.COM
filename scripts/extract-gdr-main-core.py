@@ -3,7 +3,7 @@ import re
 
 INDEX = Path("index.html")
 ASSET = Path("assets/gdr-main-core.js")
-SCRIPT_TAG = '<script src="/assets/gdr-main-core.js?v=20261210-performance1"></script>'
+SCRIPT_TAG = '<script src="/assets/gdr-main-core.js?v=20261211-core-cache-refresh1"></script>'
 MARKER = "GHARDEKHO - SUPABASE FRONTEND"
 
 source = INDEX.read_text(encoding="utf-8")

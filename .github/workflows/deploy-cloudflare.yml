@@ -61,8 +61,9 @@ jobs:
           ]
           for asset, version in assets:
               pattern = r'(/assets/' + re.escape(asset) + r')(?:\?v=[^"\s>]*)?'
-              source, count = re.subn(pattern, lambda match: match.group(1) + "?v=" + version, source, count=1)
-              if count != 1:
+              expected_count = 2 if asset == "gdr-main-core.js" else 1
+              source, count = re.subn(pattern, lambda match: match.group(1) + "?v=" + version, source, count=expected_count)
+              if count != expected_count:
                   raise SystemExit("Could not safely version existing asset: " + asset)
           # Publish one authoritative Property Studio stylesheet link.
           new_studio_css = '/assets/gdr-property-studio.css?v=20261116-property-identity-v1'
