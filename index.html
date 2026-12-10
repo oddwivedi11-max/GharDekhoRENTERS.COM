@@ -11336,6 +11336,15 @@ async function requireMandatoryPhoneProfile() {
     const nameIsValid = name.length >= 2 && name.length <= 80 && name.toLowerCase() !== "user";
     const phoneIsValid = !gharDekhoPhoneError(phone);
     const pendingGoogleSignup = sessionStorage.getItem("gd_pending_oauth_signup") === "true";
+    const authProvider = String(currentUser.app_metadata?.provider || "").toLowerCase();
+    const isGoogleAccount = authProvider === "google" ||
+        (Array.isArray(currentUser.identities) && currentUser.identities.some(identity =>
+            String(identity?.provider || "").toLowerCase() === "google"
+        ));
+
+    // This gate is specific to Google identities (including new OAuth
+    // accounts); normal password-login accounts keep their existing flow.
+    if (!pendingGoogleSignup && !isGoogleAccount) return false;
 
     // A pending Google signup must be confirmed against Supabase before
     // dashboard access, even if the old profile happened to contain values.
