@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const html = fs.readFileSync("index.html", "utf8");
-const core = fs.readFileSync(path.join(__dirname, "..", "assets", "gdr-main-core.js"), "utf8");
+const core = fs.readFileSync("assets/gdr-main-core.js", "utf8");
 const appSource = html + "\n" + core;
 
 test("dashboard does not expose an Owner/Renter switcher", () => {
