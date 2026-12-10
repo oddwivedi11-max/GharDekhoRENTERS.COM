@@ -1,5 +1,6 @@
 # Trigger downstream production workflows from the fully patched main branch.
 from pathlib import Path
+import re
 
 INDEX = Path("index.html")
 TESTS = Path("tests/gdr-renter-experience.test.cjs")
@@ -226,12 +227,13 @@ def patch_index():
         source = source[:style_end] + hero_hide_css + source[style_end:]
 
     # Load the owner archive adapter after the existing dashboard scripts.
-    archive_tag = '<script src="/assets/gdr-owner-property-archive.js"></script>'
-    if archive_tag not in source:
+    archive_pattern = re.compile(r"""<script\b[^>]*\bsrc=["']/assets/gdr-owner-property-archive\.js(?:\?[^"']*)?["'][^>]*>\s*</script>""", re.I)
+    if not archive_pattern.search(source):
         body_end = source.lower().rfind("</body>")
         if body_end < 0:
             raise SystemExit("Could not safely insert the owner archive adapter.")
-        source = source[:body_end] + archive_tag + "\n" + source[body_end:]
+        archive_tag = '<script src="/assets/gdr-owner-property-archive.js?v=20261109-soft-archive1"></script>'
+        source = source[:body_end] + archive_tag + "\\n" + source[body_end:]
     INDEX.write_text(source, encoding="utf-8")
     print("Renter dashboard markup and final responsive styles verified.")
 

@@ -25,12 +25,16 @@ jobs:
         with:
           persist-credentials: true
 
+      - name: Prepare main app bundle for legacy patch scripts
+        run: python3 scripts/rehydrate-gdr-main-core.py
+
       - name: Apply owner dashboard and Property Studio fixes
         run: |
           python3 scripts/patch-owner-dashboard-refresh.py
           python3 scripts/patch-property-studio.py
           python3 scripts/patch-renter-dashboard-ui.py
           python3 scripts/patch-auth-login-flow.py
+          python3 scripts/extract-gdr-main-core.py
 
       - name: Version the GDR voice and map assets in the production HTML
         run: |
@@ -80,10 +84,10 @@ jobs:
 
       - name: Commit corrected index.html back to main
         run: |
-          if ! git diff --quiet -- index.html; then
+          if ! git diff --quiet -- index.html assets/gdr-main-core.js tests/gdr-renter-experience.test.cjs; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add index.html tests/gdr-renter-experience.test.cjs
+            git add index.html assets/gdr-main-core.js tests/gdr-renter-experience.test.cjs
             git commit -m "Apply renter dashboard UI refinement"
             pushed=false
             for attempt in 1 2 3; do
@@ -109,7 +113,7 @@ jobs:
 
       - name: Validate owner Nearby map modules
         run: |
-          PYTHONPYCACHEPREFIX=/tmp/gdr-pycache python3 -m py_compile scripts/patch-owner-dashboard-refresh.py scripts/patch-property-studio.py scripts/patch-auth-login-flow.py
+          PYTHONPYCACHEPREFIX=/tmp/gdr-pycache python3 -m py_compile scripts/rehydrate-gdr-main-core.py scripts/extract-gdr-main-core.py scripts/patch-owner-dashboard-refresh.py scripts/patch-property-studio.py scripts/patch-auth-login-flow.py
           node --check assets/gdr-property-studio.js
           node --test tests/gdr-property-studio-voice.test.cjs
           node --check assets/gdr-rental-suite.js
