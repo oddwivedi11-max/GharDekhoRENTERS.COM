@@ -64,7 +64,7 @@ for (const target of productionTargets) {
     expect(studioScriptResponse.status(), 'Property Studio launcher script should load on production').toBe(200);
     const studioScript = await studioScriptResponse.text();
     expect(studioScript, 'The live script must register the Start Listing click handler').toContain('bindPropertyStudioLauncher();');
-    expect(studioScript, 'The live click handler must open Property Studio').toContain('window.GDRPropertyStudio.open(trigger.id==="gdrListPropertySpeak")');
+    expect(studioScript, 'The live click handler must open Property Studio from the manual owner listing action').toContain('.then(()=>window.GDRPropertyStudio.open())');
     expect(studioScript, 'The launcher source must match its cache version').toContain('const VERSION="' + studioVersion + '"');
     const markupUrl = new URL('/assets/gdr-property-studio.txt?v=' + encodeURIComponent(studioVersion), target.url).toString();
     const markupResponse = await page.request.get(markupUrl, { timeout: 45000 });
@@ -73,7 +73,7 @@ for (const target of productionTargets) {
     // The branch is tested before it is deployed; require the corrected
     // fragment on production only after the deployment workflow runs on main.
     if (process.env.GITHUB_REF_NAME === 'main') {
-      expect(studioVersion).toBe('20261121-pin-required1');
+      expect(studioVersion).toBe('20261211-owner-location-forward1');
       expect(markup, 'Property category selection must load').toContain('data-gdr-property-category="home"');
       expect(markup, 'Custom property name input must load').toContain('id="gdrStudioPropertyName"');
       expect(markup, 'Live listing preview must load').toContain('id="gdrStudioIdentityPreview"');
