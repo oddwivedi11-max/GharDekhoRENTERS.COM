@@ -72,7 +72,7 @@ jobs:
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
               ("gdr-map-experience.js", "20261211-renter-dashboard-click-delegation1"),
               ("gdr-main-core.js", main_core_version),
-              ("gdr-property-studio.js", "20261211-owner-voice-removed1"),
+              ("gdr-property-studio.js", "20261211-owner-location-forward1"),
               ("gdr-property-studio.css", "20261211-owner-voice-ui-removed1"),
               ("gdr-owner-property-archive.js", "20261109-soft-archive1"),
           ]

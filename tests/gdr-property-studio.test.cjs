@@ -351,3 +351,19 @@ test("The live identity preview refreshes from category, location, price, room d
   assert.match(studioCss,/@media\(max-width:760px\)/);
   assert.match(studio,/Your Property Is Ready to Meet Its Next Resident/);
 });
+
+test("Location can advance to Photos before exact pin confirmation, but publishing keeps strict location checks", () => {
+  const validationStart = studio.indexOf("function validateStep(step,options){");
+  const navigationStart = studio.indexOf("function goToStep(", validationStart);
+  const publishStart = studio.indexOf("async function publish()", navigationStart);
+  assert.ok(validationStart >= 0 && navigationStart > validationStart && publishStart > navigationStart);
+  const validation = studio.slice(validationStart, navigationStart);
+  const navigation = studio.slice(navigationStart, publishStart);
+  const publish = studio.slice(publishStart);
+  assert.match(validation, /const strictLocation=!!\\(options&&options\\.strictLocation===true\\)/);
+  assert.match(validation, /if\\(!strictLocation\\)return true/);
+  assert.match(validation, /if\\(state\\.resolvedPincode!==state\\.pincode\\)/);
+  assert.match(validation, /if\\(!state\\.locationConfirmed\\)/);
+  assert.match(navigation, /if\\(target>state\\.step&&!validateStep\\(state\\.step\\)\\)return false/);
+  assert.match(publish, /validateStep\\(i,\\{strictLocation:true\\}\\)/);
+});

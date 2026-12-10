@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="20261211-owner-voice-removed1";
+const VERSION="20261211-owner-location-forward1";
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const state={
@@ -871,7 +871,8 @@ function renderPropertyIdentityPreview(){
  const price=rent&&Number(rent)>0?formatINR(rent)+" / month":"Add monthly rent";
  box.innerHTML='<article class="gdr-studio-identity-card"><div class="gdr-studio-identity-image"><img src="'+escapeHtml(cover)+'" alt="Property cover preview"></div><div class="gdr-studio-identity-card-body"><span class="gdr-studio-preview-kicker">YOUR GHARDEKHO LISTING</span><span class="gdr-studio-identity-badge">'+escapeHtml(category)+'</span><h3>'+escapeHtml(name||"Your property name will appear here")+'</h3><p class="gdr-studio-identity-location">'+escapeHtml(locality||"Your property locality will appear here")+'</p><strong class="gdr-studio-preview-rent">'+escapeHtml(price)+'</strong><div class="gdr-studio-identity-meta"><span>'+escapeHtml(configuration)+'</span><span>'+escapeHtml(furnishing)+'</span></div></div></article>';
 }
-function validateStep(step){
+function validateStep(step,options){
+ const strictLocation=!!(options&&options.strictLocation===true);
  if(step===0){
   if(!state.propertyType){message("Please choose a property category and type before continuing.","error");return false;}
   const nameInput=$("#gdrStudioPropertyName");
@@ -909,6 +910,9 @@ function validateStep(step){
    message("Enter the property's six-digit PIN code before continuing.","error");return false;
   }
   if(pinInput)pinInput.removeAttribute("aria-invalid");
+  // Navigation only needs a usable address and six-digit PIN. The strict
+  // India Post + exact entrance checks remain mandatory at final submission.
+  if(!strictLocation)return true;
   if(state.resolvedPincode!==state.pincode){message("Verify this six-digit PIN code with India Post before publishing. The PIN and selected locality must match.","error");return false;}
   if(!validIndiaPoint(Number(state.lat),Number(state.lng))){message("Locate the property in India, then open Select on Map and place the exact property pin before submitting.","error");return false;}
   if(!state.locationConfirmed){message("The PIN or address only identifies an approximate area. Open Select on Map, tap or drag the marker to the exact house entrance, and confirm the location before submitting.","error");return false;}
@@ -1456,7 +1460,7 @@ function bindEvents(){
 }
 async function publish(){
  if(state.publishing)return;
- for(let i=0;i<4;i++){if(!validateStep(i)){goToStep(i);return;}}
+ for(let i=0;i<4;i++){if(!validateStep(i,{strictLocation:true})){goToStep(i);return;}}
  state.address=$("#gdrStudioLocation")?.value.trim()||state.address;
  state.rent=$("#gdrStudioRent")?.value||state.rent;
  state.deposit=$("#gdrStudioDeposit")?.value||state.deposit;

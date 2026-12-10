@@ -114,3 +114,14 @@ test("Admin session handoff query opens the protected Admin route and keeps the 
     assert.match(routeLock, /window\.__gdAdminLoginRequested=true/, file + ": login remains in admin mode while restoring the session");
   }
 });
+
+test("Owner password signup has a timeout, preserves the selected role and releases the form after failure", () => {
+  const signupSource = functionSource("async function signupUser()", "/* =========================================================\\n   GDR AUTH ROUTE");
+  assert.match(signupSource, /withAuthTimeout\\(\\s*supabaseClient\\.auth\\.signUp/);
+  assert.match(signupSource, /"Account creation",\\s*15000/);
+  assert.match(signupSource, /role: selectedRole === "owner" \\? "owner" : "tenant"/);
+  assert.match(signupSource, /"Account profile setup", 15000/);
+  assert.match(signupSource, /catch \\(signupFailure\\)/);
+  assert.match(signupSource, /Account creation timed out/);
+  assert.match(signupSource, /isAuthenticating = false/);
+});

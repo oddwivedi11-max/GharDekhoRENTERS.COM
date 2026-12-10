@@ -1478,11 +1478,15 @@ async function signupUser() {
         pendingLoginRole = selectedRole;
         sessionStorage.setItem("gd_pending_login_role", pendingLoginRole);
 
-        const { data, error } = await supabaseClient.auth.signUp({
-            email,
-            password,
-            options: { data: { name, phone, role: selectedRole === "owner" ? "owner" : "tenant", roles: [selectedRole === "owner" ? "owner" : "tenant"] } }
-        });
+        const { data, error } = await withAuthTimeout(
+            supabaseClient.auth.signUp({
+                email,
+                password,
+                options: { data: { name, phone, role: selectedRole === "owner" ? "owner" : "tenant", roles: [selectedRole === "owner" ? "owner" : "tenant"] } }
+            }),
+            "Account creation",
+            15000
+        );
 
         if (error) {
             console.error("Signup error:", error);
@@ -1527,7 +1531,14 @@ async function signupUser() {
             sessionStorage.setItem("gd_active_role", selectedRole);
             const passwordField = document.getElementById("userPassword");
             if (passwordField) passwordField.value = "";
-            await updateAuthUI();
+            try {
+                await withAuthTimeout(updateAuthUI(), "Account profile setup", 15000);
+            } catch (setupError) {
+                console.error("Account created but dashboard preparation failed:", setupError);
+                authMessage.textContent = selectedRole === "owner"
+                    ? "Your Owner account was created, but the dashboard is taking longer to prepare. Sign in with the same email and password to continue."
+                    : "Your account was created, but the dashboard is taking longer to prepare. Sign in with the same email and password to continue.";
+            }
             return;
         }
 
@@ -1542,6 +1553,12 @@ async function signupUser() {
         const passwordField = document.getElementById("userPassword");
         if (passwordField) passwordField.value = "";
         return;
+    } catch (signupFailure) {
+        console.error("GharDekho account creation failed:", signupFailure);
+        const failureText = String(signupFailure?.message || "");
+        authMessage.textContent = /timed out/i.test(failureText)
+            ? "Account creation timed out. Check your internet connection and try again. If an account may already have been created, use Login or Forgot password instead of creating another account."
+            : getFriendlyAuthError(signupFailure);
     } finally {
         isAuthenticating = false;
         if (signupButton) { signupButton.disabled = false; signupButton.textContent = "Create Account"; }
