@@ -4,19 +4,21 @@ const { test, expect } = require('@playwright/test');
 test.describe('GDR password and route safety regression checks', () => {
   test('owner and renter password change remains simple and does not ask for old password', async () => {
     const html = fs.readFileSync('index.html', 'utf8');
+const core = fs.readFileSync('assets/gdr-main-core.js', 'utf8');
+const appSource = html + '\n' + core;
 
-    expect(html).toContain('No old password required. Enter a new password and save it.');
-    expect(html).toContain('id="ownerNewPassword"');
-    expect(html).toContain('id="ownerConfirmNewPassword"');
-    expect(html).toContain('id="renterNewPassword"');
-    expect(html).toContain('id="renterConfirmNewPassword"');
-    expect(html).not.toMatch(/id=["'][^"']*(owner|renter)[^"']*OldPassword/i);
+    expect(appSource).toContain('No old password required. Enter a new password and save it.');
+    expect(appSource).toContain('id="ownerNewPassword"');
+    expect(appSource).toContain('id="ownerConfirmNewPassword"');
+    expect(appSource).toContain('id="renterNewPassword"');
+    expect(appSource).toContain('id="renterConfirmNewPassword"');
+    expect(appSource).not.toMatch(/id=["'][^"']*(owner|renter)[^"']*OldPassword/i);
 
-    const start = html.indexOf('async function setAuthenticatedPassword(role)');
+    const start = appSource.indexOf('async function setAuthenticatedPassword(role)');
     expect(start, 'Authenticated password change function is missing').toBeGreaterThanOrEqual(0);
-    const end = html.indexOf('\nfunction openRenterProfileEditor', start);
+    const end = appSource.indexOf('\nfunction openRenterProfileEditor', start);
     expect(end, 'Could not isolate password-change function').toBeGreaterThan(start);
-    const fn = html.slice(start, end);
+    const fn = appSource.slice(start, end);
 
     expect(fn).toMatch(/if\s*\(!currentUser\)/);
     expect(fn).toMatch(/newPassword\.length\s*<\s*8/);
@@ -46,19 +48,19 @@ test.describe('GDR password and route safety regression checks', () => {
 
   test('signup confirmation matches the email-and-password login flow', async () => {
     const html = fs.readFileSync('index.html', 'utf8');
-    expect(html).toContain('Confirm your email first, then log in with your registered email address and password.');
-    expect(html).not.toContain('Confirm your email first, then log in with your registered +91 phone number and password.');
-    expect(html).toMatch(/signInWithPassword\(\{\s*email,\s*password\s*\}\)/);
+    expect(appSource).toContain('Confirm your email first, then log in with your registered email address and password.');
+    expect(appSource).not.toContain('Confirm your email first, then log in with your registered +91 phone number and password.');
+    expect(appSource).toMatch(/signInWithPassword\(\{\s*email,\s*password\s*\}\)/);
   });
 
 
   test('email-password login does not block on a phone number field', async () => {
     const html = fs.readFileSync('index.html', 'utf8');
-    const start = html.indexOf('async function loginUser()');
+    const start = appSource.indexOf('async function loginUser()');
     expect(start, 'Login function is missing').toBeGreaterThanOrEqual(0);
-    const end = html.indexOf('\n// Keep auth actions available', start);
+    const end = appSource.indexOf('\n// Keep auth actions available', start);
     expect(end, 'Could not isolate login function').toBeGreaterThan(start);
-    const login = html.slice(start, end);
+    const login = appSource.slice(start, end);
     expect(login).toMatch(/signInWithPassword\(\{\s*email,\s*password\s*\}\)/);
     expect(login).not.toContain('gharDekhoPhoneError');
     expect(login).not.toContain('loginPhoneInput');
