@@ -39,8 +39,8 @@ jobs:
           from pathlib import Path
           path = Path("assets/gdr-property-studio.js")
           source = path.read_text(encoding="utf-8")
-          broken = "async function open()\\n if(state.publishing||state.opening)return false;"
-          fixed = "async function open(){\\n if(state.publishing||state.opening)return false;"
+          broken = "async function open()\n if(state.publishing||state.opening)return false;"
+          fixed = "async function open(){\n if(state.publishing||state.opening)return false;"
           if broken in source:
               source = source.replace(broken, fixed, 1)
               print("Restored the manual Property Studio open() function body.")
