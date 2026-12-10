@@ -75,3 +75,11 @@ test('dedicated /admin/ login route renders without a render-blocking Supabase C
   assert.match(html, /Secure admin sign-in could not load/);
   assert.match(html, /window\.location\.replace\("\/admin\/control\.html\?auth=1&admin_session=1"\)/);
 });
+
+test('Workers static assets resolve the Admin folder index explicitly', () => {
+  const config = read('wrangler.jsonc');
+  const redirects = read('_redirects');
+  assert.match(config, /"html_handling":\s*"auto-trailing-slash"/);
+  assert.doesNotMatch(redirects, /^\/admin\/? +\S+ +(?:200|302|301)$/m);
+});
+
