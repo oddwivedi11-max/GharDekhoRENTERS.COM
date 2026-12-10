@@ -110,15 +110,6 @@ body.gdr-property-studio-open{overflow:hidden!important}
 .gdr-studio-photo-card span{overflow:hidden;color:#526653;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
 .gdr-studio-photo-card button{min-height:34px;border:1px solid #d8e1d4;border-radius:9px;background:#f8faf6;color:#34533a;font-size:10px;font-weight:850}
 .gdr-studio-photo-card button:disabled{background:#edf5e8;color:#426a3f}
-.gdr-studio-voice{margin-top:18px;padding:18px;border:1px solid #e0e5d8;border-radius:16px;background:#f8faf5}
-.gdr-studio-voice-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.gdr-studio-voice-head strong{color:#20452f}
-.gdr-studio-voice-head small{display:block;margin-top:3px;color:#7b897d;font-size:11px}
-.gdr-studio-voice-controls{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}
-.gdr-studio-voice-controls select,.gdr-studio-voice-controls button{min-height:42px;padding:0 13px;border:1px solid #d4dfd2;border-radius:10px;background:#fff;color:#31543a;font-weight:800}
-#gdrStudioVoiceStart.is-recording{background:#a93d35;color:#fff;border-color:#a93d35}
-#gdrStudioVoiceStatus{margin:9px 0 0;color:#738174;font-size:12px}
-#gdrStudioVoiceTranscript{width:100%;min-height:70px;margin-top:12px;padding:11px;border:1px solid #dbe5d8;border-radius:11px;background:#fff;color:#334c39}
 .gdr-studio-preview-card{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:20px;padding:16px;border:1px solid #dfe6db;border-radius:18px;background:#fbfcf8}
 .gdr-studio-preview-card>img{width:100%;height:100%;min-height:230px;max-height:320px;object-fit:cover;border-radius:13px;background:#edf1e9}
 .gdr-studio-preview-kicker{color:#9b8051;font-size:9px;font-weight:950;letter-spacing:.18em}
@@ -138,7 +129,7 @@ body.gdr-property-studio-open{overflow:hidden!important}
 .gdr-studio-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
 .gdr-studio-footer button{min-height:50px;padding:0 23px;border-radius:12px;font-weight:900}
 #gdrStudioBack{border:1px solid #d5dfd3;background:#fff;color:#385540}
-#gdrStudioNext,#gdrStudioPublish{border:1px solid #c5a66b;background:linear-gradient(180deg,#1c513a,#103a29);color:#fff;box-shadow:0 4px 0 #092a1d}
+#gdrStudioPublish{border:1px solid #c5a66b;background:linear-gradient(180deg,#1c513a,#103a29);color:#fff;box-shadow:0 4px 0 #092a1d}
 .gdr-studio-footer button[hidden]{display:none!important}
 #gdrStudioMessage{margin:13px 0 0;padding:12px;border-radius:11px;font-size:12px;line-height:1.5}
 #gdrStudioMessage[hidden]{display:none!important}
@@ -227,79 +218,6 @@ body.gdr-property-studio-open{overflow:hidden!important}
 .gdr-studio-preview-nearby-list strong{flex:0 0 auto;color:#8a7046;font-size:11px}
 
 
-/* GDR Property Studio — zero-cost conversational voice assistant */
-.gdr-studio-voice-assistant{margin-top:14px;padding:15px;border:1px solid #d8e5d7;border-radius:15px;background:linear-gradient(145deg,#fff,#f1f7ef);box-shadow:0 8px 22px rgba(18,61,49,.06)}
-.gdr-studio-voice-assistant-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.gdr-studio-voice-state{display:inline-flex;align-items:center;gap:7px;color:#27674c;font-size:10px;font-weight:900;letter-spacing:.12em}
-.gdr-studio-voice-state::before{content:"";width:8px;height:8px;border-radius:50%;background:#9ca99e}
-.gdr-studio-voice-state[data-status^="LISTENING"]::before,.gdr-studio-voice-state[data-status^="RECONNECTING"]::before{background:#16a36b;box-shadow:0 0 0 4px rgba(22,163,107,.12)}
-.gdr-studio-voice-state[data-status^="MICROPHONE NEEDS"]::before{background:#c23b3b;box-shadow:0 0 0 4px rgba(194,59,59,.12)}
-#gdrStudioVoiceMute{min-height:34px;padding:0 10px;border:1px solid #d7e2d5;border-radius:9px;background:#fff;color:#31543a;font-size:11px;font-weight:800}
-#gdrStudioVoiceReply{margin:12px 0 0;color:#1d4032;font-size:14px;font-weight:650;line-height:1.65}
-.gdr-studio-voice-pending{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid #e2d3ad;border-radius:12px;background:#fffaf0;color:#594a2e}
-.gdr-studio-voice-pending>strong{font-size:12px}
-.gdr-studio-voice-pending>div{display:flex;justify-content:space-between;gap:12px;padding-top:7px;border-top:1px solid #eee4cf;font-size:12px}
-.gdr-studio-voice-pending>div span{color:#786b54}
-.gdr-studio-voice-pending>div b{color:#253f31;text-align:right;overflow-wrap:anywhere}
-.gdr-studio-voice-confirm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
-.gdr-studio-voice-confirm-actions button{min-height:40px;padding:0 13px;border:1px solid #d2dfd1;border-radius:10px;background:#fff;color:#31543a;font-size:11px;font-weight:850}
-#gdrStudioVoiceConfirm{background:linear-gradient(145deg,#1c684d,#104333);border-color:#104333;color:#fff;box-shadow:0 3px 0 #092e23}
-#gdrStudioVoiceStart.is-recording{background:linear-gradient(145deg,#b43e3c,#8d2929)!important;border-color:#8d2929!important;color:#fff!important;box-shadow:0 4px 0 #68201f,0 8px 18px rgba(141,41,41,.18)}
-#gdrStudioVoiceStart.is-recording::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.18);animation:gdrStudioMicPulse 1.2s infinite}
-#gdrStudioVoiceStatus{color:#536c5a!important;font-weight:650;line-height:1.55}
-#gdrStudioVoiceTranscript{min-height:92px;line-height:1.55;font-size:14px}
-@keyframes gdrStudioMicPulse{50%{box-shadow:0 0 0 8px rgba(255,255,255,0)}}
-@media(max-width:620px){
- .gdr-studio-voice{padding:14px}
- .gdr-studio-voice-controls{display:grid;grid-template-columns:1fr 1fr}
- .gdr-studio-voice-controls select{grid-column:1/-1;width:100%}
- .gdr-studio-voice-controls button{width:100%;min-height:46px}
- .gdr-studio-voice-assistant{padding:12px}
- .gdr-studio-voice-pending>div{align-items:flex-start}
-}
-@media(prefers-reduced-motion:reduce){#gdrStudioVoiceStart.is-recording::before{animation:none}}
-
-/* Owner Voice Assistant — prominent free browser voice controls and live editable form preview. */
-.gdr-studio-voice-head{align-items:flex-start}
-.gdr-studio-voice-controls{align-items:stretch}
-.gdr-studio-voice-controls select{min-width:180px}
-.gdr-studio-mic-button{display:flex!important;align-items:center;gap:12px;min-height:66px!important;padding:9px 18px!important;border:1px solid #c6a86d!important;border-radius:16px!important;background:linear-gradient(145deg,#1d5b43,#103a2b)!important;color:#fff!important;box-shadow:0 5px 0 #092b20,0 12px 24px rgba(16,58,43,.16)!important;text-align:left}
-.gdr-studio-mic-icon{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(255,255,255,.12);font-size:23px}
-.gdr-studio-mic-copy{display:grid;gap:3px}
-.gdr-studio-mic-copy strong{font-size:13px}
-.gdr-studio-mic-copy small{color:#e0eee5;font-size:10px;font-weight:600}
-#gdrStudioVoiceStart.is-recording{background:linear-gradient(145deg,#b43e3c,#8d2929)!important;border-color:#8d2929!important}
-#gdrStudioVoiceStart.is-recording .gdr-studio-mic-icon{animation:gdrStudioMicPulse 1.2s infinite}
-.gdr-studio-stop-button{min-height:48px!important;align-self:center;background:#fff!important;border-color:#e1d4d0!important;color:#8e3c34!important}
-.gdr-studio-transcript-label{display:block;margin-top:12px;color:#536c5a;font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
-.gdr-studio-live-form{margin-top:14px;padding:15px;border:1px solid #d9e5d8;border-radius:16px;background:#fff;box-shadow:0 8px 22px rgba(18,61,49,.045)}
-.gdr-studio-live-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.gdr-studio-live-head>div{display:grid;gap:4px}
-.gdr-studio-live-head strong{color:#194431;font-size:14px}
-.gdr-studio-live-head small{color:#77857a;font-size:11px;line-height:1.45}
-#gdrStudioLiveProgressText{color:#8a7046;font-size:10px;font-weight:850;text-align:right}
-.gdr-studio-live-track{height:6px;margin:12px 0;border-radius:99px;background:#edf1e9;overflow:hidden}
-#gdrStudioLiveProgressFill{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#1c684d,#c9a86d);transition:width .25s ease}
-.gdr-studio-live-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.gdr-studio-live-field{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:0;padding:10px;border:1px solid #e4eae1;border-radius:11px;background:#fafbf8}
-.gdr-studio-live-field.is-filled{border-color:#d4e5d3;background:#f4f9f1}
-.gdr-studio-live-field-copy{display:grid;gap:4px;min-width:0}
-.gdr-studio-live-field-copy small{color:#7a887b;font-size:10px}
-.gdr-studio-live-field-copy strong{color:#244632;font-size:12px;overflow-wrap:anywhere}
-.gdr-studio-live-field:not(.is-filled) .gdr-studio-live-field-copy strong{color:#9aa49a;font-weight:650}
-.gdr-studio-live-field button{flex:0 0 auto;min-height:32px;padding:0 9px;border:1px solid #d5e0d3;border-radius:9px;background:#fff;color:#31543a;font-size:10px;font-weight:850}
-@media(max-width:620px){
- .gdr-studio-voice-controls{grid-template-columns:1fr 1fr}
- .gdr-studio-voice-controls select{grid-column:1/-1;min-width:0;width:100%}
- .gdr-studio-mic-button{grid-column:1/-1;width:100%;justify-content:flex-start;min-height:72px!important}
- .gdr-studio-stop-button{width:100%}
- .gdr-studio-live-fields{grid-template-columns:1fr}
- .gdr-studio-live-head{display:grid}
- #gdrStudioLiveProgressText{text-align:left}
-}
-@media(prefers-reduced-motion:reduce){#gdrStudioVoiceStart.is-recording .gdr-studio-mic-icon{animation:none}}
-
-
 /* Owner profile action: match the renter profile control without changing layout. */
 #ownerDashboard .owner-profile-card #ownerEditProfileBtn{
  display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 19px;
@@ -343,7 +261,6 @@ body.gdr-property-studio-open{overflow:hidden!important}
 #gdrStudioFormNext:focus-visible,#gdrStudioPublish:focus-visible,#gdrStudioBack:focus-visible{outline:3px solid #c5a66b;outline-offset:4px}
 .gdr-studio-footer[data-gdr-studio-assistant-footer]{justify-content:flex-end;gap:14px;margin-top:12px;padding-top:12px;border-top:1px solid #e4eadd}
 .gdr-studio-footer[data-gdr-studio-assistant-footer]>span{margin-right:auto;color:#819083;font-size:11px;line-height:1.4}
-.gdr-studio-footer[data-gdr-studio-assistant-footer] #gdrStudioNext{min-height:42px;padding:0 17px;border:1px solid #d6e1d3;border-radius:11px;background:linear-gradient(180deg,#fff,#f0f5ed);color:#31543a;box-shadow:0 3px 0 #d4dfd0}
 @keyframes gdrStudioNavShine{0%,28%{transform:translateX(0) skewX(-22deg);opacity:0}40%{opacity:1}75%,100%{transform:translateX(520%) skewX(-22deg);opacity:0}}
 @media(max-width:620px){
  .gdr-studio-form-navigation{grid-template-columns:auto minmax(0,1fr) minmax(112px,auto);gap:8px;padding:10px;margin:12px 0 18px}
@@ -353,7 +270,6 @@ body.gdr-property-studio-open{overflow:hidden!important}
  #gdrStudioPublish{font-size:11px}
  .gdr-studio-footer[data-gdr-studio-assistant-footer]{display:grid;grid-template-columns:1fr;gap:8px}
  .gdr-studio-footer[data-gdr-studio-assistant-footer]>span{margin:0}
- .gdr-studio-footer[data-gdr-studio-assistant-footer] #gdrStudioNext{width:100%;min-height:46px}
 }
 @media(prefers-reduced-motion:reduce){
  #gdrStudioFormNext:before,#gdrStudioPublish:before{animation:none}
