@@ -303,10 +303,10 @@ jobs:
           echo "Verified live Admin Command Center JavaScript, CSS and HTML references."
 
           # Verify the extracted, cacheable main application bundle and duplicate-control cleanup.
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-main-core.js?v=20261210-performance1" -o /tmp/gdr-main-core.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-main-core.js?v=20261211-core-cache-refresh1" -o /tmp/gdr-main-core.js
           grep -q 'const SUPABASE_URL' /tmp/gdr-main-core.js
           grep -q 'window.__gdrSupabaseClient = supabaseClient' /tmp/gdr-main-core.js
-          grep -q 'gdr-main-core.js?v=20261210-performance1' /tmp/gdr-live-root.html || grep -q 'gdr-main-core.js?v=20261210-performance1' /tmp/gdr-live-index.html
+          grep -q 'gdr-main-core.js?v=20261211-core-cache-refresh1' /tmp/gdr-live-root.html || grep -q 'gdr-main-core.js?v=20261211-core-cache-refresh1' /tmp/gdr-live-index.html
           if grep -q 'id="gdV6NearMe"' /tmp/gdr-live-root.html || grep -q 'id="gdV6NearMe"' /tmp/gdr-live-index.html; then
             echo "The redundant Homes near me CTA is still present."
             exit 1
