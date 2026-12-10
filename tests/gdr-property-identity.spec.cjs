@@ -58,11 +58,11 @@ test.describe("GharDekho premium property identity", () => {
 
     // Pricing and location are separate wizard panels; advance through the
     // real flow before interacting with their controls.
-    await page.locator("#gdrStudioNext").click();
+    await page.locator("#gdrStudioFormNext").click();
     await expect(page.locator("#gdrStudioStepTitle")).toHaveText("Pricing details");
     await page.locator("#gdrStudioRent").fill("7500");
     await page.locator("#gdrStudioFurnishing").selectOption("Furnished");
-    await page.locator("#gdrStudioNext").click();
+    await page.locator("#gdrStudioFormNext").click();
     await expect(page.locator("#gdrStudioStepTitle")).toHaveText("Property location");
     await page.locator("#gdrStudioLocation").fill("MP Nagar, Bhopal");
 
@@ -89,10 +89,10 @@ test.describe("GharDekho premium property identity", () => {
 
     // The Studio requires the room and bed fields on Identity, rent on
     // Pricing, and the locality on Location. Use the same wizard path as owners.
-    await page.locator("#gdrStudioNext").click();
+    await page.locator("#gdrStudioFormNext").click();
     await expect(page.locator("#gdrStudioStepTitle")).toHaveText("Pricing details");
     await page.locator("#gdrStudioRent").fill("7500");
-    await page.locator("#gdrStudioNext").click();
+    await page.locator("#gdrStudioFormNext").click();
     await expect(page.locator("#gdrStudioStepTitle")).toHaveText("Property location");
     await page.locator("#gdrStudioLocation").fill("MP Nagar, Bhopal");
     const preview = page.locator("#gdrStudioIdentityPreview");
@@ -123,7 +123,7 @@ test.describe("GharDekho premium property identity", () => {
     await page.locator('[data-gdr-property-category="pg"]').click();
     const name = page.locator("#gdrStudioPropertyName");
     await name.fill("AB");
-    await page.locator("#gdrStudioNext").click();
+    await page.locator("#gdrStudioFormNext").click();
     await expect(name).toHaveAttribute("aria-invalid", "true");
   });
 });
