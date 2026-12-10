@@ -221,3 +221,13 @@ User decisions recorded:
 
 
 - Follow-up validation note (2026-11-13): the first push's automated checks caught an over-escaped regular-expression and over-strict test assertions. Corrected the detector and assertions in a follow-up commit. The Cloudflare deployment gate stopped before Wrangler; production deployment has not yet occurred.
+
+## Admin route and Command Center recovery — 2026-12-10
+
+- Investigated the reported root-page URL `/?auth=1&admin_session=1`. The production admin account was already allow-listed in `public.admin_users`; Supabase auth-user and profile requests succeeded, and the guarded `admin_get_all_properties`, `admin_get_property_statuses`, `admin_get_all_owners` and `admin_get_all_renters` RPCs returned HTTP 200. No password reset, account recreation or role-table change was needed.
+- Root cause: the early admin-route isolation and final route lock recognized the `/admin` paths and `?admin=1`, but did not recognize the `auth=1&admin_session=1` handoff. When the static SPA fallback served `index.html` at the root URL, it therefore rendered the public landing page instead of restoring the Admin destination.
+- Corrected both `index.html` and `admin/control.html` so the paired `auth=1` and `admin_session=1` query markers activate the protected Admin route. The login presentation now reasserts the Admin destination before session restoration, while authorization still depends on the existing allow-list and server-side admin RPC checks.
+- Replaced the Admin-route-wide no-op MutationObserver with a scoped observer wrapper: body-wide/public SPA observers remain blocked to avoid the known render storm, while only the `#adminDashboard` visibility observer used by `GDRAdminCommandCenter` is allowed. This lets the Admin Command Center initialize its Overview, Support, Audit and System Health panels after the protected dashboard becomes visible.
+- Added an automated regression test to `tests/gdr-auth-flow-regression.test.cjs` for the query handoff, protected route lock, login intent and scoped observer.
+- Validation: JavaScript syntax checks passed; `node --test tests/gdr-auth-flow-regression.test.cjs` passed, including the new Admin session handoff test; the Cloudflare workflow's complete Playwright regression suite passed; Wrangler deployment, targeted Cloudflare cache purge and post-deploy production asset verification all succeeded (workflow run `48599577143`).
+- No production SQL migration, schema change, user/account record change, service-role key or password change was made.
