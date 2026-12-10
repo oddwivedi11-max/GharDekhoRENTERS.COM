@@ -137,14 +137,18 @@ test("Google callback saves the submitted name and phone through server-side pro
   assert.match(source, /if \(result.error \|\| !result.data \|\| result.data.success !== true\)/);
 });
 
-test("a missing or unsaved profile blocks dashboard access until name and phone are saved", () => {
+test("any non-admin account with missing name or phone is blocked until profile details are saved", () => {
   const gate = functionSource("async function requireMandatoryPhoneProfile()", "async function updateAuthUI()");
   assert.match(gate, /if \(!currentUser \|\| isAdminAccount\(\)\) return false/);
   assert.match(gate, /profileWasNotSaved/);
   assert.match(gate, /nameIsValid/);
   assert.match(gate, /phoneIsValid/);
-  assert.match(gate, /isGoogleAccount/);
-  assert.match(gate, /if \(!pendingGoogleSignup && !isGoogleAccount\) return false/);
+  assert.match(gate, /Your account is missing /);
+  assert.match(gate, /Kindly fill out these details to continue/);
+  assert.match(gate, /window\.__gdrShowLoginErrorPopup/);
+  assert.match(gate, /"Fill in details"/);
+  assert.match(gate, /true\s*\)/);
+  assert.doesNotMatch(gate, /isGoogleAccount/);
   assert.match(gate, /gd-profile-editor-lock/);
   assert.match(gate, /openOwnerProfileEditor\(\)/);
   assert.match(gate, /openRenterProfileEditor\(\)/);
@@ -167,5 +171,49 @@ test("profile writes are read back from public.users before treating name and ph
     assert.match(source, /\.from\("users"\)/);
     assert.match(source, /\.select\("id,name,email,phone,role,roles"\)/);
     assert.match(source, /normalizePhone\(savedProfile\.phone\s*\|\|\s*""\)/);
+  }
+});
+
+
+test("the login popup explains the reason and supports a mandatory action button", () => {
+  const popup = functionSource("function showLoginErrorPopup(title, body, actionLabel, onAction, eyebrow, mandatory)", "window.__gdrForceLoginRoute=forceLoginRoute;");
+  assert.match(popup, /modal\\.dataset\\.mandatory=mandatory===true\\?"1":"0"/);
+  assert.match(popup, /modal\\.dataset\\.mandatory==="1"\\) return/);
+  assert.match(popup, /modal\\.__gdrOnAction/);
+  assert.match(popup, /button\\.textContent=actionLabel\\|\\|"Try again"/);
+  assert.match(popup, /label\\.textContent=eyebrow\\|\\|"LOGIN FAILED"/);
+  assert.match(popup, /callback\\(\\)/);
+});
+
+test("login validation shows separate email, password, credential, verification and connection reasons", () => {
+  const login = functionSource("async function loginUser()", "// Keep auth actions available");
+  assert.match(login, /Email address missing/);
+  assert.match(login, /Invalid email address/);
+  assert.match(login, /Password missing/);
+  assert.match(login, /Incorrect login details/);
+  assert.match(login, /Email verification required/);
+  assert.match(login, /Too many login attempts/);
+  assert.match(login, /Connection problem/);
+  assert.match(login, /catch \\(loginException\\)/);
+  assert.match(login, /window\\.__gdrShowLoginErrorPopup/);
+});
+
+test("Google and password signup show visible missing-name and missing-mobile dialogs", () => {
+  const google = functionSource("async function loginWithGoogle()", "async function forgotPassword()");
+  const signup = functionSource("async function signupUser()", "/* =========================================================\\n   GDR AUTH ROUTE");
+  for (const source of [google, signup]) {
+    assert.match(source, /Full name required/);
+    assert.match(source, /Mobile number required/);
+    assert.match(source, /window\\.__gdrShowLoginErrorPopup/);
+  }
+});
+
+test("Renter and Owner profile save failures explain missing or duplicate phone numbers", () => {
+  const renter = functionSource("async function saveRenterProfile(e)", "function updateOwnerProfileUI(");
+  const owner = functionSource("async function saveOwnerProfile(e)", "async function loadCurrentRental()");
+  for (const source of [renter, owner]) {
+    assert.match(source, /Profile details missing/);
+    assert.match(source, /Mobile number required/);
+    assert.match(source, /window\\.__gdrShowLoginErrorPopup/);
   }
 });
