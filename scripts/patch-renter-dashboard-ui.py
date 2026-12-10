@@ -233,7 +233,7 @@ def patch_index():
         if body_end < 0:
             raise SystemExit("Could not safely insert the owner archive adapter.")
         archive_tag = '<script src="/assets/gdr-owner-property-archive.js?v=20261109-soft-archive1"></script>'
-        source = source[:body_end] + archive_tag + "\\n" + source[body_end:]
+        source = source[:body_end] + archive_tag + chr(10) + source[body_end:]
     INDEX.write_text(source, encoding="utf-8")
     print("Renter dashboard markup and final responsive styles verified.")
 
