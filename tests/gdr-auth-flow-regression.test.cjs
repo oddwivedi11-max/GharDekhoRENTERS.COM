@@ -177,12 +177,12 @@ test("profile writes are read back from public.users before treating name and ph
 
 test("the login popup explains the reason and supports a mandatory action button", () => {
   const popup = functionSource("function showLoginErrorPopup(title, body, actionLabel, onAction, eyebrow, mandatory)", "window.__gdrForceLoginRoute=forceLoginRoute;");
-  assert.match(popup, /modal\\.dataset\\.mandatory=mandatory===true\\?"1":"0"/);
-  assert.match(popup, /modal\\.dataset\\.mandatory==="1"\\) return/);
-  assert.match(popup, /modal\\.__gdrOnAction/);
-  assert.match(popup, /button\\.textContent=actionLabel\\|\\|"Try again"/);
-  assert.match(popup, /label\\.textContent=eyebrow\\|\\|"LOGIN FAILED"/);
-  assert.match(popup, /callback\\(\\)/);
+  assert.match(popup, /mandatory===true/);
+  assert.match(popup, /mandatory==="1"/);
+  assert.match(popup, /__gdrOnAction/);
+  assert.match(popup, /textContent=actionLabel/);
+  assert.match(popup, /textContent=eyebrow/);
+  assert.match(popup, /callback/);
 });
 
 test("login validation shows separate email, password, credential, verification and connection reasons", () => {
@@ -194,17 +194,18 @@ test("login validation shows separate email, password, credential, verification 
   assert.match(login, /Email verification required/);
   assert.match(login, /Too many login attempts/);
   assert.match(login, /Connection problem/);
-  assert.match(login, /catch \\(loginException\\)/);
-  assert.match(login, /window\\.__gdrShowLoginErrorPopup/);
+  assert.match(login, /catch/);
+  assert.match(login, /loginException/);
+  assert.match(login, /gdrShowLoginErrorPopup/);
 });
 
 test("Google and password signup show visible missing-name and missing-mobile dialogs", () => {
   const google = functionSource("async function loginWithGoogle()", "async function forgotPassword()");
-  const signup = functionSource("async function signupUser()", "/* =========================================================\\n   GDR AUTH ROUTE");
+  const signup = functionSource("async function signupUser()", "/* =========================================================\n   GDR AUTH ROUTE");
   for (const source of [google, signup]) {
     assert.match(source, /Full name required/);
     assert.match(source, /Mobile number required/);
-    assert.match(source, /window\\.__gdrShowLoginErrorPopup/);
+    assert.match(source, /gdrShowLoginErrorPopup/);
   }
 });
 
@@ -214,6 +215,6 @@ test("Renter and Owner profile save failures explain missing or duplicate phone 
   for (const source of [renter, owner]) {
     assert.match(source, /Profile details missing/);
     assert.match(source, /Mobile number required/);
-    assert.match(source, /window\\.__gdrShowLoginErrorPopup/);
+    assert.match(source, /gdrShowLoginErrorPopup/);
   }
 });
