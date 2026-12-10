@@ -11108,6 +11108,7 @@ async function completePendingOAuthSignup() {
             ...(currentProfile || {}),
             ...(result.data || {}),
             id: currentUser.id,
+            __gdProfileFallback: false,
             name,
             email,
             phone
@@ -11314,9 +11315,9 @@ async function requireMandatoryPhoneProfile() {
     if (!currentUser || isAdminAccount()) return false;
 
     const profile = currentProfile || {};
-    const metadata = currentUser.user_metadata || {};
-    const name = String(profile.name || metadata.name || metadata.full_name || "").trim();
-    const phone = normalizePhone(profile.phone || metadata.phone || "");
+    const profileWasNotSaved = profile.__gdProfileFallback === true;
+    const name = profileWasNotSaved ? "" : String(profile.name || "").trim();
+    const phone = profileWasNotSaved ? "" : normalizePhone(profile.phone || "");
     const nameIsValid = name.length >= 2 && name.length <= 80 && name.toLowerCase() !== "user";
     const phoneIsValid = !gharDekhoPhoneError(phone);
     const pendingGoogleSignup = sessionStorage.getItem("gd_pending_oauth_signup") === "true";
@@ -11482,7 +11483,7 @@ async function updateAuthUI() {
          * the users row is repaired/loaded on a later request.
          */
         console.warn("Profile unavailable during auth restore; using authenticated fallback.", error);
-        const requestedRole = pendingLoginRole === "owner" ? "owner" : "renter";
+        let requestedRole = pendingLoginRole === "owner" ? "owner" : "renter";
         const metadata = currentUser?.user_metadata || {};
         const metadataRoles = Array.isArray(metadata.roles)
             ? metadata.roles.map(value => String(value || "").toLowerCase().trim())
@@ -11495,6 +11496,7 @@ async function updateAuthUI() {
 
         currentProfile = {
             id: currentUser.id,
+            __gdProfileFallback: true,
             name: String(metadata.name || metadata.full_name || currentUser.email || "User").trim(),
             email: currentUser.email || "",
             phone: metadata.phone || null,
@@ -12757,7 +12759,7 @@ async function saveRenterProfile(e){
         const {data,error}=await supabaseClient.rpc("update_my_renter_profile",{p_name:name,p_email:email,p_phone:phone});
         if(error) throw error;
         if(!data||data.success!==true) throw new Error("The profile update was not confirmed by the server.");
-        currentProfile={...(currentProfile||{}),...data,id:currentUser.id,user_id:currentUser.id,name,email,phone};
+        currentProfile={...(currentProfile||{}),...data,id:currentUser.id,user_id:currentUser.id,__gdProfileFallback:false,name,email,phone};
         updateDashboardProfile();
         try {
             if (sessionStorage.getItem("gd_pending_oauth_signup") === "true") {
@@ -12872,7 +12874,7 @@ async function saveOwnerProfile(e){
             return;
         }
         currentOwnerProfile={...(currentOwnerProfile||{}),...(data||{}),name,email,phone};
-        currentProfile={...(currentProfile||{}),...(data||{}),name,email,phone};
+        currentProfile={...(currentProfile||{}),...(data||{}),__gdProfileFallback:false,name,email,phone};
         updateOwnerProfileUI(currentOwnerProfile);
         updateDashboardProfile();
         try {
