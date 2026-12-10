@@ -54,7 +54,7 @@ jobs:
               ("gdr-owner-renter-page.js", "20261114-renter-detail-route1"),
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
               ("gdr-map-experience.js", "20261210-citywide-location-match3"),
-              ("gdr-main-core.js", "20261210-performance1"),
+              ("gdr-main-core.js", "20261211-core-cache-refresh1"),
               ("gdr-property-studio.js", "20261121-pin-required1"),
               ("gdr-property-studio.css", "20261116-property-identity-v1"),
               ("gdr-owner-property-archive.js", "20261109-soft-archive1"),
