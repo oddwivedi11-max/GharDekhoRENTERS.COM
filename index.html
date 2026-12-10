@@ -11104,9 +11104,24 @@ async function completePendingOAuthSignup() {
             return false;
         }
 
+        const { data: savedProfile, error: verifyError } = await supabaseClient
+            .from("users")
+            .select("id,name,email,phone,role,roles")
+            .eq("id", currentUser.id)
+            .maybeSingle();
+
+        if (verifyError || !savedProfile ||
+            String(savedProfile.name || "").trim() !== name ||
+            String(savedProfile.email || "").trim().toLowerCase() !== email ||
+            normalizePhone(savedProfile.phone || "") !== phone) {
+            console.error("Google signup profile read-back failed:", verifyError);
+            showMessage("backendMessage", "GharDekho could not confirm that your name and mobile number were saved. Please try again.", "error");
+            return false;
+        }
+
         currentProfile = {
             ...(currentProfile || {}),
-            ...(result.data || {}),
+            ...savedProfile,
             id: currentUser.id,
             __gdProfileFallback: false,
             name,
@@ -12759,7 +12774,17 @@ async function saveRenterProfile(e){
         const {data,error}=await supabaseClient.rpc("update_my_renter_profile",{p_name:name,p_email:email,p_phone:phone});
         if(error) throw error;
         if(!data||data.success!==true) throw new Error("The profile update was not confirmed by the server.");
-        currentProfile={...(currentProfile||{}),...data,id:currentUser.id,user_id:currentUser.id,__gdProfileFallback:false,name,email,phone};
+        const {data:savedProfile,error:verifyError}=await supabaseClient
+            .from("users")
+            .select("id,name,email,phone,role,roles")
+            .eq("id",currentUser.id)
+            .maybeSingle();
+        if(verifyError||!savedProfile||String(savedProfile.name||"").trim()!==name||
+            String(savedProfile.email||"").trim().toLowerCase()!==email||
+            normalizePhone(savedProfile.phone||"")!==phone){
+            throw new Error("GharDekho could not confirm that your name and mobile number were saved. Please try again.");
+        }
+        currentProfile={...(currentProfile||{}),...savedProfile,id:currentUser.id,user_id:currentUser.id,__gdProfileFallback:false,name,email,phone};
         updateDashboardProfile();
         try {
             if (sessionStorage.getItem("gd_pending_oauth_signup") === "true") {
@@ -12873,8 +12898,22 @@ async function saveOwnerProfile(e){
             showMessage("backendMessage",message,"error");
             return;
         }
+        const {data:savedProfile,error:verifyError}=await supabaseClient
+            .from("users")
+            .select("id,name,email,phone,role,roles")
+            .eq("id",currentUser.id)
+            .maybeSingle();
+        if(verifyError||!savedProfile||String(savedProfile.name||"").trim()!==name||
+            String(savedProfile.email||"").trim().toLowerCase()!==email||
+            normalizePhone(savedProfile.phone||"")!==phone){
+            const message="GharDekho could not confirm that your name and mobile number were saved. Please try again.";
+            const inline=document.getElementById("ownerProfileMessage");
+            if(inline){inline.hidden=false;inline.textContent=message;inline.style.color="#b42318";}
+            showMessage("backendMessage",message,"error");
+            return;
+        }
         currentOwnerProfile={...(currentOwnerProfile||{}),...(data||{}),name,email,phone};
-        currentProfile={...(currentProfile||{}),...(data||{}),__gdProfileFallback:false,name,email,phone};
+        currentProfile={...(currentProfile||{}),...savedProfile,__gdProfileFallback:false,name,email,phone};
         updateOwnerProfileUI(currentOwnerProfile);
         updateDashboardProfile();
         try {
