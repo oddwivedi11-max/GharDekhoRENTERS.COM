@@ -6,7 +6,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const core = fs.readFileSync(path.join(root, "assets", "gdr-main-core.js"), "utf8");
-const versionMatches = [...html.matchAll(/gdr-main-core\\.js\\?v=(build-[0-9a-f]{12})/g)];
+const versionMatches = [...html.matchAll(/gdr-main-core\.js\?v=(build-[0-9a-f]{12})/g)];
 const coreVersion = versionMatches[0]?.[1];
 const headers = fs.readFileSync(path.join(root, "_headers"), "utf8");
 
