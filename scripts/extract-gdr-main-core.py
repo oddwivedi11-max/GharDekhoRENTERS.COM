@@ -7,11 +7,11 @@ ASSET = Path("assets/gdr-main-core.js")
 MARKER = "GHARDEKHO - SUPABASE FRONTEND"
 
 INLINE_PATTERN = re.compile(
-    r'<script\\s*>([\\s\\S]*?' + re.escape(MARKER) + r'[\\s\\S]*?)</script>',
+    r'<script\s*>([\s\S]*?' + re.escape(MARKER) + r'[\s\S]*?)</script>',
     re.I
 )
 EXTERNAL_PATTERN = re.compile(
-    r"""<script\\b[^>]*\\bsrc=["']/assets/gdr-main-core\\.js(?:\\?v=[^"']*)?["'][^>]*>\\s*</script>""",
+    r"""<script\b[^>]*\bsrc=["']/assets/gdr-main-core\.js(?:\?v=[^"']*)?["'][^>]*>\s*</script>""",
     re.I
 )
 
@@ -51,7 +51,7 @@ else:
 
 # Keep exactly one owner archive controller. Prefer its versioned URL.
 archive_pattern = re.compile(
-    r"""<script\\b[^>]*\\bsrc=["']/assets/gdr-owner-property-archive\\.js(?:\\?[^"']*)?["'][^>]*>\\s*</script>""",
+    r"""<script\b[^>]*\bsrc=["']/assets/gdr-owner-property-archive\.js(?:\?[^"']*)?["'][^>]*>\s*</script>""",
     re.I
 )
 archive_matches = list(archive_pattern.finditer(source))
