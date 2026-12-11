@@ -81,7 +81,10 @@ for (const target of productionTargets) {
       expect(markup, 'Final review step must be a valid section').toContain('<section class="gdr-studio-panel" data-gdr-studio-panel="4" hidden>');
       const stepperButtons = Array.from(markup.matchAll(/<button\b[^>]*data-gdr-studio-goto="([0-4])"[^>]*>/g)).map(match => match[1]);
       expect(stepperButtons, 'All five top step controls must be clickable in production').toEqual(['0', '1', '2', '3', '4']);
-      expect(studioScript, 'Forward step jumps must validate every preceding step').toContain('for(let candidate=fromStep;candidate<target;candidate++)');
+      expect(studioScript, 'Next and swipe must validate the active page while top tabs open the selected page directly').toContain('if(target>fromStep&&source!=="stepper"&&!validateStep(fromStep))return false');
+      expect(studioScript, 'Each top step must bind its own click handler').toContain('button.addEventListener("click",event=>{');
+      expect(studioScript, 'Top-step clicks must not bubble into the legacy dashboard click handler').toContain('event.stopPropagation();');
+      expect(studioScript, 'Each top-step button must open its selected panel').toContain('goToStep(Number(button.getAttribute("data-gdr-studio-goto")),"stepper")');
       expect(markup, 'Raw panel attributes must not leak as standalone text').not.toMatch(/^\s*data-gdr-studio-panel="4" hidden>/m);
     }
     expect(pageErrors, `Uncaught JavaScript errors: ${pageErrors.join(' | ')}`).toEqual([]);
