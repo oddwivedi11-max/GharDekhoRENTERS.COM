@@ -1009,7 +1009,16 @@ function collectGoogleSignupDetails() {
     });
 }
 
-async function completePendingOAuthSignup() {
+function completePendingOAuthSignup() {
+    if (sessionStorage.getItem("gd_pending_oauth_signup") !== "true") return Promise.resolve(true);
+    if (window.__gdOAuthSignupCompletionPromise) return window.__gdOAuthSignupCompletionPromise;
+    window.__gdOAuthSignupCompletionPromise = completePendingOAuthSignupInternal().finally(() => {
+        window.__gdOAuthSignupCompletionPromise = null;
+    });
+    return window.__gdOAuthSignupCompletionPromise;
+}
+
+async function completePendingOAuthSignupInternal() {
     if (sessionStorage.getItem("gd_pending_oauth_signup") !== "true") return true;
     if (!currentUser || !currentProfile) {
         showMessage("backendMessage", "Google sign-in succeeded, but your GharDekho profile is still loading. Please refresh to retry account setup.", "error");
@@ -1020,7 +1029,7 @@ async function completePendingOAuthSignup() {
     const existingRoles = getAccountRoles(currentProfile);
     const hadExistingProfile = existingRoles.length > 0 && isValidGharDekhoPhone(currentProfile.phone);
     const providers = Array.isArray(currentUser.app_metadata?.providers) ? currentUser.app_metadata.providers : [];
-    const isGoogleOnlyAccount = providers.includes("google") && !providers.includes("email");
+    const isGoogleOnlyAccount = (providers.includes("google") || currentUser.app_metadata?.provider === "google") && !providers.includes("email");
     const passwordSetupComplete = currentUser.user_metadata?.gdr_google_password_setup_complete === true;
     const needsPhone = !isValidGharDekhoPhone(currentProfile.phone);
     const needsPassword = isGoogleOnlyAccount && !passwordSetupComplete;
@@ -2170,30 +2179,21 @@ async function loginWithGoogle() {
     const authMessage = document.getElementById("authMessage");
     const isSignupMode = window.__gdAuthMode === "signup";
     const selectedGoogleRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
-    const googlePhoneInput = document.getElementById("userPhone");
-    const googlePhone = normalizePhone(googlePhoneInput?.value || "");
-    const mustCollectPhone = isSignupMode;
-
-    if (mustCollectPhone) {
-        const googlePhoneError = gharDekhoPhoneError(googlePhone);
-        if (googlePhoneError) {
-            if (authMessage) authMessage.textContent = googlePhoneError;
-            googlePhoneInput?.focus();
-            return;
-        }
-    }
 
     if (isSignupMode) {
+        // The phone and password are collected only after Google confirms
+        // the identity. Never keep a password in browser storage.
         sessionStorage.setItem("gd_pending_oauth_signup", "true");
         sessionStorage.setItem("gd_pending_oauth_signup_role", selectedGoogleRole);
-        sessionStorage.setItem("gd_pending_oauth_phone", googlePhone);
+        sessionStorage.removeItem("gd_pending_oauth_phone");
+        sessionStorage.removeItem("gd_pending_oauth_setup_complete");
         sessionStorage.removeItem("gd_pending_google_owner_phone");
     } else {
-        // Existing Google accounts already have a saved profile. Do not ask
-        // for a phone number or rewrite it on every Owner sign-in.
+        // Existing Google logins are one-click and never repeat signup setup.
         sessionStorage.removeItem("gd_pending_oauth_signup");
         sessionStorage.removeItem("gd_pending_oauth_signup_role");
         sessionStorage.removeItem("gd_pending_oauth_phone");
+        sessionStorage.removeItem("gd_pending_oauth_setup_complete");
         sessionStorage.removeItem("gd_pending_google_owner_phone");
     }
 
@@ -2220,6 +2220,7 @@ async function loginWithGoogle() {
             sessionStorage.removeItem("gd_pending_oauth_signup");
             sessionStorage.removeItem("gd_pending_oauth_signup_role");
             sessionStorage.removeItem("gd_pending_oauth_phone");
+            sessionStorage.removeItem("gd_pending_oauth_setup_complete");
             sessionStorage.removeItem("gd_pending_google_owner_phone");
         }
     } catch (error) {
@@ -2228,6 +2229,7 @@ async function loginWithGoogle() {
         sessionStorage.removeItem("gd_pending_oauth_signup");
         sessionStorage.removeItem("gd_pending_oauth_signup_role");
         sessionStorage.removeItem("gd_pending_oauth_phone");
+        sessionStorage.removeItem("gd_pending_oauth_setup_complete");
         sessionStorage.removeItem("gd_pending_google_owner_phone");
     } finally {
         if (button) {
