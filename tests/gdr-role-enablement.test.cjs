@@ -14,16 +14,17 @@ function functionSource(signature, nextSignature) {
   return appSource.slice(start, end);
 }
 
-test("explicit renter-to-owner request preserves existing roles before reauthentication", () => {
+test("explicit renter-to-owner request preserves roles and keeps the existing session", () => {
   const source = functionSource(
     "async function switchAccountRole(role)",
     "\nfunction updateDashboardRoleSwitcher()"
   );
   assert.match(source, /explicitOwnerRequest/);
   assert.match(source, /await saveActiveAccountRole\(target\)/);
-  assert.match(source, /await supabaseClient\.auth\.signOut\(\)/);
-  assert.match(source, /window\.location\.reload\(\)/);
-  assert.doesNotMatch(source, /activeRole\s*=\s*target/);
+  assert.match(source, /activeRole\s*=\s*target/);
+  assert.match(source, /await updateAuthUI\(\)/);
+  assert.doesNotMatch(source, /auth\.signOut/);
+  assert.doesNotMatch(source, /location\.reload/);
 });
 
 test("failed role persistence leaves the renter account unchanged", () => {
