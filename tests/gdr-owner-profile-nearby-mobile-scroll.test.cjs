@@ -8,6 +8,7 @@ const rental=read("assets/gdr-rental-suite-v2.js");
 const css=read("assets/gdr-property-studio.css");
 const ownerCss=read("assets/gdr-owner-command-center.css");
 const renterExperience=read("assets/gdr-renter-experience.js");
+const currentRenters=read("assets/gdr-owner-current-renters-dashboard.js");
 const html=read("index.html");
 const workflow=read(".github/workflows/deploy-cloudflare.yml");
 
@@ -97,4 +98,20 @@ test("Retired Owner Report a Problem cleanup uses targeted selectors without a f
  assert.ok(!removal.includes(".innerText"));
  assert.ok(rental.includes("if(!node.isConnected)return;"));
  assert.ok(rental.includes("target.remove()"));
+});
+
+test("Current Renters workspace has a premium tenancy snapshot, structured quick guide and responsive empty state",()=>{
+ assert.match(currentRenters,/gdr-ocr-brandtag/);
+ assert.match(currentRenters,/LIVE ACCOUNT SUMMARY/);
+ assert.match(currentRenters,/gdr-ocr-stat-top/);
+ assert.match(currentRenters,/gdr-ocr-side-metrics/);
+ assert.match(currentRenters,/gdrOcrSideRenters/);
+ assert.match(currentRenters,/gdrOcrSideExpected/);
+ assert.match(currentRenters,/Manage every tenancy with confidence/);
+ assert.match(currentRenters,/Review renter details/);
+ assert.match(currentRenters,/Record rent received/);
+ assert.match(currentRenters,/Manage charges and due dates/);
+ assert.match(currentRenters,/#gdrOwnerCurrentRentersPage \.gdr-ocr-list \.gd-renter-empty/);
+ assert.match(currentRenters,/@media\(max-width:700px\)/);
+ assert.match(currentRenters,/Only properties with an active rental record are counted as occupied/);
 });
