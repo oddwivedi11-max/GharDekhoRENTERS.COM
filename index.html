@@ -3767,6 +3767,33 @@ body{background:#f3f5f1!important}
 <style id="ghardekho-profile-edit-clean-v1">
 #ownerProfileMessage[hidden],#renterProfileMessage[hidden]{display:none!important}
 #ownerProfileForm input[type="text"],#renterProfileForm input[type="text"]{font-family:inherit}
+
+#ownerProfileEditor .gd-profile-editor-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  position:sticky;top:0;z-index:8;margin:0 0 14px;padding:2px 0 12px;
+  background:#fff;
+}
+#ownerProfileEditor .gd-profile-editor-heading h3{
+  flex:1;min-width:0;margin:0!important;
+}
+#ownerProfileEditor .gd-profile-editor-close{
+  appearance:none;-webkit-appearance:none;flex:0 0 44px;
+  display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;
+  padding:0;border:1px solid #d6e5e0;border-radius:12px;
+  background:#f1f8f5;color:#164a42;font-family:inherit;
+  font-size:30px;font-weight:750;line-height:1;cursor:pointer;
+  touch-action:manipulation;
+}
+#ownerProfileEditor .gd-profile-editor-close:hover{
+  border-color:#9dc9bc;background:#e6f3ee;
+}
+#ownerProfileEditor .gd-profile-editor-close:focus-visible{
+  outline:3px solid rgba(23,107,99,.25);outline-offset:2px;
+}
+@media(max-width:560px){
+  #ownerProfileEditor .gd-profile-editor-heading{gap:8px;margin-bottom:10px;padding-bottom:12px}
+  #ownerProfileEditor .gd-profile-editor-close{width:44px;height:44px;min-width:44px;min-height:44px}
+}
 </style><style id="ghardekho-dashboard-premium-v2">
 .dashboard-card,.dashboard-stat-card{border:1px solid #d9e7e2!important;background:linear-gradient(145deg,#fff 0%,#fbfdfc 100%)!important;box-shadow:0 16px 40px rgba(12,53,47,.07)!important}
 .dashboard-card-heading h3{color:#123b35!important;font-weight:900!important;letter-spacing:-.035em!important}
@@ -10107,7 +10134,10 @@ body.gd-owner-explore-mode #propertiesSection {
 </section>
 <div id="adminAccessDenied" class="gd-property-editor" aria-hidden="true"><div class="gd-property-editor-card"><h3>Admin access only</h3><p>This area is restricted to the configured administrator account.</p><button type="button" class="dashboard-primary-action" onclick="closeAdminDenied()">OK</button></div></div>
 <div id="adminOwnerEditor" class="gd-property-editor" aria-hidden="true"><div class="gd-property-editor-card"><h3>Edit Owner</h3><form id="adminOwnerForm"><input type="hidden" id="adminOwnerId"><label>Name<input id="adminOwnerName" maxlength="120" required autocomplete="off"></label><label>Email<input id="adminOwnerEmail" type="email" maxlength="254" required autocomplete="off"></label><label>Phone<span class="gd-phone-wrap"><span class="gd-phone-prefix">+91</span><input id="adminOwnerPhone" name="gd_adminOwnerPhone_mobile" maxlength="10" inputmode="numeric" autocomplete="off"></span></label><p class="gd-admin-muted">Verification is controlled by the administrator. Role changes remain database-controlled.</p><div class="gd-editor-actions"><button type="button" class="secondary-button" onclick="closeAdminOwnerEditor()">Cancel</button><button type="submit" class="dashboard-primary-action">Save</button></div><p id="adminOwnerMessage" class="small-text"></p></form></div></div>
-<div id="ownerProfileEditor" class="gd-property-editor" aria-hidden="true"><div class="gd-property-editor-card"><h3>Edit My Owner Details</h3><form id="ownerProfileForm"><label>Name<input id="ownerProfileEditName" maxlength="120" required autocomplete="off"></label><label>Contact email<input id="ownerProfileEditEmail" type="text" inputmode="email" maxlength="254" required autocomplete="email"></label><label>Phone<span class="gd-phone-wrap"><span class="gd-phone-prefix">+91</span><input id="ownerProfileEditPhone" name="gd_ownerProfileEditPhone_mobile" maxlength="10" minlength="10" inputmode="numeric" autocomplete="off" required pattern="[6-9][0-9]{9}"></span></label><p class="gd-admin-muted">These details update your GharDekho owner profile.</p>
+<div id="ownerProfileEditor" class="gd-property-editor" aria-hidden="true"><div class="gd-property-editor-card"><div class="gd-profile-editor-heading">
+<h3>Edit My Owner Details</h3>
+<button type="button" class="gd-profile-editor-close" aria-label="Close owner details" title="Back to Owner Dashboard" onclick="closeOwnerProfileEditor()">×</button>
+</div><form id="ownerProfileForm"><label>Name<input id="ownerProfileEditName" maxlength="120" required autocomplete="off"></label><label>Contact email<input id="ownerProfileEditEmail" type="text" inputmode="email" maxlength="254" required autocomplete="email"></label><label>Phone<span class="gd-phone-wrap"><span class="gd-phone-prefix">+91</span><input id="ownerProfileEditPhone" name="gd_ownerProfileEditPhone_mobile" maxlength="10" minlength="10" inputmode="numeric" autocomplete="off" required pattern="[6-9][0-9]{9}"></span></label><p class="gd-admin-muted">These details update your GharDekho owner profile.</p>
 <div class="gd-password-change-box">
   <div class="gd-password-change-head"><div><span>ACCOUNT SECURITY</span><strong>Change Password</strong><small>No old password required. Enter a new password and save it.</small></div><button type="button" class="secondary-button gd-change-password-toggle" onclick="toggleChangePassword('owner')">Change Password</button></div>
   <div id="ownerChangePasswordPanel" class="gd-password-change-panel" hidden>
