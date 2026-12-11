@@ -79,7 +79,7 @@ for (const target of productionTargets) {
       expect(markup, 'Live listing preview must load').toContain('id="gdrStudioIdentityPreview"');
       expect(studioScript, 'The script must render the live property identity preview').toContain('function renderPropertyIdentityPreview()');
       expect(markup, 'Final review step must be a valid section').toContain('<section class="gdr-studio-panel" data-gdr-studio-panel="4" hidden>');
-      const stepperButtons = Array.from(markup.matchAll(/<button\\b[^>]*data-gdr-studio-goto="([0-4])"[^>]*>/g)).map(match => match[1]);
+      const stepperButtons = Array.from(markup.matchAll(/<button\b[^>]*data-gdr-studio-goto="([0-4])"[^>]*>/g)).map(match => match[1]);
       expect(stepperButtons, 'All five top step controls must be clickable in production').toEqual(['0', '1', '2', '3', '4']);
       expect(studioScript, 'Forward step jumps must validate every preceding step').toContain('for(let candidate=fromStep;candidate<target;candidate++)');
       expect(markup, 'Raw panel attributes must not leak as standalone text').not.toMatch(/^\s*data-gdr-studio-panel="4" hidden>/m);
