@@ -2042,7 +2042,7 @@ async function loginWithGoogle() {
     const selectedGoogleRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
     const googlePhoneInput = document.getElementById("userPhone");
     const googlePhone = normalizePhone(googlePhoneInput?.value || "");
-    const mustCollectPhone = isSignupMode || selectedGoogleRole === "owner";
+    const mustCollectPhone = isSignupMode;
 
     if (mustCollectPhone) {
         const googlePhoneError = gharDekhoPhoneError(googlePhone);
@@ -2058,12 +2058,9 @@ async function loginWithGoogle() {
         sessionStorage.setItem("gd_pending_oauth_signup_role", selectedGoogleRole);
         sessionStorage.setItem("gd_pending_oauth_phone", googlePhone);
         sessionStorage.removeItem("gd_pending_google_owner_phone");
-    } else if (selectedGoogleRole === "owner") {
-        sessionStorage.removeItem("gd_pending_oauth_signup");
-        sessionStorage.removeItem("gd_pending_oauth_signup_role");
-        sessionStorage.setItem("gd_pending_google_owner_phone", "true");
-        sessionStorage.setItem("gd_pending_oauth_phone", googlePhone);
     } else {
+        // Existing Google accounts already have a saved profile. Do not ask
+        // for a phone number or rewrite it on every Owner sign-in.
         sessionStorage.removeItem("gd_pending_oauth_signup");
         sessionStorage.removeItem("gd_pending_oauth_signup_role");
         sessionStorage.removeItem("gd_pending_oauth_phone");
@@ -2078,16 +2075,13 @@ async function loginWithGoogle() {
         button.disabled = true;
         button.innerHTML = '<span class="google-g-icon" aria-hidden="true">G</span><span>Opening Google...</span>';
     }
-    if (authMessage) authMessage.textContent = "Opening Google account selection...";
+    if (authMessage) authMessage.textContent = "Redirecting to Google securely...";
 
     try {
         const redirectTo = window.location.origin + window.location.pathname;
         const { error } = await supabaseClient.auth.signInWithOAuth({
             provider: "google",
-            options: {
-                redirectTo,
-                queryParams: { prompt: "select_account" }
-            }
+            options: { redirectTo }
         });
 
         if (error) {
