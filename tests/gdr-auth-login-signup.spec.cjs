@@ -69,7 +69,7 @@ test.describe("GharDekho Owner/Renter authentication", () => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ url: "https://example.com/mock-google-auth" })
+        body: JSON.stringify({ url: null })
       });
     });
     await page.route("https://example.com/mock-google-auth", async route => {
