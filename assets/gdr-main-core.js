@@ -1446,11 +1446,21 @@ async function updateAuthUI() {
         const metadataRoles = Array.isArray(metadata.roles)
             ? metadata.roles.map(value => String(value || "").toLowerCase().trim())
             : [];
+        const pendingGoogleSignup = sessionStorage.getItem("gd_pending_oauth_signup") === "true";
         const fallbackRoles = [...new Set([
             ...metadataRoles.map(value => value === "tenant" ? "renter" : value),
             String(metadata.role || "").toLowerCase().trim(),
-            requestedRole
+            ...(pendingGoogleSignup ? [requestedRole] : [])
         ].filter(value => value === "owner" || value === "renter"))];
+
+        if (!fallbackRoles.length && !pendingGoogleSignup) {
+            showMessage("backendMessage", "Your Google session is active, but GharDekho could not verify your account role. Your dashboard is locked until your profile can be verified. Please refresh or sign in again.", "error");
+            dashboard.style.display = "none";
+            dashboard.setAttribute("aria-hidden", "true");
+            document.body.classList.add("gd-auth-page");
+            if (loginSectionAtStart) loginSectionAtStart.style.display = "grid";
+            return;
+        }
 
         currentProfile = {
             id: currentUser.id,
@@ -1470,12 +1480,13 @@ async function updateAuthUI() {
         if (!signupPhoneReady) return;
         const googlePhoneReady = await completePendingGoogleOwnerPhone();
         if (!googlePhoneReady) return;
-        setRoleSpecificUI(requestedRole);
+        const finalRole = activeRole === "owner" ? "owner" : "renter";
+        setRoleSpecificUI(finalRole);
         updateDashboardProfile();
         updateDashboardRoleSwitcher();
         if (authStatus) authStatus.textContent = "Logged in as " + (currentProfile.name || currentUser.email || "User");
         if (dashboardIdentity) {
-            dashboardIdentity.textContent = (currentProfile.name || "User") + " • " + (requestedRole === "renter" ? "Renter" : "Owner");
+            dashboardIdentity.textContent = (currentProfile.name || "User") + " • " + (finalRole === "renter" ? "Renter" : "Owner");
         }
         dashboard.style.display = "block";
         dashboard.setAttribute("aria-hidden", "false");
@@ -1491,7 +1502,10 @@ async function updateAuthUI() {
     const googlePhoneReady = await completePendingGoogleOwnerPhone();
     if (!googlePhoneReady) return;
 
-    if(await requireMandatoryPhoneProfile())return;
+    // The signup helper may have created or updated the profile row and roles.
+    // Refresh dashboard fields from that verified database result.
+    updateDashboardProfile();
+    if (await requireMandatoryPhoneProfile()) return;
 
     const emailInput = document.getElementById("userEmail");
     const nameInput = document.getElementById("userName");
@@ -1507,7 +1521,7 @@ async function updateAuthUI() {
         phoneInput.value = profile.phone;
     }
 
-    const roles = getAccountRoles(profile);
+    const roles = getAccountRoles(currentProfile);
     if (!roles.length) {
         currentProfile = null;
         activeRole = "renter";
@@ -1620,7 +1634,7 @@ async function updateAuthUI() {
 
     authStatus.textContent = "Logged in as " + (currentProfile?.name || currentUser.email || "User");
     if (dashboardIdentity) {
-        dashboardIdentity.textContent = (profile.name || "User") + " • " + (activeRole === "renter" ? "Renter" : "Owner");
+        dashboardIdentity.textContent = (currentProfile?.name || "User") + " • " + (activeRole === "renter" ? "Renter" : "Owner");
     }
 
     dashboard.style.display = "block";
