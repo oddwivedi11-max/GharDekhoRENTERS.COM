@@ -91,3 +91,22 @@ test("Retired Report a Problem tile is removed only inside Owner dashboard",()=>
  assert.doesNotMatch(rentalSuite,/querySelectorAll\("\*"\)/);
  assert.doesNotMatch(rentalSuite,/attributes:true,attributeFilter:\["class","style"\]/);
 });
+
+test("Retired homepage marketing UI stays out of owner explore views in every app HTML entry",()=>{
+ const htmlFiles=["index.html","admin/control.html"];
+ for(const file of htmlFiles){
+  const html=read(file);
+  const start=html.indexOf('<section id="homeSection"');
+  const end=html.indexOf("</section>",start);
+  assert.notEqual(start,-1,file+" must retain the home/search section");
+  assert.notEqual(end,-1,file+" must close the home/search section");
+  const home=html.slice(start,end);
+  assert.doesNotMatch(html,/class=["']gd-home-v6-hero["']/i,file+" must not contain the retired hero");
+  assert.doesNotMatch(html,/class=["']gd-home-v6-bottom["']/i,file+" must not contain the retired how-it-works cards");
+  assert.doesNotMatch(html,/Less searching\\.\\s*More certainty\\./i,file+" must not contain the retired slogan");
+  assert.match(home,/class="gd-home-v6-search"/,file+" must preserve the live search panel");
+  assert.match(home,/id="searchBtn"/,file+" must preserve property search");
+  assert.match(home,/id="nearMeBtn"/,file+" must preserve nearby search");
+  assert.match(home,/id="liveNearbyBtn"/,file+" must preserve live nearby search");
+ }
+});
