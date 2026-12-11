@@ -41,10 +41,15 @@ body.gdr-property-studio-open{overflow:hidden!important}
 .gdr-studio-close{min-height:42px;padding:0 15px;border:1px solid #d5dfd3;border-radius:12px;background:#fff;color:#31533d;font-weight:850}
 .gdr-studio-progress-wrap{max-width:1080px;margin:28px auto 0;padding:0 22px}
 .gdr-studio-stepper{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.gdr-studio-step{display:flex;align-items:center;gap:8px;min-width:0;color:#8b998d;font-size:11px;font-weight:800}
+.gdr-studio-step{appearance:none;-webkit-appearance:none;display:flex;align-items:center;gap:8px;width:100%;min-width:0;margin:0;padding:0;border:0;background:transparent;color:#8b998d;font:inherit;font-size:11px;font-weight:800;text-align:left;cursor:pointer}
 .gdr-studio-step b{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border:1px solid #d7dfd4;border-radius:50%;background:#fff;color:#77877a;font-size:11px}
+.gdr-studio-step span{line-height:1.2}
 .gdr-studio-step.is-current{color:#19462f}
 .gdr-studio-step.is-current b,.gdr-studio-step.is-complete b{border-color:#1a5035;background:#1a5035;color:#fff}
+.gdr-studio-step:hover{color:#19462f}
+.gdr-studio-step:hover b{border-color:#8eaa8f}
+.gdr-studio-step:focus-visible{outline:2px solid #39734b;outline-offset:4px;border-radius:8px}
+.gdr-studio-step:active{transform:translateY(1px)}
 .gdr-studio-progress-track{height:4px;margin-top:12px;border-radius:99px;background:#e2e8df;overflow:hidden}
 #gdrStudioProgressFill{height:100%;width:20%;border-radius:99px;background:linear-gradient(90deg,#1c5438,#c9a86d);transition:width .25s ease}
 .gdr-studio-main{width:min(920px,calc(100% - 32px));margin:28px auto 70px}

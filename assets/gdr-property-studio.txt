@@ -9,11 +9,11 @@
   </div>
   <div class="gdr-studio-progress-wrap">
     <div class="gdr-studio-stepper" aria-label="Listing progress">
-      <div class="gdr-studio-step is-current" data-gdr-studio-step-indicator="0"><b>1</b><span>Identity</span></div>
-      <div class="gdr-studio-step" data-gdr-studio-step-indicator="1"><b>2</b><span>Pricing</span></div>
-      <div class="gdr-studio-step" data-gdr-studio-step-indicator="2"><b>3</b><span>Location</span></div>
-      <div class="gdr-studio-step" data-gdr-studio-step-indicator="3"><b>4</b><span>Photos</span></div>
-      <div class="gdr-studio-step" data-gdr-studio-step-indicator="4"><b>5</b><span>Preview</span></div>
+      <button type="button" class="gdr-studio-step is-current" data-gdr-studio-step-indicator="0" data-gdr-studio-goto="0" aria-controls="gdrStudioPanelStage" aria-label="Open Identity step" aria-current="step"><b>1</b><span>Identity</span></button>
+      <button type="button" class="gdr-studio-step" data-gdr-studio-step-indicator="1" data-gdr-studio-goto="1" aria-controls="gdrStudioPanelStage" aria-label="Open Pricing step"><b>2</b><span>Pricing</span></button>
+      <button type="button" class="gdr-studio-step" data-gdr-studio-step-indicator="2" data-gdr-studio-goto="2" aria-controls="gdrStudioPanelStage" aria-label="Open Location step"><b>3</b><span>Location</span></button>
+      <button type="button" class="gdr-studio-step" data-gdr-studio-step-indicator="3" data-gdr-studio-goto="3" aria-controls="gdrStudioPanelStage" aria-label="Open Photos step"><b>4</b><span>Photos</span></button>
+      <button type="button" class="gdr-studio-step" data-gdr-studio-step-indicator="4" data-gdr-studio-goto="4" aria-controls="gdrStudioPanelStage" aria-label="Open Preview step"><b>5</b><span>Preview</span></button>
     </div>
     <div class="gdr-studio-progress-track"><div id="gdrStudioProgressFill"></div></div>
   </div>

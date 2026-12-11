@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="20261211-owner-submit-location-fallback1";
+const VERSION="20261211-owner-stepper-tabs-clickable1";
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const state={
@@ -1044,8 +1044,28 @@ function goToStep(n,source,swipeOffset,preserveMessage){
  if(!Number.isFinite(requested))return false;
  const target=Math.min(4,Math.max(0,Math.trunc(requested)));
  if(target===state.step)return false;
- if(target>state.step&&!validateStep(state.step))return false;
- const fromStep=state.step,direction=target>fromStep?"next":"previous";
+ const fromStep=state.step;
+ // A stepper jump must validate every page the owner is moving past.
+ // When an intermediate page is incomplete, open that page and keep its
+ // error visible instead of allowing the owner to skip required details.
+ if(target>fromStep){
+  for(let candidate=fromStep;candidate<target;candidate++){
+   if(!validateStep(candidate)){
+    const failureMessage=$("#gdrStudioMessage")?.textContent||"Please complete this step before continuing.";
+    if(candidate!==fromStep){
+     state.step=candidate;
+     updateStep({fromStep,direction:"next",source:source||"button",swipeOffset:0});
+     saveDraft();
+     const main=$("#gdrStudioMain");if(main)main.scrollIntoView({behavior:"smooth",block:"start"});
+    }
+    message(failureMessage,"error");
+    const focusTarget=candidate===1?$("#gdrStudioRent"):candidate===2?$("#gdrStudioLocation"):null;
+    if(candidate!==fromStep&&focusTarget)focusTarget.focus({preventScroll:true});
+    return false;
+   }
+  }
+ }
+ const direction=target>fromStep?"next":"previous";
  state.step=target;
  updateStep({fromStep,direction,source:source||"button",swipeOffset:source==="swipe"?Number(swipeOffset)||0:0});
  saveDraft();
