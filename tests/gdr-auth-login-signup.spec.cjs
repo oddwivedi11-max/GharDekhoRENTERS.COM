@@ -62,7 +62,7 @@ test.describe("GharDekho Owner/Renter authentication", () => {
     expect(await page.locator("#userPhone").evaluate(input => input.required)).toBe(false);
   });
 
-  test("Google Owner login starts without asking for a phone or password", async ({ page }) => {
+  test("Google Owner login gates first-time accounts for phone and password setup after OAuth", async ({ page }) => {
     let requestedOAuthUrl = "";
     await page.route("**/auth/v1/authorize**", async route => {
       requestedOAuthUrl = route.request().url();
@@ -84,6 +84,9 @@ test.describe("GharDekho Owner/Renter authentication", () => {
     await page.locator("#googleLoginBtn").click();
     await expect.poll(() => requestedOAuthUrl).toContain("provider=google");
     expect(requestedOAuthUrl).not.toContain("prompt=select_account");
+    expect(await page.evaluate(() => sessionStorage.getItem("gd_pending_oauth_signup"))).toBe("true");
+    expect(await page.evaluate(() => sessionStorage.getItem("gd_pending_oauth_signup_role"))).toBe("owner");
+    expect(await page.evaluate(() => Number(sessionStorage.getItem("gd_pending_oauth_started_at")))).toBeGreaterThan(0);
   });
 
   test("Email/password Sign Up requires a matching confirmation before sending the signup request", async ({ page }) => {
