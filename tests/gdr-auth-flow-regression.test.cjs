@@ -4,7 +4,7 @@ const fs = require("node:fs");
 
 const html = fs.readFileSync("index.html", "utf8");
 const core = fs.readFileSync("assets/gdr-main-core.js", "utf8");
-const appSource = html + "\\n" + core;
+const appSource = html + "\n" + core;
 
 function functionSource(signature, nextSignature) {
   const start = appSource.indexOf(signature);
