@@ -55,6 +55,35 @@ test.describe("GDR owner Start Listing launcher", () => {
     await expect(page.locator("body")).toHaveClass(/gdr-property-studio-open/);
   });
 
+  test("top progress buttons open their exact Owner Property Studio section", async ({ page }) => {
+    await exposeOwnerDashboard(page, true);
+    await page.locator("#gdrListPropertyStart").click();
+
+    const studio = page.locator("#gdrPropertyStudio");
+    await expect(studio).toBeVisible();
+    const title = page.locator("#gdrStudioStepTitle");
+    const steps = studio.locator("[data-gdr-studio-goto]");
+    await expect(steps).toHaveCount(5);
+
+    for (const [index, expectedTitle] of [
+      [1, "Pricing details"],
+      [2, "Property location"],
+      [3, "Property photographs"],
+      [4, "Final preview & publish"],
+      [0, "Property identity"],
+    ]) {
+      await steps.nth(index).click();
+      await expect(title).toHaveText(expectedTitle);
+      await expect(studio.locator('[data-gdr-studio-panel="' + index + '"]')).toBeVisible();
+      await expect(steps.nth(index)).toHaveAttribute("aria-current", "step");
+    }
+
+    // Next remains guarded when the identity form is incomplete.
+    await page.locator("#gdrStudioFormNext").click();
+    await expect(page.locator("#gdrStudioMessage")).toBeVisible();
+    await expect(page.locator("#gdrStudioMessage")).toContainText("choose a property category");
+  });
+
   test("shows a visible explanation when the signed-in account has no Owner profile", async ({ page }) => {
     await exposeOwnerDashboard(page, false);
     await page.locator("#gdrListPropertyStart").click();
