@@ -1391,7 +1391,16 @@ function bindEvents(){
   const category=e.target.closest("[data-gdr-property-category]");if(category){selectPropertyCategory(category.dataset.gdrPropertyCategory);return;}
   const type=e.target.closest("[data-gdr-property-type]");if(type){selectedType(type.dataset.gdrPropertyType);return;}
   const config=e.target.closest("[data-gdr-configuration]");if(config){setConfiguration(config.dataset.gdrConfiguration);return;}
-  const step=e.target.closest("[data-gdr-studio-goto]");if(step){goToStep(Number(step.dataset.gdrStudioGoto),"stepper");return;}
+ });
+ // Bind the visible step tabs directly. This keeps navigation reliable on
+ // touch devices and avoids depending on click-target bubbling from nested labels.
+ $("[data-gdr-studio-goto]",root).forEach(button=>{
+  if(button.dataset.gdrStepBound==="1")return;
+  button.dataset.gdrStepBound="1";
+  button.addEventListener("click",event=>{
+   event.preventDefault();
+   goToStep(Number(button.dataset.gdrStudioGoto),"stepper");
+  });
  });
  $("#gdrStudioBack")?.addEventListener("click",()=>goToStep(state.step-1));
  $("#gdrStudioFormNext")?.addEventListener("click",()=>goToStep(state.step+1));
