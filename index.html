@@ -15614,7 +15614,8 @@ body.gd-auth-page.gd-password-recovery #passwordResetSection #updatePasswordBtn{
     const nearby=result.rows.map(row=>{
       const distanceKm=Number(row.distance_km);
       return {...row,listing_type:row.listing_type||"home",distanceKm};
-    }).filter(row=>Number.isFinite(row.distanceKm)&&row.distanceKm>=0&&row.distanceKm<=radiusKm)
+    }).filter(row=>Number.isFinite(row.distanceKm)&&row.distanceKm>=0&&row.distanceKm<=radiusKm
+      && !["occupied","rejected","removed","deleted","unavailable"].includes(String(row.status||"").trim().toLowerCase()))
       .sort((a,b)=>a.distanceKm-b.distanceKm);
     if(nearby.length){
       renderProperties(nearby,"renterLiveNearbyContainer","renterLiveNearbyPagination",false);
