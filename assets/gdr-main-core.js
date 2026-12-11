@@ -1027,7 +1027,11 @@ async function completePendingOAuthSignupInternal() {
 
     const selectedRole = sessionStorage.getItem("gd_pending_oauth_signup_role") === "owner" ? "owner" : "renter";
     const existingRoles = getAccountRoles(currentProfile);
-    const hadExistingProfile = existingRoles.length > 0 && isValidGharDekhoPhone(currentProfile.phone);
+    const signupStartedAt = Number(sessionStorage.getItem("gd_pending_oauth_signup_started_at") || 0);
+    const authCreatedAt = Date.parse(currentUser.created_at || "");
+    const accountCreatedDuringThisSignup = !!signupStartedAt && Number.isFinite(authCreatedAt) &&
+        Math.abs(authCreatedAt - signupStartedAt) <= 5 * 60 * 1000;
+    const hadExistingProfile = !accountCreatedDuringThisSignup && existingRoles.length > 0;
     const providers = Array.isArray(currentUser.app_metadata?.providers) ? currentUser.app_metadata.providers : [];
     const isGoogleOnlyAccount = (providers.includes("google") || currentUser.app_metadata?.provider === "google") && !providers.includes("email");
     const passwordSetupComplete = currentUser.user_metadata?.gdr_google_password_setup_complete === true;
@@ -1063,6 +1067,7 @@ async function completePendingOAuthSignupInternal() {
     sessionStorage.removeItem("gd_pending_oauth_signup_role");
     sessionStorage.removeItem("gd_pending_oauth_phone");
     sessionStorage.removeItem("gd_pending_oauth_setup_complete");
+    sessionStorage.removeItem("gd_pending_oauth_signup_started_at");
     activeRole = roleToActivate;
     pendingLoginRole = roleToActivate;
     sessionStorage.setItem("gd_active_role", roleToActivate);
@@ -2185,8 +2190,10 @@ async function loginWithGoogle() {
         // the identity. Never keep a password in browser storage.
         sessionStorage.setItem("gd_pending_oauth_signup", "true");
         sessionStorage.setItem("gd_pending_oauth_signup_role", selectedGoogleRole);
+        sessionStorage.setItem("gd_pending_oauth_signup_started_at", String(Date.now()));
         sessionStorage.removeItem("gd_pending_oauth_phone");
         sessionStorage.removeItem("gd_pending_oauth_setup_complete");
+        sessionStorage.removeItem("gd_pending_oauth_signup_started_at");
         sessionStorage.removeItem("gd_pending_google_owner_phone");
     } else {
         // Existing Google logins are one-click and never repeat signup setup.
@@ -2221,6 +2228,7 @@ async function loginWithGoogle() {
             sessionStorage.removeItem("gd_pending_oauth_signup_role");
             sessionStorage.removeItem("gd_pending_oauth_phone");
             sessionStorage.removeItem("gd_pending_oauth_setup_complete");
+            sessionStorage.removeItem("gd_pending_oauth_signup_started_at");
             sessionStorage.removeItem("gd_pending_google_owner_phone");
         }
     } catch (error) {
