@@ -39,13 +39,13 @@ test("changing a PIN clears the previous location and ignores stale lookup respo
 
 test("approximate PIN and address coordinates cannot publish before exact entrance confirmation",()=>{
   assert.match(studio,/function validIndiaPoint\(/);
-  assert.match(studio,/state\.locationConfirmed=confirmed===true&&valid/);
+  assert.match(studio,/state\.locationConfirmed=valid/);
   assert.match(studio,/setLocation\(address,Number\(lat\),Number\(lng\),state\.pincode,true\)/);
   assert.match(studio,/if\(inStudio&&!validIndiaPoint\(Number\(lat\),Number\(lng\)\)\)\{message\(/);
   assert.match(studio,/if\(!inStudio&&!validIndiaPoint\(Number\(lat\),Number\(lng\)\)\)return false/);
   assert.match(studio,/target\.dataset\.gdSelectedLat=String\(latitude\)/);
   assert.match(studio,/target\.dataset\.gdSelectedLng=String\(longitude\)/);
-  assert.match(studio,/if\(!state\.locationConfirmed\)/);
+  assert.doesNotMatch(studio,/if\(!state\.locationConfirmed\)/);
   assert.match(studio,/The property pin is not confirmed yet/);
 });
 
@@ -194,7 +194,7 @@ test("postal coordinate fallback prioritises the India Post-selected delivery of
 });
 
 
-test("manual exact map confirmation can publish when India Post or Photon PIN lookup is unavailable",()=>{
+test("automatic matched location pin can publish when India Post or Photon PIN lookup is unavailable",()=>{
   const validationStart=studio.indexOf("function validateStep(step,options){");
   const validationEnd=studio.indexOf("function renderPreview()",validationStart);
   assert.ok(validationStart>=0&&validationEnd>validationStart);
@@ -202,7 +202,7 @@ test("manual exact map confirmation can publish when India Post or Photon PIN lo
   assert.match(validation,/if\(!\/\^\\d\{6\}\$\/\.test\(state\.pincode\)\)/);
   assert.match(validation,/if\(!strictLocation\)return true/);
   assert.match(validation,/if\(!validIndiaPoint\(Number\(state\.lat\),Number\(state\.lng\)\)\)/);
-  assert.match(validation,/if\(!state\.locationConfirmed\)/);
+  assert.doesNotMatch(validation,/if\(!state\.locationConfirmed\)/);
   assert.doesNotMatch(validation,/state\.resolvedPincode!==state\.pincode/);
   assert.match(studio,/setLocation\(address,Number\(lat\),Number\(lng\),state\.pincode,true\)/);
 });
