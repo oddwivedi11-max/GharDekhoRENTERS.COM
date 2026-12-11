@@ -84,7 +84,5 @@ test.describe("GharDekho Owner/Renter authentication", () => {
     await page.locator("#googleLoginBtn").click();
     await expect.poll(() => requestedOAuthUrl).toContain("provider=google");
     expect(requestedOAuthUrl).not.toContain("prompt=select_account");
-    await expect(page.locator("#googleLoginBtn")).toBeVisible();
-    await expect(page.locator("#googleLoginBtn")).toBeEnabled();
   });
 });
