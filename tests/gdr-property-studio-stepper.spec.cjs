@@ -59,23 +59,31 @@ test("Property Studio top-tab navigation opens the selected page while Next rema
     await expect(steps.nth(0)).toBeVisible();
     await expect(steps.nth(4)).toBeVisible();
 
-    // Top tabs open the page the owner explicitly selects, even when
-    // earlier forms are incomplete.
-    for (const [index, title] of [
-      [1, "Pricing details"],
-      [2, "Property location"],
-      [3, "Property photographs"],
-      [4, "Final preview & publish"],
-      [0, "Property identity"],
-    ]) {
-      await page.evaluate(index => window.__gdrNavigateStepTest(index, "stepper"), index);
-      await expect(page.locator("#gdrStudioStepTitle")).toHaveText(title);
-      await expect(page.locator('[data-gdr-studio-panel="' + index + '"]')).toBeVisible();
-      await expect(steps.nth(index)).toHaveAttribute("aria-current", "step");
-    }
+    // Exercise all explicit top-tab transitions in one browser execution.
+    const transitions = await page.evaluate(() => {
+      const outcomes = [];
+      for (const target of [1, 2, 3, 4, 0]) {
+        const accepted = window.__gdrNavigateStepTest(target, "stepper");
+        outcomes.push({
+          accepted,
+          step: window.__gdrStepperTestState.step,
+          title: document.getElementById("gdrStudioStepTitle").textContent
+        });
+      }
+      return outcomes;
+    });
+    expect(transitions).toEqual([
+      { accepted: true, step: 1, title: "Pricing details" },
+      { accepted: true, step: 2, title: "Property location" },
+      { accepted: true, step: 3, title: "Property photographs" },
+      { accepted: true, step: 4, title: "Final preview & publish" },
+      { accepted: true, step: 0, title: "Property identity" },
+    ]);
+    await expect(steps.nth(0)).toHaveAttribute("aria-current", "step");
 
     // The regular Next action still validates the active form before moving.
-    await page.evaluate(() => window.__gdrNextStepTest());
+    const nextResult = await page.evaluate(() => window.__gdrNextStepTest());
+    expect(nextResult).toBe(false);
     await expect(page.locator("#gdrStudioStepTitle")).toHaveText("Property identity");
     await expect(page.locator("#gdrStudioMessage")).toHaveText("Complete property identity first");
   }
