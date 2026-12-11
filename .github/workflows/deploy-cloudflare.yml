@@ -63,7 +63,7 @@ jobs:
           assets = [
               ("gdr-renter-experience.js", "20261111-infinite-scroll1"),
               ("gdr-renter-experience.css", "20261107-compare-picker2"),
-              ("gdr-admin-command-center.js", "20261211-disable-renter-report-launcher1"),
+              ("gdr-admin-command-center.js", "20261211-disable-renter-report-launcher2"),
               ("gdr-rental-suite-v2.js", "20261210-report-action-regex-fix1"),
               ("gdr-owner-payments.js", "20261211-owner-payment-submit-return1"),
               ("gdr-owner-payments.css", "20261211-payment-mobile-layout2"),
@@ -83,7 +83,7 @@ jobs:
               if count != expected_count:
                   raise SystemExit("Could not safely version existing asset: " + asset)
           # Publish one authoritative Property Studio stylesheet link.
-          new_studio_css = '/assets/gdr-property-studio.css?v=20261211-owner-voice-ui-removed1'
+          new_studio_css = '/assets/gdr-property-studio.css?v=20261211-owner-stepper-tabs1'
           source, removed_studio_links = re.subn(
               r'(?m)^\s*<link rel="stylesheet" href="/assets/gdr-property-studio\.css(?:\?v=[^"]*)?">\s*\n?',
               '',
@@ -279,7 +279,7 @@ jobs:
           echo "Verified the dedicated /admin/ login page renders with non-blocking authentication bootstrap."
 
           # Verify the new Admin Command Center bundles, not only legacy assets.
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher1" -o /tmp/gdr-admin-command-center.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher2" -o /tmp/gdr-admin-command-center.js
           grep -q 'GDRAdminCommandCenter' /tmp/gdr-admin-command-center.js
           grep -q 'admin_get_command_center_stats' /tmp/gdr-admin-command-center.js
           grep -Fq '["#ownerDashboard", "#renterDashboard"].forEach(dashboardSelector => {' /tmp/gdr-admin-command-center.js
@@ -291,7 +291,7 @@ jobs:
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.css?v=20261110-commandcenter1" -o /tmp/gdr-admin-command-center.css
           grep -q 'gdr-cc-kpi-grid' /tmp/gdr-admin-command-center.css
           grep -q 'gdr-cc-support-launch' /tmp/gdr-admin-command-center.css
-          grep -q 'gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher1' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher1' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher1' /tmp/gdr-live-login.html
+          grep -q 'gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher2' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher2' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher2' /tmp/gdr-live-login.html
           grep -q 'gdr-admin-command-center.css?v=20261110-commandcenter1' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.css?v=20261110-commandcenter1' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.css?v=20261110-commandcenter1' /tmp/gdr-live-login.html
           echo "Verified live Admin Command Center JavaScript, CSS and HTML references."
 
@@ -378,7 +378,7 @@ jobs:
             echo "Stale aria-hidden launcher guard is still present."
             exit 1
           fi
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.css?v=20261211-owner-voice-ui-removed1" -o /tmp/gdr-property-studio.css
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.css?v=20261211-owner-stepper-tabs1" -o /tmp/gdr-property-studio.css
           grep -q 'gdrListPropertyFeedback' /tmp/gdr-property-studio.css
           grep -q 'gdr-list-hero-copy' /tmp/gdr-property-studio.css
           grep -q 'gdr-list-hero-actions' /tmp/gdr-property-studio.css
@@ -502,7 +502,7 @@ jobs:
           grep -q 'gdPickerAuthorized' /tmp/gdr-main-core.js
           grep -q 'List Your Property' /tmp/gdr-live-root.html || grep -q 'List Your Property' /tmp/gdr-live-login.html || grep -q 'List Your Property' /tmp/gdr-live-index.html
           grep -q 'gdr-property-studio.js?v=20261211-hostel-beds-auto-normalize1' /tmp/gdr-live-root.html || grep -q 'gdr-property-studio.js?v=20261211-hostel-beds-auto-normalize1' /tmp/gdr-live-login.html || grep -q 'gdr-property-studio.js?v=20261211-hostel-beds-auto-normalize1' /tmp/gdr-live-index.html
-          grep -q 'gdr-property-studio.css?v=20261211-owner-voice-ui-removed1' /tmp/gdr-live-root.html || grep -q 'gdr-property-studio.css?v=20261211-owner-voice-ui-removed1' /tmp/gdr-live-login.html || grep -q 'gdr-property-studio.css?v=20261211-owner-voice-ui-removed1' /tmp/gdr-live-index.html
+          grep -q 'gdr-property-studio.css?v=20261211-owner-stepper-tabs1' /tmp/gdr-live-root.html || grep -q 'gdr-property-studio.css?v=20261211-owner-stepper-tabs1' /tmp/gdr-live-login.html || grep -q 'gdr-property-studio.css?v=20261211-owner-stepper-tabs1' /tmp/gdr-live-index.html
           grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-root.html || grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-login.html || grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-index.html
           grep -q 'href="/assets/gdr-rental-suite.css"' /tmp/gdr-live-root.html || grep -q 'href="/assets/gdr-rental-suite.css"' /tmp/gdr-live-login.html || grep -q 'href="/assets/gdr-rental-suite.css"' /tmp/gdr-live-index.html
           if grep -q 'id="dashboardRoleSwitch"' /tmp/gdr-live-root.html || grep -q 'id="dashboardRoleSwitch"' /tmp/gdr-live-login.html || grep -q 'id="dashboardRoleSwitch"' /tmp/gdr-live-index.html; then echo 'Dashboard role switch UI still present'; exit 1; fi
@@ -519,7 +519,7 @@ jobs:
           grep -q 'id="gdrStudioPanelStage"' /tmp/gdr-property-studio.html
           grep -q 'data-gdr-studio-panel="4"' /tmp/gdr-property-studio.html
           grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-root.html || grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-login.html || grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-index.html
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.css?v=20261211-owner-voice-ui-removed1" -o /tmp/gdr-property-studio.css
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.css?v=20261211-owner-stepper-tabs1" -o /tmp/gdr-property-studio.css
           grep -q 'gdr-studio-topbar' /tmp/gdr-property-studio.css
           if grep -Eq 'gdr-studio-voice|gdrStudioVoice|gdr-studio-live-|gdrStudioLive|gdrStudioMicPulse|gdr-studio-mic-' /tmp/gdr-property-studio.css; then echo 'Owner voice-only Property Studio styles remain.'; exit 1; fi
           grep -q 'gdr-moveout-notice' /tmp/gdr-property-studio.css
