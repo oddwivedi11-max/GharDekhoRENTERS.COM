@@ -12,11 +12,11 @@ function functionSource(signature, nextSignature) {
   return html.slice(start, end);
 }
 
-test("login and signup modes show the correct fields and required phone state", () => {
+test("phone is required during account creation, never during sign-in", () => {
   const source = functionSource("function setAuthLoginMode(isLoginMode)", "function showSignInPage()");
   assert.match(source, /window\.__gdAuthMode = mode/);
-  assert.match(source, /const ownerLoginNeedsPhone = isLoginMode && selectedRole === "owner"/);
-  assert.match(source, /phoneField\.style\.display = \(isLoginMode && !ownerLoginNeedsPhone\) \? "none" : "grid"/);
+  assert.match(source, /const phoneVisible = !isLoginMode/);
+  assert.match(source, /phoneField\.style\.display = phoneVisible \? "grid" : "none"/);
   assert.match(source, /phoneInput\.required = !isLoginMode/);
   assert.match(source, /signupButton\.style\.display = isLoginMode \? "none" : ""/);
   assert.match(source, /loginButton\.style\.display = isLoginMode \? "" : "none"/);
@@ -45,6 +45,18 @@ test("password login authenticates with email and password and retries profile l
   assert.doesNotMatch(source, /gharDekhoPhoneError\(/);
 });
 
+test("a restored Google session routes an existing Owner directly to the Owner dashboard", () => {
+  const source = functionSource("async function updateAuthUI()", "async function signupUser()");
+  assert.match(source, /const requestedRole = pendingLoginRole === "owner" \\? "owner" : "renter"/);
+  assert.match(source, /if \\(requestedRole === "owner"\\)/);
+  assert.match(source, /if \\(!roles\\.includes\\("owner"\\)\\)/);
+  assert.match(source, /activeRole = "owner"/);
+  assert.match(source, /setRoleSpecificUI\\(activeRole\\)/);
+  const restore = functionSource("async function loadCurrentUser()", "async function loadOwnProfileWithRetry()");
+  assert.match(restore, /supabaseClient\\.auth\\.getSession\\(\\)/);
+  assert.match(restore, /await updateAuthUI\\(\\)/);
+});
+
 test("the auth profile recovery helper returns role memberships", () => {
   const source = functionSource("async function loadOwnProfileWithRetry()", "async function ensureOwnerAccess()");
   assert.match(source, /\.select\("id,name,email,phone,role,roles"\)/);
@@ -63,12 +75,16 @@ test("an existing Renter email is guided to enable Owner access without a duplic
   assert.match(signupSource, /Forgot password/);
 });
 
-test("Google Owner login and all Google signups require a valid phone before OAuth", () => {
+test("Google Owner sign-in skips repeat phone and account-selection prompts; new Google signups still require phone", () => {
   const source = functionSource("async function loginWithGoogle()", "async function forgotPassword()");
   assert.match(source, /const isSignupMode = window\.__gdAuthMode === "signup"/);
-  assert.match(source, /const mustCollectPhone = isSignupMode \|\| selectedGoogleRole === "owner"/);
+  assert.match(source, /const mustCollectPhone = isSignupMode/);
+  assert.doesNotMatch(source, /prompt:\s*"select_account"/);
+  assert.doesNotMatch(source, /signInWithPassword/);
   assert.match(source, /if \(mustCollectPhone\)/);
-  assert.match(source, /gd_pending_google_owner_phone/);
+  assert.doesNotMatch(source, /prompt:\s*"select_account"/);
+  assert.doesNotMatch(source, /signInWithPassword/);
+  assert.match(source, /sessionStorage\.removeItem\("gd_pending_google_owner_phone"\)/);
   assert.match(source, /gd_pending_oauth_signup_role/);
   assert.match(source, /signInWithOAuth/);
   assert.match(html, /async function completePendingOAuthSignup\(\)/);
@@ -79,11 +95,12 @@ test("Google Owner login and all Google signups require a valid phone before OAu
   assert.match(helper, /maybeSingle\(\)/);
 });
 
-test("the auth phone field is shown for Owner sign-in and Sign Up, but hidden for Renter sign-in", () => {
+test("the auth phone field is shown only on Sign Up, not Owner or Renter sign-in", () => {
   assert.match(html, /id="gdr-login-phone-mode-v2"/);
   assert.match(html, /data-gd-auth-mode="signin"/);
-  assert.match(html, /data-gd-auth-mode="owner-signin"/);
+  assert.doesNotMatch(html, /data-gd-auth-mode="owner-signin"/);
   assert.match(html, /data-gd-auth-mode="signup"/);
+  assert.match(html, /const visible=signup;/);
   assert.doesNotMatch(html, /id="gdr-login-phone-force-v1"/);
   const gate = functionSource("async function requireMandatoryPhoneProfile()", "async function updateAuthUI()");
   assert.match(gate, /return false/);
