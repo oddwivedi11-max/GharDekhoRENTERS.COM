@@ -378,7 +378,7 @@ test("Property Studio's five green progress steps are real buttons linked to the
   const end=studioMarkup.indexOf('<div class="gdr-studio-progress-track"',start);
   assert.ok(start>=0&&end>start);
   const stepper=studioMarkup.slice(start,end);
-  const buttons=Array.from(stepper.matchAll(/<button\\b[^>]*data-gdr-studio-goto="([0-4])"[^>]*>/g));
+  const buttons=Array.from(stepper.matchAll(/<button\b[^>]*data-gdr-studio-goto="([0-4])"[^>]*>/g));
   assert.deepEqual(buttons.map(match=>match[1]),["0","1","2","3","4"]);
   for(const [index,label] of ["Identity","Pricing","Location","Photos","Preview"].entries()){
     assert.match(buttons[index][0],/type="button"/);
@@ -386,18 +386,18 @@ test("Property Studio's five green progress steps are real buttons linked to the
     assert.match(buttons[index][0],/aria-controls="gdrStudioPanelStage"/);
     assert.match(stepper, new RegExp("<span>"+label+"</span>"));
   }
-  assert.match(studio,/const step=e\\.target\\.closest\\("\\[data-gdr-studio-goto\\]"\\)/);
+  assert.match(studio,/const step=e\.target\.closest\("\[data-gdr-studio-goto\]"\)/);
 });
 
 test("Clicking a later step validates every required page before opening it",()=>{
   const start=studio.indexOf("function goToStep(");
-  const end=studio.indexOf("\\nfunction initStepSwipe",start);
+  const end=studio.indexOf("\nfunction initStepSwipe",start);
   assert.ok(start>=0&&end>start);
   const navigation=studio.slice(start,end);
-  assert.match(navigation,/for\\(let candidate=fromStep;candidate<target;candidate\\+\\+\\)/);
-  assert.match(navigation,/if\\(!validateStep\\(candidate\\)\\)/);
-  assert.match(navigation,/if\\(candidate!==fromStep\\)/);
-  assert.match(navigation,/state\\.step=candidate/);
-  assert.match(navigation,/message\\(failureMessage,"error"\\)/);
-  assert.match(studioCss,/\\.gdr-studio-step:focus-visible/);
+  assert.match(navigation,/for\(let candidate=fromStep;candidate<target;candidate\+\+\)/);
+  assert.match(navigation,/if\(!validateStep\(candidate\)\)/);
+  assert.match(navigation,/if\(candidate!==fromStep\)/);
+  assert.match(navigation,/state\.step=candidate/);
+  assert.match(navigation,/message\(failureMessage,"error"\)/);
+  assert.match(studioCss,/\.gdr-studio-step:focus-visible/);
 });
