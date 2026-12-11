@@ -365,8 +365,8 @@ test("Location can advance to Photos before exact pin confirmation, but publishi
   assert.match(validation,/if\(!\/\^\\d\{6\}\$\/\.test\(state\.pincode\)\)/);
   assert.doesNotMatch(validation,/state\.resolvedPincode!==state\.pincode/);
   assert.ok(validation.includes("if(!state.locationConfirmed)"));
-  assert.match(navigation,/for\(let candidate=fromStep;candidate<target;candidate\+\+\)/);
-  assert.match(navigation,/if\(!validateStep\(candidate\)\)/);
+  assert.match(navigation,/target>fromStep&&source!=="stepper"&&!validateStep\(fromStep\)/);
+  assert.match(navigation,/source!=="stepper"&&!validateStep\(fromStep\)/);
   assert.ok(publish.includes("validateStep(i,{strictLocation:true})"));
   assert.ok(publish.includes('if(i!==state.step)goToStep(i,"validation",0,true)'));
   assert.ok(publish.includes('message(failureMessage,"error")'));
@@ -390,15 +390,18 @@ test("Property Studio's five green progress steps are real buttons linked to the
   assert.match(studio,/const step=e\.target\.closest\("\[data-gdr-studio-goto\]"\)/);
 });
 
-test("Clicking a later step validates every required page before opening it",()=>{
+test("Top step tabs open the exact selected page while Next and Publish retain validation",()=>{
   const start=studio.indexOf("function goToStep(");
   const end=studio.indexOf("\nfunction initStepSwipe",start);
   assert.ok(start>=0&&end>start);
   const navigation=studio.slice(start,end);
-  assert.match(navigation,/for\(let candidate=fromStep;candidate<target;candidate\+\+\)/);
-  assert.match(navigation,/if\(!validateStep\(candidate\)\)/);
-  assert.match(navigation,/if\(candidate!==fromStep\)/);
-  assert.match(navigation,/state\.step=candidate/);
-  assert.match(navigation,/message\(failureMessage,"error"\)/);
+  assert.match(navigation,/target>fromStep&&source!=="stepper"&&!validateStep\(fromStep\)/);
+  assert.match(studio,/goToStep\(Number\(step\.dataset\.gdrStudioGoto\),"stepper"\)/);
+  assert.match(studio,/\$\("#gdrStudioFormNext"\)\?\.addEventListener\("click",\(\)=>goToStep\(state\.step\+1\)\)/);
+  const publishStart=studio.indexOf("async function publish()");
+  const publishEnd=studio.indexOf("function showSuccess(",publishStart);
+  const publish=studio.slice(publishStart,publishEnd);
+  assert.match(publish,/for\(let i=0;i<4;i\+\+\)/);
+  assert.match(publish,/validateStep\(i,\{strictLocation:true\}\)/);
   assert.match(studioCss,/\.gdr-studio-step:focus-visible/);
 });

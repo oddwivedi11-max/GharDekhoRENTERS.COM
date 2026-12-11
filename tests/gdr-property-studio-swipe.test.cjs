@@ -28,9 +28,9 @@ test("Swipe direction follows the user's finger and both panels track together",
   assert.match(css, /--gdr-step-enter-start-x/);
 });
 
-test("Swipe forward uses existing step validation and cannot publish from the final step", () => {
-  assert.match(studio, /for\(let candidate=fromStep;candidate<target;candidate\+\+\)/);
-  assert.match(studio, /if\(!validateStep\(candidate\)\)/);
+test("Swipe forward still validates the current page while the top step tabs are direct", () => {
+  assert.match(studio, /target>fromStep&&source!==\"stepper\"&&!validateStep\(fromStep\)/);
+  assert.match(studio, /goToStep\(Number\(step\.dataset\.gdrStudioGoto\),\"stepper\"\)/);
   assert.match(studio, /const target=Math\.min\(4,Math\.max\(0,Math\.trunc\(requested\)\)\)/);
   assert.match(studio, /if\(target===state\.step\)return false/);
   assert.match(studio, /if\(publish\)publish\.hidden=state\.step!==4/);

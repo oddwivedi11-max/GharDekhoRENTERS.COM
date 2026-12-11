@@ -1045,26 +1045,10 @@ function goToStep(n,source,swipeOffset,preserveMessage){
  const target=Math.min(4,Math.max(0,Math.trunc(requested)));
  if(target===state.step)return false;
  const fromStep=state.step;
- // A stepper jump must validate every page the owner is moving past.
- // When an intermediate page is incomplete, open that page and keep its
- // error visible instead of allowing the owner to skip required details.
- if(target>fromStep){
-  for(let candidate=fromStep;candidate<target;candidate++){
-   if(!validateStep(candidate)){
-    const failureMessage=$("#gdrStudioMessage")?.textContent||"Please complete this step before continuing.";
-    if(candidate!==fromStep){
-     state.step=candidate;
-     updateStep({fromStep,direction:"next",source:source||"button",swipeOffset:0});
-     saveDraft();
-     const main=$("#gdrStudioMain");if(main)main.scrollIntoView({behavior:"smooth",block:"start"});
-    }
-    message(failureMessage,"error");
-    const focusTarget=candidate===1?$("#gdrStudioRent"):candidate===2?$("#gdrStudioLocation"):null;
-    if(candidate!==fromStep&&focusTarget)focusTarget.focus({preventScroll:true});
-    return false;
-   }
-  }
- }
+ // Top progress tabs are direct navigation controls: open exactly the page
+ // the owner selected. The normal Next button and swipe still validate the
+ // current page; final Publish validates every required field separately.
+ if(target>fromStep&&source!=="stepper"&&!validateStep(fromStep))return false;
  const direction=target>fromStep?"next":"previous";
  state.step=target;
  updateStep({fromStep,direction,source:source||"button",swipeOffset:source==="swipe"?Number(swipeOffset)||0:0});
@@ -1407,7 +1391,7 @@ function bindEvents(){
   const category=e.target.closest("[data-gdr-property-category]");if(category){selectPropertyCategory(category.dataset.gdrPropertyCategory);return;}
   const type=e.target.closest("[data-gdr-property-type]");if(type){selectedType(type.dataset.gdrPropertyType);return;}
   const config=e.target.closest("[data-gdr-configuration]");if(config){setConfiguration(config.dataset.gdrConfiguration);return;}
-  const step=e.target.closest("[data-gdr-studio-goto]");if(step){goToStep(Number(step.dataset.gdrStudioGoto));return;}
+  const step=e.target.closest("[data-gdr-studio-goto]");if(step){goToStep(Number(step.dataset.gdrStudioGoto),"stepper");return;}
  });
  $("#gdrStudioBack")?.addEventListener("click",()=>goToStep(state.step-1));
  $("#gdrStudioFormNext")?.addEventListener("click",()=>goToStep(state.step+1));
