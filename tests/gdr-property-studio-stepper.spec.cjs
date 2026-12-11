@@ -18,13 +18,13 @@ if (!stepperMarkup || start < 0 || end <= start) {
 }
 const goToStepFunction = source.slice(start, end);
 
-test("Owner can open each Property Studio page from the top step buttons without skipping required steps", async ({ page }) => {
+test("Owner can open any Property Studio page from the top step buttons while Next remains validated", async ({ page }) => {
   for (const width of [360, 390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.setContent(
       '<!doctype html><html><head><style>' + css + '</style></head><body>' +
       '<section id="gdrPropertyStudio"><div class="gdr-studio-progress-wrap">' + stepperMarkup + '</div>' +
-      '<main id="gdrStudioMain"><h1 id="gdrStudioStepTitle">Property identity</h1>' +
+      '<main id="gdrStudioMain"><h1 id="gdrStudioStepTitle">Property identity</h1><button id="gdrStudioNext" type="button">Next</button>' +
       '<div id="gdrStudioPanelStage">' +
       '<section class="gdr-studio-panel" data-gdr-studio-panel="0">Identity form</section>' +
       '<section class="gdr-studio-panel" data-gdr-studio-panel="1" hidden>Pricing form</section>' +
@@ -49,7 +49,8 @@ test("Owner can open each Property Studio page from the top step buttons without
         '}',
         'function saveDraft(){}',
         goToStepFunction,
-        'root.addEventListener("click",event=>{const step=event.target.closest("[data-gdr-studio-goto]");if(step)goToStep(Number(step.dataset.gdrStudioGoto));});'
+        '$("#gdrStudioNext").addEventListener("click",()=>goToStep(state.step+1));',
+        'root.addEventListener("click",event=>{const step=event.target.closest("[data-gdr-studio-goto]");if(step)goToStep(Number(step.dataset.gdrStudioGoto),"stepper");});'
       ].join("\n")
     });
 
@@ -58,33 +59,24 @@ test("Owner can open each Property Studio page from the top step buttons without
     await expect(steps.nth(0)).toBeVisible();
     await expect(steps.nth(4)).toBeVisible();
 
-    await steps.nth(4).click();
+    // Top tabs open the page the owner explicitly selects, even when
+    // earlier forms are incomplete.
+    for (const [index, title] of [
+      [1, "Pricing details"],
+      [2, "Property location"],
+      [3, "Property photographs"],
+      [4, "Final preview & publish"],
+      [0, "Property identity"],
+    ]) {
+      await steps.nth(index).click();
+      await expect(page.locator("#gdrStudioStepTitle")).toHaveText(title);
+      await expect(page.locator('[data-gdr-studio-panel="' + index + '"]')).toBeVisible();
+      await expect(steps.nth(index)).toHaveAttribute("aria-current", "step");
+    }
+
+    // The regular Next action still validates the active form before moving.
+    await page.locator("#gdrStudioNext").click();
     await expect(page.locator("#gdrStudioStepTitle")).toHaveText("Property identity");
     await expect(page.locator("#gdrStudioMessage")).toHaveText("Complete property identity first");
-
-    await page.evaluate(() => { window.__gdrStepperTestState.validThrough = 0; });
-    await steps.nth(4).click();
-    await expect(page.locator("#gdrStudioStepTitle")).toHaveText("Pricing details");
-    await expect(page.locator("#gdrStudioMessage")).toHaveText("Add monthly rent first");
-    await expect(steps.nth(1)).toHaveAttribute("aria-current", "step");
-
-    await page.evaluate(() => { window.__gdrStepperTestState.validThrough = 1; });
-    await steps.nth(3).click();
-    await expect(page.locator("#gdrStudioStepTitle")).toHaveText("Property location");
-    await expect(page.locator("#gdrStudioMessage")).toHaveText("Enter the address and PIN first");
-    await expect(steps.nth(2)).toHaveAttribute("aria-current", "step");
-
-    await page.evaluate(() => { window.__gdrStepperTestState.validThrough = 2; });
-    await steps.nth(3).click();
-    await expect(page.locator("#gdrStudioStepTitle")).toHaveText("Property photographs");
-    await expect(page.locator('[data-gdr-studio-panel="3"]')).toBeVisible();
-
-    await steps.nth(4).click();
-    await expect(page.locator("#gdrStudioStepTitle")).toHaveText("Final preview & publish");
-    await expect(page.locator('[data-gdr-studio-panel="4"]')).toBeVisible();
-
-    await steps.nth(0).click();
-    await expect(page.locator("#gdrStudioStepTitle")).toHaveText("Property identity");
-    await expect(steps.nth(0)).toHaveAttribute("aria-current", "step");
   }
 });
