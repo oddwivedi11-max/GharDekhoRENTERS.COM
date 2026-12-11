@@ -3,13 +3,15 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const html = fs.readFileSync("index.html", "utf8");
+const core = fs.readFileSync("assets/gdr-main-core.js", "utf8");
+const appSource = html + "\\n" + core;
 
 function functionSource(signature, nextSignature) {
-  const start = html.indexOf(signature);
+  const start = appSource.indexOf(signature);
   assert.notEqual(start, -1, "Missing function: " + signature);
-  const end = html.indexOf(nextSignature, start + signature.length);
+  const end = appSource.indexOf(nextSignature, start + signature.length);
   assert.notEqual(end, -1, "Could not find end marker for: " + signature);
-  return html.slice(start, end);
+  return appSource.slice(start, end);
 }
 
 test("phone is required during account creation, never during sign-in", () => {
@@ -75,22 +77,29 @@ test("an existing Renter email is guided to enable Owner access without a duplic
   assert.match(signupSource, /Forgot password/);
 });
 
-test("Google Owner sign-in skips repeat phone and account-selection prompts; new Google signups still require phone", () => {
+test("Google signup collects phone and password only after OAuth; later Google logins remain one-click", () => {
   const source = functionSource("async function loginWithGoogle()", "async function forgotPassword()");
-  assert.match(source, /const isSignupMode = window\.__gdAuthMode === "signup"/);
-  assert.match(source, /const mustCollectPhone = isSignupMode/);
-  assert.doesNotMatch(source, /prompt:\s*"select_account"/);
+  assert.match(source, /const isSignupMode = window\\.__gdAuthMode === "signup"/);
+  assert.doesNotMatch(source, /gharDekhoPhoneError|mustCollectPhone|prompt:\\s*"select_account"/);
   assert.doesNotMatch(source, /signInWithPassword/);
-  assert.match(source, /if \(mustCollectPhone\)/);
-  assert.match(source, /sessionStorage\.removeItem\("gd_pending_google_owner_phone"\)/);
   assert.match(source, /gd_pending_oauth_signup_role/);
+  assert.match(source, /sessionStorage\\.removeItem\\("\\gd_pending_oauth_phone"\\)/);
   assert.match(source, /signInWithOAuth/);
-  assert.match(html, /async function completePendingOAuthSignup\(\)/);
-  assert.match(html, /async function completePendingGoogleOwnerPhone\(\)/);
-  const helper = functionSource("async function completePendingGoogleOwnerPhone()", "async function switchAccountRole(role)");
-  assert.match(helper, /\.update\(\{ phone \}\)/);
-  assert.match(helper, /\.eq\("id", currentUser\.id\)/);
-  assert.match(helper, /maybeSingle\(\)/);
+
+  const setup = functionSource("function collectGoogleSignupDetails()", "function completePendingOAuthSignup()");
+  assert.match(setup, /gdGoogleSignupPhone/);
+  assert.match(setup, /gdGoogleSignupPassword/);
+  assert.match(setup, /gdGoogleSignupConfirmPassword/);
+  assert.match(setup, /password.length < 8/);
+  assert.match(setup, /supabaseClient\\.auth\\.updateUser\\(\\{/);
+  assert.match(setup, /gdr_google_password_setup_complete: true/);
+  assert.doesNotMatch(setup, /localStorage\\.setItem\\([^\\n]*password|sessionStorage\\.setItem\\([^\\n]*password/i);
+
+  const completion = functionSource("async function completePendingOAuthSignupInternal()", "async function completePendingGoogleOwnerPhone()");
+  assert.match(completion, /await collectGoogleSignupDetails\\(\\)/);
+  assert.match(completion, /await saveActiveAccountRole\\(roleToActivate\\)/);
+  assert.match(completion, /gd_pending_oauth_setup_complete/);
+  assert.match(completion, /Your Renter access will remain available/);
 });
 
 test("the auth phone field is shown only on Sign Up, not Owner or Renter sign-in", () => {
