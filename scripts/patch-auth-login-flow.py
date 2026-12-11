@@ -545,7 +545,10 @@ oauth_call_new = '''    const signupPhoneReady = await completePendingOAuthSignu
     const googlePhoneReady = await completePendingGoogleOwnerPhone();
     if (!googlePhoneReady) return;
     if (await requireMandatoryPhoneProfile()) return;'''
-replace_once(oauth_call, oauth_call_new, "complete pending Google signup after profile load")
+if oauth_call_new in source:
+    print("Already applied: complete pending Google signup after profile load")
+else:
+    replace_once(oauth_call, oauth_call_new, "complete pending Google signup after profile load")
 
 # Replace the legacy always-visible phone override with a mode-aware guard.
 phone_mode_block = '''<style id="gdr-login-phone-mode-v2">
