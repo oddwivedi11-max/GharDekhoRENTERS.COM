@@ -113,7 +113,7 @@ test("Property Studio drafts never persist address, PIN or precise coordinates",
  
 test("Studio layout is loaded from a separately deployed text fragment asset", () => {
   assert.match(studio, /gdr-property-studio\.txt\?v=\"\+VERSION/);
-  assert.match(studio, /const VERSION="20261211-owner-location-forward1"/);
+  assert.match(studio, /const VERSION="20261211-owner-submit-location-fallback1"/);
   assert.ok(read("assets/gdr-property-studio.txt").includes('<section class="gdr-studio-panel" data-gdr-studio-panel="4" hidden>'));
   assert.doesNotMatch(read("assets/gdr-property-studio.txt"), /^\s*data-gdr-studio-panel="4" hidden>/m);
   assert.match(read("assets/gdr-property-studio.txt"), /gdrStudioPhotoFiles/);
@@ -234,7 +234,7 @@ test("Owner Property Studio assets are loaded once and deployment patcher keeps 
  assert.ok(html.includes("gdr-property-studio.css") || patcher.includes("css_ref_v6"));
  assert.match(patcher,/if css_ref_v6 not in source:/);
  assert.match(patcher,/Normalized Property Studio controller include to exactly one script tag/);
- assert.match(patcher,/gdr-property-studio\.js\?v=20261211-owner-location-forward1/);
+ assert.match(patcher,/gdr-property-studio\.js\?v=20261211-owner-submit-location-fallback1/);
  assert.match(patcher,/gdr-property-studio\.css\?v=20261211-owner-voice-ui-removed1/);
  assert.match(patcher,/20261109-start-listing-resetfix2/);
  assert.match(patcher,/20261109-start-listing-clickfix1/);
@@ -362,8 +362,12 @@ test("Location can advance to Photos before exact pin confirmation, but publishi
   const publish = studio.slice(publishStart);
   assert.ok(validation.includes("const strictLocation=!!(options&&options.strictLocation===true)"));
   assert.ok(validation.includes("if(!strictLocation)return true"));
-  assert.ok(validation.includes("if(state.resolvedPincode!==state.pincode)"));
+  assert.match(validation,/if\(!\/\^\\d\{6\}\$\/\.test\(state\.pincode\)\)/);
+  assert.doesNotMatch(validation,/state\.resolvedPincode!==state\.pincode/);
   assert.ok(validation.includes("if(!state.locationConfirmed)"));
   assert.ok(navigation.includes("if(target>state.step&&!validateStep(state.step))return false"));
   assert.ok(publish.includes("validateStep(i,{strictLocation:true})"));
+  assert.ok(publish.includes('if(i!==state.step)goToStep(i,"validation",0,true)'));
+  assert.ok(publish.includes('message(failureMessage,"error")'));
+  assert.ok(navigation.includes('if(!preserveMessage)message("")'));
 });
