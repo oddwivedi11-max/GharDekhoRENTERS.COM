@@ -12,8 +12,8 @@ function injectButton(){
  if(duplicate)duplicate.remove();
 }
 function styles(){
- if($("gdr-pay-style"))return;
- const l=document.createElement("link");l.id="gdr-pay-style";l.rel="stylesheet";l.href="/assets/gdr-owner-payments.css?v=20261112-payment-return1";document.head.appendChild(l);
+ if($("gdr-pay-style")||document.querySelector('link[rel="stylesheet"][href*="/assets/gdr-owner-payments.css"]'))return;
+ const l=document.createElement("link");l.id="gdr-pay-style";l.rel="stylesheet";l.href="/assets/gdr-owner-payments.css?v=20261211-payment-mobile-layout2";document.head.appendChild(l);
 }
 function fmtDate(v){if(!v)return"—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});}
 function statusOf(p){return p.status==="paid"?"Paid":p.status==="rejected"?"Rejected":"Pending verification";}
@@ -104,7 +104,7 @@ function overview(){
  '<div class="gdr-pay-panel gdr-pay-panel-highlight"><div><span class="gdr-pay-eyebrow">PAYMENT CONTROL CENTRE</span><h2>Keep every rent record organised.</h2><p>Review renter UPI submissions, verify received payments and update the UPI details shown to your renters.</p></div><button class="gdr-pay-primary" data-go-tab="records">Review payment activity <span>→</span></button></div>'+
  '<div class="gdr-pay-panel"><div class="gdr-pay-panel-head"><div><span class="gdr-pay-eyebrow">YOUR PROPERTIES</span><h2>Payment setup by property</h2></div><span class="gdr-pay-count">'+properties.length+' properties</span></div>'+
  (properties.length?'<div class="gdr-pay-property-grid">'+properties.map(p=>{const s=settingFor(p.id),hasActiveRenter=occupancies.some(o=>o.property_id===p.id),configured=!!((s.upi_id&&/^[A-Za-z0-9._-]{2,100}@[A-Za-z0-9.-]{2,50}$/.test(s.upi_id))||s.upi_qr_path);const setupLabel=configured?"UPI configured":hasActiveRenter?"Required for active renter":"Setup needed";return '<article class="gdr-pay-property"><div class="gdr-pay-property-icon">⌂</div><div class="gdr-pay-property-main"><b>'+esc(p.title||p.name||"Property")+'</b><small>'+esc(p.address||"Address not set")+'</small><span>'+money(p.rent)+' / month · base rent</span></div><span class="gdr-pay-setup '+(configured?"ready":"missing")+'">'+setupLabel+'</span><button type="button" data-edit-setting="'+esc(p.id)+'" class="gdr-pay-small">Edit details</button></article>';}).join("")+'</div>':'<p class="gdr-pay-empty">Add a property first to configure rent payments.</p>')+'</div>'+
- '<div class="gdr-pay-panel"><div class="gdr-pay-panel-head"><div><span class="gdr-pay-eyebrow">ADDITIONAL CHARGES</span><h2>Charges by active tenancy</h2><p>Every charge is linked to one active renter and property. Charges do not mark a payment as collected.</p></div><button type="button" class="gdr-pay-primary" id="gdrPayAddCharge" '+(occupancies.length?"":"disabled")+'>+ Add Charge</button></div>'+
+ '<div class="gdr-pay-panel"><div class="gdr-pay-panel-head"><div><span class="gdr-pay-eyebrow">ADDITIONAL CHARGES</span><h2>Charges by active tenancy</h2><p>Every charge is linked to one active renter and property. Charges do not mark a payment as collected.</p></div><button type="button" class="gdr-pay-primary" id="gdrPayAddCharge" >+ Add Charge</button></div>'+
  (charges.length?'<div class="gdr-pay-charge-list">'+charges.map(x=>'<article class="gdr-pay-charge-row"><div><b>'+esc(x.title)+'</b><small>'+esc(x.renter_name)+' · '+esc(x.property_name)+'</small>'+(x.description?'<p>'+esc(x.description)+'</p>':'')+'<small>'+(x.frequency==="monthly"?"Monthly recurring":"One-time")+(x.due_day?" · Due day "+x.due_day:"")+'</small></div><strong>'+money(x.amount)+'</strong></article>').join("")+'</div>':'<p class="gdr-pay-empty">'+(occupancies.length?"No additional charges have been added yet.":"Add an active renter before creating a renter-specific charge.")+'</p>')+'</div>';
 }
 function recordsView(){
@@ -138,7 +138,7 @@ function bindContent(){
 }
 function openChargeForm(){
  const modal=$("gdrPayChargeModal"),form=$("gdrPayChargeForm");if(!modal||!form)return;
- if(!occupancies.length){notice("Add an active renter before creating an additional charge.",true);return;}
+ if(!occupancies.length){notice("No active renter is linked yet. Add a current renter from Owner Dashboard → Current Renters, then tap Add Charge again.",true);return;}
  const select=form.elements.occupancy_id;
  select.innerHTML=occupancies.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.renter_name||"Renter")+' · '+esc(propName(o.property_id))+'</option>').join("");
  form.reset();modal.hidden=false;document.body.classList.add("gdr-pay-lock");
@@ -161,14 +161,50 @@ async function saveCharge(event){
 }
 function previewQr(e){const file=e.target.files?.[0];if(!file)return;if(file.size>5*1024*1024){notice("QR image must be 5 MB or smaller.",true);e.target.value="";return;}if(!/^image\/(png|jpeg|webp)$/.test(file.type)){notice("Choose a PNG, JPG or WEBP image.",true);e.target.value="";return;}const img=document.createElement("img");img.className="gdr-pay-qr-preview";img.alt="New QR preview";img.src=URL.createObjectURL(file);const box=e.target.closest(".gdr-pay-upload");box.querySelector(".gdr-pay-qr-preview,.gdr-pay-qr-empty")?.remove();box.appendChild(img);}
 async function saveSettings(e){
- e.preventDefault();if(busy)return;busy=true;const f=e.currentTarget,c=client(),id=f.elements.property_id.value;
+ e.preventDefault();
+ if(busy)return;
+ busy=true;
+ const f=e.currentTarget,c=client(),id=f.elements.property_id.value;
+ const button=f.querySelector('button[type="submit"]');
+ const originalButtonText=button?.textContent||"Save payment details";
+ if(button){button.disabled=true;button.textContent="Saving…";}
  try{
-  const payload={owner_id:owner.id,property_id:id,upi_id:f.elements.upi_id.value.trim()||null,payee_name:f.elements.payee_name.value.trim()||null,due_day:Number(f.elements.due_day.value),late_fee_amount:Number(f.elements.late_fee_amount.value||0),late_fee_grace_days:Number(f.elements.late_fee_grace_days.value||0),instructions:f.elements.instructions.value.trim()||null,updated_at:new Date().toISOString()};
-  if(payload.due_day<1||payload.due_day>28||payload.late_fee_amount<0||payload.late_fee_grace_days<0||payload.late_fee_grace_days>30)throw Error("Check due day, late fee and grace period.");
-  const file=f.elements.qr.files?.[0];if(file){const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";const path=owner.id+"/"+id+"/"+Date.now()+"."+ext;const up=await c.storage.from("owner-payment-qr").upload(path,file,{upsert:true,contentType:file.type});if(up.error)throw up.error;payload.upi_qr_path=path;}
-  const r=await c.from("owner_payment_settings").upsert(payload,{onConflict:"property_id"});if(r.error)throw r.error;
-  notice("Payment details saved successfully.");await load();render();
- }catch(err){notice(err.message||"Could not save payment details.",true);}finally{busy=false;}
+  if(!c||!owner||!id)throw Error("Secure payment settings are unavailable. Refresh and sign in again.");
+  const upiId=f.elements.upi_id.value.trim(),previous=settingFor(id),file=f.elements.qr.files?.[0]||null;
+  const upiPattern=/^[A-Za-z0-9._-]{2,100}@[A-Za-z0-9.-]{2,50}$/;
+  if(upiId&&!upiPattern.test(upiId))throw Error("Enter a valid UPI ID, such as name@bank.");
+  if(!upiId&&!previous.upi_qr_path&&!file)throw Error("Add a valid UPI ID or upload a working UPI QR code before submitting.");
+  if(file&&file.size>5*1024*1024)throw Error("QR image must be 5 MB or smaller.");
+  if(file&&!/^image\/(png|jpeg|webp)$/.test(file.type))throw Error("Choose a PNG, JPG or WEBP QR image.");
+  const payload={owner_id:owner.id,property_id:id,upi_id:upiId||null,payee_name:f.elements.payee_name.value.trim()||null,due_day:Number(f.elements.due_day.value),late_fee_amount:Number(f.elements.late_fee_amount.value||0),late_fee_grace_days:Number(f.elements.late_fee_grace_days.value||0),instructions:f.elements.instructions.value.trim()||null,updated_at:new Date().toISOString()};
+  if(!Number.isInteger(payload.due_day)||payload.due_day<1||payload.due_day>28||!Number.isFinite(payload.late_fee_amount)||payload.late_fee_amount<0||payload.late_fee_amount>100000||!Number.isInteger(payload.late_fee_grace_days)||payload.late_fee_grace_days<0||payload.late_fee_grace_days>30)throw Error("Check due day, late fee and grace period.");
+  let qrPath=previous.upi_qr_path||null;
+  if(file){
+   const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+   qrPath=owner.id+"/"+id+"/"+Date.now()+"."+ext;
+   const up=await c.storage.from("owner-payment-qr").upload(qrPath,file,{upsert:true,contentType:file.type});
+   if(up.error)throw up.error;
+   payload.upi_qr_path=qrPath;
+  }
+  const r=await c.from("owner_payment_settings").upsert(payload,{onConflict:"property_id"});
+  if(r.error)throw r.error;
+  settings=[...settings.filter(x=>x.property_id!==id),{...previous,...payload,upi_qr_path:payload.upi_qr_path||qrPath}];
+  activeProperty=id;
+  tab="overview";
+  try{await load();}
+  catch(refreshError){
+   render();
+   notice("Payment details submitted successfully. Live status could not refresh; reopen Payments to verify the latest setup.",false);
+   return;
+  }
+  render();
+  notice("Payment details submitted successfully. UPI setup for "+propName(id)+" is now shown on the overview.");
+ }catch(err){
+  notice(err.message||"Could not save payment details.",true);
+ }finally{
+  busy=false;
+  if(button?.isConnected){button.disabled=false;button.textContent=originalButtonText;}
+ }
 }
 async function verify(id,decision){
  if(busy)return;const p=payments.find(x=>x.id===id);if(!p)return;
