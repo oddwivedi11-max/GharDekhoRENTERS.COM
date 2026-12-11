@@ -1,7 +1,7 @@
 name: Deploy GharDekho to Cloudflare Workers
 
 # Trigger a fresh deployment of the current main branch.
-# Map search hotfix cache version: 20261211-renter-dashboard-click-delegation1.
+# Map search and nearby accuracy cache version: 20261211-citywide-search-status-nearby-accuracy1.
 # Validation expectation updated for map state preservation.
 # Manual redeploys can be started from the Actions tab via workflow_dispatch.
 on:
@@ -63,14 +63,14 @@ jobs:
           assets = [
               ("gdr-renter-experience.js", "20261111-infinite-scroll1"),
               ("gdr-renter-experience.css", "20261107-compare-picker2"),
-              ("gdr-admin-command-center.js", "20261113-owner-report-launcher-remove1"),
+              ("gdr-admin-command-center.js", "20261211-disable-renter-report-launcher1"),
               ("gdr-rental-suite-v2.js", "20261210-report-action-regex-fix1"),
               ("gdr-owner-payments.js", "20261121-daily-late-fee1"),
               ("gdr-owner-payments.css", "20261112-payment-return1"),
               ("gdr-owner-command-center-hotfix.js", "20261114-owner-observer-batch1"),
               ("gdr-owner-renter-page.js", "20261114-renter-detail-route1"),
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
-              ("gdr-map-experience.js", "20261211-renter-dashboard-click-delegation1"),
+              ("gdr-map-experience.js", "20261211-citywide-search-status-nearby-accuracy1"),
               ("gdr-main-core.js", main_core_version),
               ("gdr-property-studio.js", "20261211-owner-stepper-tabs-clickable1"),
               ("gdr-property-studio.css", "20261211-owner-stepper-tabs1"),
