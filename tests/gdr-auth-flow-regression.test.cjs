@@ -79,11 +79,11 @@ test("an existing Renter email is guided to enable Owner access without a duplic
 
 test("Google signup collects phone and password only after OAuth; later Google logins remain one-click", () => {
   const source = functionSource("async function loginWithGoogle()", "async function forgotPassword()");
-  assert.match(source, /const isSignupMode = window\\.__gdAuthMode === "signup"/);
-  assert.doesNotMatch(source, /gharDekhoPhoneError|mustCollectPhone|prompt:\\s*"select_account"/);
+  assert.match(source, /const isSignupMode = window\.__gdAuthMode === "signup"/);
+  assert.doesNotMatch(source, /gharDekhoPhoneError|mustCollectPhone|prompt:\s*"select_account"/);
   assert.doesNotMatch(source, /signInWithPassword/);
   assert.match(source, /gd_pending_oauth_signup_role/);
-  assert.match(source, /sessionStorage\\.removeItem\\("\\gd_pending_oauth_phone"\\)/);
+  assert.match(source, /sessionStorage\.removeItem\("gd_pending_oauth_phone"\)/);
   assert.match(source, /signInWithOAuth/);
 
   const setup = functionSource("function collectGoogleSignupDetails()", "function completePendingOAuthSignup()");
@@ -91,13 +91,13 @@ test("Google signup collects phone and password only after OAuth; later Google l
   assert.match(setup, /gdGoogleSignupPassword/);
   assert.match(setup, /gdGoogleSignupConfirmPassword/);
   assert.match(setup, /password.length < 8/);
-  assert.match(setup, /supabaseClient\\.auth\\.updateUser\\(\\{/);
+  assert.match(setup, /supabaseClient\.auth\.updateUser\(\{/);
   assert.match(setup, /gdr_google_password_setup_complete: true/);
-  assert.doesNotMatch(setup, /localStorage\\.setItem\\([^\\n]*password|sessionStorage\\.setItem\\([^\\n]*password/i);
+  assert.doesNotMatch(setup, /localStorage\.setItem\([^\n]*password|sessionStorage\.setItem\([^\n]*password/i);
 
   const completion = functionSource("async function completePendingOAuthSignupInternal()", "async function completePendingGoogleOwnerPhone()");
-  assert.match(completion, /await collectGoogleSignupDetails\\(\\)/);
-  assert.match(completion, /await saveActiveAccountRole\\(roleToActivate\\)/);
+  assert.match(completion, /await collectGoogleSignupDetails\(\)/);
+  assert.match(completion, /await saveActiveAccountRole\(roleToActivate\)/);
   assert.match(completion, /gd_pending_oauth_setup_complete/);
   assert.match(completion, /Your Renter access will remain available/);
 });
