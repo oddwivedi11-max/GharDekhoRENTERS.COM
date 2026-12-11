@@ -20,14 +20,16 @@ test("Owner/Renter switching controls are absent from the dashboard", () => {
   assert.match(appSource, /dashboardRoleSwitch/);
 });
 
-test("explicit portal change persists role access, signs out and requires a new login", () => {
+test("explicit portal change persists role access and reuses the authenticated session", () => {
   const handler = functionSource("async function switchAccountRole(role)", "\nfunction updateDashboardRoleSwitcher()");
   assert.match(handler, /saveActiveAccountRole\(target\)/);
   assert.match(handler, /sessionStorage\.setItem\("gd_pending_login_role", target\)/);
-  assert.match(handler, /await supabaseClient\.auth\.signOut\(\)/);
-  assert.match(handler, /window\.location\.reload\(\)/);
-  assert.doesNotMatch(handler, /activeRole\s*=\s*target/);
-  assert.doesNotMatch(handler, /await renderActiveDashboard\(\)/);
+  assert.match(handler, /activeRole\s*=\s*target/);
+  assert.match(handler, /pendingLoginRole\s*=\s*target/);
+  assert.match(handler, /await updateAuthUI\(\)/);
+  assert.match(handler, /scrollToSection\("dashboardSection"\)/);
+  assert.doesNotMatch(handler, /auth\.signOut/);
+  assert.doesNotMatch(handler, /location\.reload/);
 });
 
 test("each dashboard is still gated by its own stored role", () => {
