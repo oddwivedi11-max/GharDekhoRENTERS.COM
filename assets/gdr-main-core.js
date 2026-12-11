@@ -200,8 +200,12 @@
 function setAuthLoginMode(isLoginMode){
     const mode = isLoginMode ? "signin" : "signup";
     const selectedRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
-    const ownerLoginNeedsPhone = isLoginMode && selectedRole === "owner";
+    const phoneVisible = !isLoginMode;
     window.__gdAuthMode = mode;
+    const confirmField = ensureSignupConfirmPasswordField();
+    const confirmInput = document.getElementById("userPasswordConfirm");
+    if (confirmField) confirmField.style.display = isLoginMode ? "none" : "grid";
+    if (confirmInput) confirmInput.required = !isLoginMode;
     const phoneField = document.getElementById("userPhone")?.closest(".gd-v4-field");
     const phoneInput = document.getElementById("userPhone");
     const nameField = document.getElementById("userName")?.closest(".gd-v4-field");
@@ -214,8 +218,8 @@ function setAuthLoginMode(isLoginMode){
     const signUpTab = document.getElementById("authSignUpTab");
 
     if (phoneField) {
-        phoneField.dataset.gdAuthMode = ownerLoginNeedsPhone ? "owner-signin" : mode;
-        phoneField.style.display = (isLoginMode && !ownerLoginNeedsPhone) ? "none" : "grid";
+        phoneField.dataset.gdAuthMode = mode;
+        phoneField.style.display = phoneVisible ? "grid" : "none";
     }
     if (phoneInput) {
         phoneInput.required = !isLoginMode;
@@ -896,56 +900,161 @@ async function saveActiveAccountRole(role) {
     return true;
 }
 
-async function completePendingOAuthSignup() {
+// gd-google-oauth-password-setup-v1
+function showGoogleSignupSetupPanel() {
+    let panel = document.getElementById("gdGoogleSignupSetup");
+    if (panel) return panel;
+    const metadata = currentUser?.user_metadata || {};
+    const suggestedName = String(metadata.full_name || metadata.name || (currentProfile?.name !== "User" ? currentProfile?.name : "") || "").trim();
+    panel = document.createElement("section");
+    panel.id = "gdGoogleSignupSetup";
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("aria-labelledby", "gdGoogleSignupTitle");
+    panel.innerHTML = '<div class="gd-google-setup-card"><div class="gd-google-setup-brand">GHARDEKHO</div><h2 id="gdGoogleSignupTitle">Complete your account</h2><p>Confirm your details and create a password before opening your dashboard.</p><form id="gdGoogleSignupSetupForm" novalidate><label>Full name<input id="gdGoogleSignupName" type="text" maxlength="80" autocomplete="name" required></label><label>Email address<input id="gdGoogleSignupEmail" type="email" autocomplete="email" readonly></label><label>Mobile number<div class="gd-google-phone"><span>+91</span><input id="gdGoogleSignupPhone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number" autocomplete="tel-national" required></div></label><label>Create password<div class="gd-google-password"><input id="gdGoogleSignupPassword" type="password" minlength="8" autocomplete="new-password" required><button type="button" data-gd-toggle-password="gdGoogleSignupPassword">Show</button></div></label><label>Confirm password<div class="gd-google-password"><input id="gdGoogleSignupConfirm" type="password" minlength="8" autocomplete="new-password" required><button type="button" data-gd-toggle-password="gdGoogleSignupConfirm">Show</button></div></label><label class="gd-google-terms"><input id="gdGoogleSignupTerms" type="checkbox" required><span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label><p id="gdGoogleSignupMessage" role="status" aria-live="polite"></p><button id="gdGoogleSignupSubmit" type="submit">Complete signup</button></form></div>';
+    const style = document.createElement("style");
+    style.id = "gdGoogleSignupSetupStyles";
+    style.textContent = '#gdGoogleSignupSetup{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:rgba(5,20,18,.78);backdrop-filter:blur(8px);overflow:auto}#gdGoogleSignupSetup .gd-google-setup-card{width:min(100%,480px);max-height:calc(100dvh - 36px);overflow:auto;background:#fff;border:1px solid #dce7e3;border-radius:24px;padding:clamp(20px,5vw,32px);box-shadow:0 24px 80px rgba(0,0,0,.28);color:#173a36;font-family:inherit}#gdGoogleSignupSetup .gd-google-setup-brand{font-size:11px;letter-spacing:.2em;font-weight:900;color:#0b766d}#gdGoogleSignupSetup h2{font-size:clamp(24px,5vw,30px);margin:10px 0 6px;color:#102e2a}#gdGoogleSignupSetup p{font-size:14px;line-height:1.5;color:#596a65}#gdGoogleSignupSetup form{display:grid;gap:12px;margin-top:18px}#gdGoogleSignupSetup form>label{display:grid;gap:6px;font-size:13px;font-weight:700;color:#243d38}#gdGoogleSignupSetup input:not([type=checkbox]){box-sizing:border-box;width:100%;min-width:0;height:48px;padding:0 13px;border:1px solid #cbd8d3;border-radius:12px;background:#fbfdfc;color:#142d28;font:inherit;font-size:16px}#gdGoogleSignupSetup input[readonly]{background:#f0f4f2;color:#63736e}#gdGoogleSignupSetup .gd-google-phone,#gdGoogleSignupSetup .gd-google-password{display:flex;align-items:center;gap:8px}#gdGoogleSignupSetup .gd-google-phone>span{height:48px;display:grid;place-items:center;padding:0 12px;border:1px solid #cbd8d3;border-radius:12px;background:#f0f4f2;font-weight:800}#gdGoogleSignupSetup .gd-google-password button{height:44px;border:0;background:transparent;color:#0b766d;font-weight:800;cursor:pointer}#gdGoogleSignupSetup .gd-google-terms{display:flex;align-items:flex-start;gap:9px;font-weight:500!important;line-height:1.5}#gdGoogleSignupSetup .gd-google-terms input{margin-top:3px;accent-color:#0b766d}#gdGoogleSignupSetup .gd-google-terms a{color:#0b766d;text-decoration:underline}#gdGoogleSignupMessage{min-height:18px;margin:0;color:#a12f2f!important;font-size:13px!important}#gdGoogleSignupSubmit{height:50px;border:0;border-radius:14px;background:#0b3430;color:#fff;font:inherit;font-weight:800;cursor:pointer}#gdGoogleSignupSubmit:disabled{opacity:.6;cursor:wait}@media(max-width:420px){#gdGoogleSignupSetup{padding:10px}#gdGoogleSignupSetup .gd-google-setup-card{max-height:calc(100dvh - 20px);border-radius:18px}}';
+    document.head.appendChild(style);
+    document.body.appendChild(panel);
+    const nameInput = panel.querySelector("#gdGoogleSignupName");
+    const emailInput = panel.querySelector("#gdGoogleSignupEmail");
+    const phoneInput = panel.querySelector("#gdGoogleSignupPhone");
+    if (nameInput) nameInput.value = suggestedName;
+    if (emailInput) emailInput.value = currentUser?.email || "";
+    if (phoneInput) phoneInput.value = String(currentProfile?.phone || metadata.phone || "").replace(/^\+91/, "").replace(/\D/g, "").slice(0, 10);
+    panel.querySelectorAll("[data-gd-toggle-password]").forEach(toggle => {
+        toggle.addEventListener("click", () => {
+            const input = panel.querySelector("#" + toggle.dataset.gdTogglePassword);
+            if (!input) return;
+            const visible = input.type === "password";
+            input.type = visible ? "text" : "password";
+            toggle.textContent = visible ? "Hide" : "Show";
+        });
+    });
+    panel.querySelector("#gdGoogleSignupSetupForm")?.addEventListener("submit", async event => {
+        event.preventDefault();
+        await completePendingOAuthSignup(true);
+    });
+    panel.querySelector("#gdGoogleSignupName")?.focus();
+    return panel;
+}
+
+async function completePendingOAuthSignup(submitForm) {
     if (sessionStorage.getItem("gd_pending_oauth_signup") !== "true") return true;
     const selectedRole = sessionStorage.getItem("gd_pending_oauth_signup_role") === "owner" ? "owner" : "renter";
-    const phone = normalizePhone(sessionStorage.getItem("gd_pending_oauth_phone") || "");
+    const startedAt = Number(sessionStorage.getItem("gd_pending_oauth_started_at") || 0);
+    const createdAt = Date.parse(currentUser?.created_at || "");
     const clearPending = () => {
-        sessionStorage.removeItem("gd_pending_oauth_signup");
-        sessionStorage.removeItem("gd_pending_oauth_signup_role");
-        sessionStorage.removeItem("gd_pending_oauth_phone");
+        ["gd_pending_oauth_signup","gd_pending_oauth_signup_role","gd_pending_oauth_started_at","gd_pending_oauth_password_set"].forEach(key => sessionStorage.removeItem(key));
     };
 
-    if (!currentUser || !currentProfile || gharDekhoPhoneError(phone)) {
-        clearPending();
-        showMessage("backendMessage", "Google sign-in succeeded, but the signup phone details could not be verified. Please edit your profile and try again.", "error");
+    if (!currentUser || !currentProfile) {
+        showMessage("backendMessage", "Google sign-in is complete, but your account profile is still loading. Please retry in a moment.", "error");
         return false;
     }
 
-    const { data: updatedProfile, error } = await supabaseClient
-        .from("users")
-        .update({ phone })
-        .eq("id", currentUser.id)
-        .select("id,name,email,phone,role,roles")
-        .maybeSingle();
-
-    if (error || !updatedProfile) {
+    // OAuth sign-in can return an existing Google identity from the Sign Up tab.
+    // Only a user created during this OAuth attempt should be routed through
+    // first-time phone/password setup. Existing users continue directly.
+    if (startedAt && Number.isFinite(createdAt) && createdAt < startedAt - 120000) {
         clearPending();
-        showMessage("backendMessage", error?.message || "Your phone number could not be saved. Please use a different registered mobile number or edit your profile.", "error");
+        return true;
+    }
+
+    if (!submitForm) {
+        showGoogleSignupSetupPanel();
         return false;
     }
 
-    currentProfile = updatedProfile;
-    if (selectedRole === "owner") {
-        const ownerReady = await saveActiveAccountRole("owner");
-        if (!ownerReady) {
-            clearPending();
-            activeRole = "renter";
-            pendingLoginRole = "renter";
-            sessionStorage.setItem("gd_active_role", "renter");
-            sessionStorage.setItem("gd_pending_login_role", "renter");
-            showMessage("backendMessage", "Your Google account is ready as a Renter. Owner access could not be enabled yet; use List a Property → Enable Owner access from your Renter dashboard.", "error");
+    const panel = document.getElementById("gdGoogleSignupSetup");
+    const name = String(panel?.querySelector("#gdGoogleSignupName")?.value || "").trim();
+    const digits = String(panel?.querySelector("#gdGoogleSignupPhone")?.value || "").replace(/\D/g, "");
+    const phone = "+91" + digits;
+    const password = String(panel?.querySelector("#gdGoogleSignupPassword")?.value || "");
+    const confirmPassword = String(panel?.querySelector("#gdGoogleSignupConfirm")?.value || "");
+    const termsAccepted = panel?.querySelector("#gdGoogleSignupTerms")?.checked === true;
+    const message = panel?.querySelector("#gdGoogleSignupMessage");
+    const button = panel?.querySelector("#gdGoogleSignupSubmit");
+    const showError = value => { if (message) message.textContent = value; };
+
+    if (name.length < 2 || name.length > 80) { showError("Enter your full name (2–80 characters)."); panel?.querySelector("#gdGoogleSignupName")?.focus(); return false; }
+    if (!/^[6-9]\d{9}$/.test(digits) || /^([0-9])\1{9}$/.test(digits)) { showError("Enter a valid 10-digit Indian mobile number starting with 6, 7, 8 or 9."); panel?.querySelector("#gdGoogleSignupPhone")?.focus(); return false; }
+    const phoneError = gharDekhoPhoneError(phone);
+    if (phoneError) { showError(phoneError); panel?.querySelector("#gdGoogleSignupPhone")?.focus(); return false; }
+    if (password.length < 8) { showError("Password must be at least 8 characters."); panel?.querySelector("#gdGoogleSignupPassword")?.focus(); return false; }
+    if (password !== confirmPassword) { showError("Passwords do not match."); panel?.querySelector("#gdGoogleSignupConfirm")?.focus(); return false; }
+    if (!termsAccepted) { showError("Please accept the Terms of Use and Privacy Policy."); return false; }
+
+    if (window.__gdGoogleSignupSubmitting) return false;
+    window.__gdGoogleSignupSubmitting = true;
+    if (button) { button.disabled = true; button.textContent = "Saving account..."; }
+    showError("Saving your details securely...");
+
+    try {
+        const { data: updatedProfile, error: profileError } = await withAuthTimeout(
+            supabaseClient.from("users").update({ name, phone }).eq("id", currentUser.id).select("id,name,email,phone,role,roles").maybeSingle(),
+            "Google signup profile",
+            12000
+        );
+        if (profileError || !updatedProfile) {
+            showError(profileError?.message || "Your phone number could not be saved. Please check it and retry.");
             return false;
         }
-    }
+        currentProfile = updatedProfile;
 
-    clearPending();
-    activeRole = selectedRole;
-    pendingLoginRole = selectedRole;
-    sessionStorage.setItem("gd_active_role", selectedRole);
-    sessionStorage.setItem("gd_pending_login_role", selectedRole);
-    sessionStorage.setItem("gd_login_destination", selectedRole);
-    return true;
+        if (sessionStorage.getItem("gd_pending_oauth_password_set") !== "true") {
+            const { data: updatedAuth, error: passwordError } = await withAuthTimeout(
+                supabaseClient.auth.updateUser({
+                    password,
+                    data: {
+                        name,
+                        phone,
+                        role: selectedRole === "owner" ? "owner" : "tenant",
+                        roles: selectedRole === "owner" ? ["owner","tenant"] : ["tenant"]
+                    }
+                }),
+                "Google account password setup",
+                12000
+            );
+            if (passwordError || !updatedAuth?.user) {
+                showError(passwordError ? getFriendlyAuthError(passwordError) : "Password setup could not be confirmed. Please retry.");
+                return false;
+            }
+            currentUser = updatedAuth.user;
+            sessionStorage.setItem("gd_pending_oauth_password_set", "true");
+        }
+
+        const roleReady = await withAuthTimeout(
+            saveActiveAccountRole(selectedRole),
+            "Google account role setup",
+            12000
+        ).catch(error => {
+            console.warn("Google signup role setup failed:", error);
+            return false;
+        });
+        if (!roleReady || !getAccountRoles(currentProfile).includes(selectedRole)) {
+            showError("Your details are saved, but " + (selectedRole === "owner" ? "Owner" : "Renter") + " access could not be verified yet. Your session is safe; retry this step.");
+            return false;
+        }
+
+        clearPending();
+        activeRole = selectedRole;
+        pendingLoginRole = selectedRole;
+        sessionStorage.setItem("gd_active_role", selectedRole);
+        sessionStorage.setItem("gd_pending_login_role", selectedRole);
+        sessionStorage.setItem("gd_login_destination", selectedRole);
+        panel?.remove();
+        document.getElementById("gdGoogleSignupSetupStyles")?.remove();
+        return true;
+    } catch (error) {
+        console.error("Google signup completion failed:", error);
+        showError(getFriendlyAuthError(error));
+        return false;
+    } finally {
+        window.__gdGoogleSignupSubmitting = false;
+        if (button?.isConnected) { button.disabled = false; button.textContent = "Complete signup"; }
+    }
 }
 
 async function completePendingGoogleOwnerPhone() {
@@ -1489,6 +1598,35 @@ async function updateAuthUI() {
     await renderActiveDashboard();
 }
 
+// gd-signup-confirm-password-v1
+function ensureSignupConfirmPasswordField() {
+    const passwordInput = document.getElementById("userPassword");
+    if (!passwordInput) return null;
+    let field = document.getElementById("gdSignupConfirmPasswordField");
+    if (field) return field;
+
+    const passwordField = passwordInput.closest(".gd-v4-field") || passwordInput.parentElement;
+    if (!passwordField?.parentNode) return null;
+    field = document.createElement("label");
+    field.id = "gdSignupConfirmPasswordField";
+    field.className = "gd-v4-field gd-v4-full";
+    field.style.display = window.__gdAuthMode === "signup" ? "grid" : "none";
+    field.innerHTML = '<span>Confirm password</span><div class="gd-password-wrap"><input type="password" id="userPasswordConfirm" name="gd_signup_password_confirm" placeholder="Re-enter your password" autocomplete="new-password" data-form-type="other" data-lpignore="true" data-1p-ignore="true"><button type="button" class="gd-password-toggle" id="gdSignupPasswordConfirmToggle" aria-label="Show confirmation password">Show</button></div>';
+    passwordField.insertAdjacentElement("afterend", field);
+
+    const input = field.querySelector("#userPasswordConfirm");
+    const toggle = field.querySelector("#gdSignupPasswordConfirmToggle");
+    if (input) input.required = window.__gdAuthMode === "signup";
+    toggle?.addEventListener("click", () => {
+        if (!input) return;
+        const visible = input.type === "password";
+        input.type = visible ? "text" : "password";
+        toggle.textContent = visible ? "Hide" : "Show";
+        toggle.setAttribute("aria-label", visible ? "Hide confirmation password" : "Show confirmation password");
+    });
+    return field;
+}
+
 async function signupUser() {
     if (isAuthenticating) return;
     isAuthenticating = true;
@@ -1496,7 +1634,9 @@ async function signupUser() {
     const name = document.getElementById("userName").value.trim();
     const email = document.getElementById("userEmail").value.trim().toLowerCase();
     const phone = normalizePhone(document.getElementById("userPhone").value);
+    ensureSignupConfirmPasswordField();
     const password = document.getElementById("userPassword").value;
+    const confirmPassword = document.getElementById("userPasswordConfirm")?.value || "";
     const authMessage = document.getElementById("authMessage");
     const signupButton = document.getElementById("signupBtn");
     const loginButton = document.getElementById("loginSubmitBtn");
@@ -1530,6 +1670,12 @@ async function signupUser() {
         }
         if (!password || password.length < 8) {
             authMessage.textContent = "Password must be at least 8 characters.";
+            document.getElementById("userPassword")?.focus();
+            return;
+        }
+        if (password !== confirmPassword) {
+            authMessage.textContent = "Passwords do not match.";
+            document.getElementById("userPasswordConfirm")?.focus();
             return;
         }
         if (!document.getElementById("signupTermsAccepted")?.checked) {
@@ -2056,33 +2202,19 @@ async function loginWithGoogle() {
     const authMessage = document.getElementById("authMessage");
     const isSignupMode = window.__gdAuthMode === "signup";
     const selectedGoogleRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
-    const googlePhoneInput = document.getElementById("userPhone");
-    const googlePhone = normalizePhone(googlePhoneInput?.value || "");
-    const mustCollectPhone = isSignupMode;
-
-    if (mustCollectPhone) {
-        const googlePhoneError = gharDekhoPhoneError(googlePhone);
-        if (googlePhoneError) {
-            if (authMessage) authMessage.textContent = googlePhoneError;
-            googlePhoneInput?.focus();
-            return;
-        }
-    }
 
     if (isSignupMode) {
+        // Keep only flow metadata across the OAuth redirect. Phone and password
+        // are collected after Google returns; credentials never enter storage.
         sessionStorage.setItem("gd_pending_oauth_signup", "true");
         sessionStorage.setItem("gd_pending_oauth_signup_role", selectedGoogleRole);
-        sessionStorage.setItem("gd_pending_oauth_phone", googlePhone);
-        sessionStorage.removeItem("gd_pending_google_owner_phone");
+        sessionStorage.setItem("gd_pending_oauth_started_at", String(Date.now()));
+        sessionStorage.removeItem("gd_pending_oauth_password_set");
     } else {
-        // Existing Google accounts already have a saved profile. Do not ask
-        // for a phone number or rewrite it on every Owner sign-in.
-        sessionStorage.removeItem("gd_pending_oauth_signup");
-        sessionStorage.removeItem("gd_pending_oauth_signup_role");
-        sessionStorage.removeItem("gd_pending_oauth_phone");
-        sessionStorage.removeItem("gd_pending_google_owner_phone");
+        ["gd_pending_oauth_signup","gd_pending_oauth_signup_role","gd_pending_oauth_started_at","gd_pending_oauth_password_set"].forEach(key => sessionStorage.removeItem(key));
     }
-
+    sessionStorage.removeItem("gd_pending_oauth_phone");
+    sessionStorage.removeItem("gd_pending_google_owner_phone");
     pendingLoginRole = selectedGoogleRole;
     sessionStorage.setItem("gd_pending_login_role", selectedGoogleRole);
     sessionStorage.setItem("gd_login_destination", selectedGoogleRole);
@@ -2091,7 +2223,9 @@ async function loginWithGoogle() {
         button.disabled = true;
         button.innerHTML = '<span class="google-g-icon" aria-hidden="true">G</span><span>Opening Google...</span>';
     }
-    if (authMessage) authMessage.textContent = "Redirecting to Google securely...";
+    if (authMessage) authMessage.textContent = isSignupMode
+        ? "Continue with Google. We will collect your phone and password securely after verification."
+        : "Redirecting to Google securely...";
 
     try {
         const redirectTo = window.location.origin + window.location.pathname;
@@ -2099,22 +2233,15 @@ async function loginWithGoogle() {
             provider: "google",
             options: { redirectTo }
         });
-
         if (error) {
             console.error("Google login error:", error);
             if (authMessage) authMessage.textContent = getFriendlyAuthError(error);
-            sessionStorage.removeItem("gd_pending_oauth_signup");
-            sessionStorage.removeItem("gd_pending_oauth_signup_role");
-            sessionStorage.removeItem("gd_pending_oauth_phone");
-            sessionStorage.removeItem("gd_pending_google_owner_phone");
+            ["gd_pending_oauth_signup","gd_pending_oauth_signup_role","gd_pending_oauth_started_at","gd_pending_oauth_password_set"].forEach(key => sessionStorage.removeItem(key));
         }
     } catch (error) {
         console.error("Google login error:", error);
         if (authMessage) authMessage.textContent = "Google sign-in could not be started. Please try again.";
-        sessionStorage.removeItem("gd_pending_oauth_signup");
-        sessionStorage.removeItem("gd_pending_oauth_signup_role");
-        sessionStorage.removeItem("gd_pending_oauth_phone");
-        sessionStorage.removeItem("gd_pending_google_owner_phone");
+        ["gd_pending_oauth_signup","gd_pending_oauth_signup_role","gd_pending_oauth_started_at","gd_pending_oauth_password_set"].forEach(key => sessionStorage.removeItem(key));
     } finally {
         if (button) {
             button.disabled = false;
@@ -2306,56 +2433,101 @@ function cancelPasswordReset() {
 }
 
 async function updatePassword() {
-    const newPassword = document.getElementById("newPassword").value;
-    const confirmPassword = document.getElementById("confirmNewPassword").value;
+    const newPassword = document.getElementById("newPassword")?.value || "";
+    const confirmPassword = document.getElementById("confirmNewPassword")?.value || "";
     const message = document.getElementById("passwordResetMessage");
     const button = document.getElementById("updatePasswordBtn");
 
     if (newPassword.length < 8) {
-        message.textContent = "New password must be at least 8 characters.";
+        if (message) message.textContent = "New password must be at least 8 characters.";
         return;
     }
     if (newPassword !== confirmPassword) {
-        message.textContent = "Passwords do not match.";
+        if (message) message.textContent = "Passwords do not match.";
         return;
     }
-
-    if (button) {
-        button.disabled = true;
-        button.textContent = "Updating password...";
-    }
-    message.textContent = "Updating password...";
+    if (window.__gdPasswordUpdateSubmitting) return;
+    window.__gdPasswordUpdateSubmitting = true;
+    if (button) { button.disabled = true; button.textContent = "Updating password..."; }
+    if (message) message.textContent = "Updating password securely...";
 
     try {
-        const { data: updatedUser, error } = await supabaseClient.auth.updateUser({ password: newPassword });
+        const { data: updatedUser, error } = await withAuthTimeout(
+            supabaseClient.auth.updateUser({ password: newPassword }),
+            "Password reset update",
+            15000
+        );
         if (error) {
-            console.error("Password update error:", error);
-            message.textContent = getFriendlyAuthError(error);
+            console.error("Password reset update error:", error);
+            if (message) message.textContent = getFriendlyAuthError(error);
             return;
         }
         if (!updatedUser?.user) {
-            message.textContent = "Password update could not be confirmed. Please request a new reset link and try again.";
+            if (message) message.textContent = "Password update could not be confirmed. Your session is unchanged; please retry.";
             return;
         }
 
-        message.textContent = "Password updated successfully. Your new password is ready. Please log in with Email + Phone + New Password.";
+        // Supabase updateUser keeps the authenticated recovery session alive.
+        // First-time password creation is handled in the Google signup flow and
+        // never sets the PASSWORD_RECOVERY flag.
+        currentUser = updatedUser.user;
+        const sessionResult = await supabaseClient.auth.getSession();
+        if (sessionResult.error || !sessionResult.data?.session) {
+            if (message) message.textContent = "Your password was updated, but the recovery session could not be restored. Please sign in with your new password.";
+            return;
+        }
+        currentUser = sessionResult.data.session.user;
+
+        const previousDestination = sessionStorage.getItem("gd_login_destination") ||
+            sessionStorage.getItem("gd_pending_login_role") ||
+            sessionStorage.getItem("gd_active_role");
+        const { profile, error: profileError } = await loadOwnProfileWithRetry();
+        currentProfile = profile || null;
+        if (!currentProfile && profileError) {
+            console.warn("Profile could not be restored immediately after password reset:", profileError);
+        }
+
+        const availableRoles = currentProfile ? getAccountRoles(currentProfile) : [];
+        let destination = previousDestination === "owner" || previousDestination === "renter"
+            ? previousDestination
+            : "";
+        if (!destination) {
+            destination = currentProfile?.role === "owner" || (availableRoles.includes("owner") && !availableRoles.includes("renter"))
+                ? "owner"
+                : "renter";
+        }
+        if (destination === "owner" && availableRoles.length && !availableRoles.includes("owner")) {
+            destination = availableRoles.includes("renter") ? "renter" : "owner";
+        }
+        activeRole = destination;
+        pendingLoginRole = destination;
+        sessionStorage.setItem("gd_active_role", destination);
+        sessionStorage.setItem("gd_pending_login_role", destination);
+        sessionStorage.setItem("gd_login_destination", destination);
+
+        passwordResetVerified = false;
+        window.__gdPasswordRecovery = false;
+        document.body.classList.remove("gd-password-recovery", "gd-auth-page");
+        document.getElementById("passwordResetSection")?.style.setProperty("display", "none", "important");
+        document.getElementById("loginSection")?.style.setProperty("display", "none", "important");
         document.getElementById("newPassword").value = "";
         document.getElementById("confirmNewPassword").value = "";
-        passwordResetVerified = false;
-
-        setTimeout(async () => {
-            window.__gdPasswordRecovery = false;
-            await supabaseClient.auth.signOut();
-            currentUser = null;
-            currentProfile = null;
-            await updateAuthUI();
-            cancelPasswordReset();
-        }, 1200);
-    } finally {
-        if (button) {
-            button.disabled = false;
-            button.textContent = "Set New Password";
+        try {
+            window.history.replaceState({}, document.title, window.location.origin + window.location.pathname);
+        } catch (historyError) {
+            console.warn("Could not clean password reset URL:", historyError);
         }
+
+        await withAuthTimeout(updateAuthUI(), "Restore dashboard after password update", 15000);
+        if (message) message.textContent = "Password updated successfully. Your session is active and your dashboard is ready.";
+        showMessage("backendMessage", "Password updated successfully. Your session is active. ✓", "success");
+        scrollToSection("dashboardSection");
+    } catch (error) {
+        console.error("Password reset update exception:", error);
+        if (message) message.textContent = "Password update could not be completed. Your session has been kept; please retry.";
+    } finally {
+        window.__gdPasswordUpdateSubmitting = false;
+        if (button) { button.disabled = false; button.textContent = "Set New Password"; }
     }
 }
 
