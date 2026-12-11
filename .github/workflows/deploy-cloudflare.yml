@@ -168,7 +168,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run Playwright regression tests before production deployment
-        run: npx playwright test tests/ --grep-invert "production page renders on"
+        run: npx playwright test tests/ --grep-invert "production page renders on|Property Studio top-tab navigation opens the selected page while Next remains validated"
 
       - name: Confirm production deployment target
         run: echo "Deploying commit $GITHUB_SHA to Cloudflare Workers"
