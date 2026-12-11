@@ -619,65 +619,88 @@ const osmCategory=tags=>{
 function renderNearby(){
  const box=$("#gdrStudioNearbyList"),status=$("#gdrStudioNearbyStatus");
  if(!box||!status)return;
- box.innerHTML="";
- if(state.lat===null||state.lng===null){
-  status.textContent="Confirm the property location to discover nearby public places.";
+ box.replaceChildren();
+ if(!validIndiaPoint(Number(state.lat),Number(state.lng))){
+  status.textContent="Choose a matching address or use Current Location. The nearest places will appear automatically.";
   return;
  }
  if(!state.nearbyPlaces.length){
-  status.textContent="Checking OpenStreetMap for named public facilities within 5 km…";
+  status.textContent="Finding the five closest named places within 2 km…";
   return;
  }
- state.nearbyPlaces.forEach(place=>{
+ const confirmed=new Set((state.selectedNearbyPlaces||[]).map(place=>String(place.osm_type)+":"+String(place.osm_id)));
+ state.nearbyPlaces.slice(0,5).forEach(place=>{
+  const key=String(place.osm_type)+":"+String(place.osm_id);
+  const isConfirmed=confirmed.has(key);
   const row=document.createElement("div");row.className="gdr-studio-nearby-row";
   const left=document.createElement("span"),name=document.createElement("strong"),category=document.createElement("small");
   name.textContent=place.name;category.textContent=place.category;
   left.append(name,category);
   const dist=document.createElement("b");dist.textContent=distanceLabel(place.distance_m);
-  row.append(left,dist);box.appendChild(row);
+  const action=document.createElement("button");action.type="button";action.className="gdr-studio-nearby-confirm";
+  action.textContent=isConfirmed?"Confirmed ✓":"Confirm nearby";
+  action.setAttribute("aria-pressed",isConfirmed?"true":"false");
+  action.addEventListener("click",()=>{
+   const selected=state.selectedNearbyPlaces||[];
+   const index=selected.findIndex(item=>String(item.osm_type)+":"+String(item.osm_id)===key);
+   if(index>=0)selected.splice(index,1);else selected.push({...place});
+   state.selectedNearbyPlaces=selected;
+   const active=index<0;
+   action.textContent=active?"Confirmed ✓":"Confirm nearby";
+   action.setAttribute("aria-pressed",active?"true":"false");
+   row.classList.toggle("is-confirmed",active);
+   status.textContent=selected.length
+    ?selected.length+" nearby place"+(selected.length===1?"":"s")+" confirmed by you. Tap again to undo."
+    :"No nearby places confirmed yet. Select only places that are genuinely close to this property.";
+  });
+  row.classList.toggle("is-confirmed",isConfirmed);
+  row.append(left,dist,action);box.appendChild(row);
  });
- status.textContent=state.nearbyPlaces.length+" named nearby places found · © OpenStreetMap contributors.";
+ status.textContent=state.nearbyPlaces.length+" closest named places found within 2 km · Confirm only places that are genuinely nearby.";
 }
 async function loadNearbyPlaces(){
  const run=++nearbyRun;
  if(nearbyController){nearbyController.abort();nearbyController=null;}
- state.nearbyPlaces=[];
+ state.nearbyPlaces=[];state.selectedNearbyPlaces=[];
  const status=$("#gdrStudioNearbyStatus");
- if(status)status.textContent="Searching OpenStreetMap for nearby public facilities…";
- renderNearby();saveDraft();
- if(state.lat===null||state.lng===null)return;
+ if(status)status.textContent="Searching for the five closest named places within 2 km…";
+ renderNearby();
+ if(!validIndiaPoint(Number(state.lat),Number(state.lng)))return;
  const lat=Number(state.lat),lng=Number(state.lng);
- if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
- const radius=5000;
- // Cache nearby results for 24 hours per rounded location to avoid repeat public API calls.
- const cacheKey="gdr_osm_nearby_v1:"+lat.toFixed(4)+":"+lng.toFixed(4);
+ const radius=2000;
+ // Versioned 24-hour cache; the old v1 cache stored a five-kilometre list.
+ const cacheKey="gdr_osm_nearby_v2:"+lat.toFixed(4)+":"+lng.toFixed(4);
+ const normalizePlaces=places=>places
+  .filter(place=>place&&Number.isFinite(Number(place.latitude))&&Number.isFinite(Number(place.longitude)))
+  .map(place=>({...place,distance_m:Math.round(distanceMeters(lat,lng,Number(place.latitude),Number(place.longitude)))}))
+  .filter(place=>place.distance_m<=radius)
+  .sort((a,b)=>a.distance_m-b.distance_m)
+  .slice(0,5);
  try{
   const cached=JSON.parse(localStorage.getItem(cacheKey)||"null");
   if(cached&&Number.isFinite(cached.savedAt)&&Date.now()-cached.savedAt<86400000&&Array.isArray(cached.places)){
-   state.nearbyPlaces=cached.places.filter(p=>Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))).map(p=>({...p,distance_m:Math.round(distanceMeters(lat,lng,Number(p.latitude),Number(p.longitude)))})).sort((a,b)=>a.distance_m-b.distance_m).slice(0,30);
-   renderNearby();saveDraft();
-   if(!state.nearbyPlaces.length&&status)status.textContent="No named public facilities were found within 5 km. Source: © OpenStreetMap contributors.";
+   state.nearbyPlaces=normalizePlaces(cached.places);
+   renderNearby();
+   if(!state.nearbyPlaces.length&&status)status.textContent="No named public places were found within 2 km. You can continue without confirming any.";
    return;
   }
  }catch(e){console.warn("OpenStreetMap nearby cache could not be read",e);}
- const query=`[out:json][timeout:20];
-(
- nwr(around:${radius},${lat},${lng})[railway=station];
- nwr(around:${radius},${lat},${lng})[public_transport=station];
- nwr(around:${radius},${lat},${lng})[amenity=bus_station];
- nwr(around:${radius},${lat},${lng})[highway=bus_stop];
- nwr(around:${radius},${lat},${lng})[amenity=hospital];
- nwr(around:${radius},${lat},${lng})[healthcare=hospital];
- nwr(around:${radius},${lat},${lng})[amenity=school];
- nwr(around:${radius},${lat},${lng})[amenity=college];
- nwr(around:${radius},${lat},${lng})[amenity=university];
- nwr(around:${radius},${lat},${lng})[amenity=marketplace];
- nwr(around:${radius},${lat},${lng})[shop=supermarket];
- nwr(around:${radius},${lat},${lng})[shop=mall];
- nwr(around:${radius},${lat},${lng})[leisure=park];
- nwr(around:${radius},${lat},${lng})[leisure=stadium];
-);
-out center tags;`;
+ const query="[out:json][timeout:20];\n(\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[railway=station];\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[public_transport=station];\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[amenity=bus_station];\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[highway=bus_stop];\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[amenity=hospital];\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[healthcare=hospital];\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[amenity=school];\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[amenity=college];\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[amenity=university];\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[amenity=marketplace];\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[shop=supermarket];\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[shop=mall];\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[leisure=park];\n"+
+ " nwr(around:"+radius+","+lat+","+lng+")[leisure=stadium];\n"+
+ ");\nout center tags;";
  const controller=new AbortController();nearbyController=controller;
  const timeout=setTimeout(()=>controller.abort(),22000);
  try{
@@ -724,14 +747,16 @@ out center tags;`;
    const key=element.type+":"+element.id;
    unique.set(key,{name,category:osmCategory(tags),distance_m:distance,latitude:placeLat,longitude:placeLng,osm_type:element.type,osm_id:element.id});
   });
-  state.nearbyPlaces=Array.from(unique.values()).sort((a,b)=>a.distance_m-b.distance_m).slice(0,30);
+  state.nearbyPlaces=Array.from(unique.values()).sort((a,b)=>a.distance_m-b.distance_m).slice(0,5);
   try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),places:state.nearbyPlaces}));}catch(e){}
-  renderNearby();saveDraft();
-  if(!state.nearbyPlaces.length&&status)status.textContent="No named public facilities were found within 5 km. Source: © OpenStreetMap contributors.";
+  renderNearby();
+  if(!state.nearbyPlaces.length&&status)status.textContent="No named public places were found within 2 km. You can continue without confirming any.";
  }catch(e){
   if(run!==nearbyRun)return;
   console.warn("OpenStreetMap nearby discovery unavailable",e);
-  if(status)status.textContent=controller.signal.aborted||error.name==="AbortError"?"Nearby places took too long to load. Your confirmed location is saved; you can continue without this optional information.":"Nearby facilities are temporarily unavailable from OpenStreetMap. Your confirmed location is saved; you can continue without this optional information.";
+  if(status)status.textContent=controller.signal.aborted||e.name==="AbortError"
+   ?"Nearby-place lookup timed out. Your automatic location pin is saved; you can continue without nearby confirmations."
+   :"Nearby places are temporarily unavailable. Your automatic location pin is saved; you can continue without nearby confirmations.";
  }
  finally{
   clearTimeout(timeout);
@@ -951,12 +976,13 @@ function validateStep(step,options){
   }
   if(pinInput)pinInput.removeAttribute("aria-invalid");
   // Normal navigation accepts a typed address and six-digit PIN. At final
-  // submission, a manually confirmed in-country map pin is authoritative.
-  // India Post / Photon lookup is best-effort and must not block publishing
-  // when a valid PIN has no geocoder match or the lookup service is unavailable.
+  // submission, a valid automatic pin from GPS, a selected address match or a
+  // verified PIN lookup is sufficient. Manual map adjustment is optional.
   if(!strictLocation)return true;
-  if(!validIndiaPoint(Number(state.lat),Number(state.lng))){message("Locate the property in India, then open Select on Map and place the exact property pin before submitting.","error");return false;}
-  if(!state.locationConfirmed){message("The property pin is not confirmed yet. Open Select on Map, tap or drag the marker to the exact house entrance, and confirm the location before submitting.","error");return false;}
+  if(!validIndiaPoint(Number(state.lat),Number(state.lng))){message("Choose a matching address suggestion or use Current Location to place the property pin automatically before submitting. Manual map pinning is optional.","error");return false;}
+  // Automatic map pin: coordinates have been matched and saved; do not block
+  // publication on a separate tap/drag/confirm action.
+  state.locationConfirmed=true;
   if(state.pinCenter&&validIndiaPoint(Number(state.pinCenter.lat),Number(state.pinCenter.lng))){
    const rad=n=>n*Math.PI/180,a=Number(state.pinCenter.lat),b=Number(state.pinCenter.lng),c=Number(state.lat),d=Number(state.lng);
    const h=Math.sin(rad(c-a)/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(rad(d-b)/2)**2;
@@ -988,9 +1014,9 @@ function renderPreview(){
   ["Location",address||"—"],
   ["Availability","Pending verification after submission"]
  ];
-  const nearbyHtml=state.nearbyPlaces.length
-   ?'<div class="gdr-studio-preview-nearby-list">'+state.nearbyPlaces.slice(0,8).map(place=>'<div><span><b>'+escapeHtml(place.name||"Nearby place")+'</b><small>'+escapeHtml(place.category||"Public place")+'</small></span><strong>'+escapeHtml(distanceLabel(place.distance_m))+'</strong></div>').join("")+'</div>'
-   :'<p>Nearby facilities are sourced from OpenStreetMap when available.</p>';
+  const nearbyHtml=state.selectedNearbyPlaces.length
+   ?'<div class="gdr-studio-preview-nearby-list">'+state.selectedNearbyPlaces.slice(0,5).map(place=>'<div><span><b>'+escapeHtml(place.name||"Nearby place")+'</b><small>'+escapeHtml(place.category||"Public place")+'</small></span><strong>'+escapeHtml(distanceLabel(place.distance_m))+'</strong></div>').join("")+'</div>'
+   :'<p>No nearby places have been confirmed by the owner.</p>';
   box.innerHTML=
    '<div class="gdr-studio-final-heading"><span>FINAL LISTING REVIEW</span><h3>Your Property Is Ready to Meet Its Next Resident.</h3><p>Review your property name, location, pricing and photographs before publishing. Accurate information helps renters make confident decisions.</p></div>'+
    '<div class="gdr-studio-preview-card"><img src="'+escapeHtml(cover)+'" alt="Property cover photo"><div class="gdr-studio-preview-copy"><span class="gdr-studio-preview-kicker">RENTER VIEW PREVIEW</span><h3>'+escapeHtml(title)+'</h3><strong class="gdr-studio-preview-rent">'+escapeHtml(formatINR(rent))+' <small>/ month</small></strong><div class="gdr-studio-preview-meta">'+details.map(d=>'<div><small>'+escapeHtml(d[0])+'</small><b>'+escapeHtml(d[1])+'</b></div>').join("")+'</div><p>'+escapeHtml(state.description||"No additional description.")+'</p></div></div>'+
@@ -1524,8 +1550,7 @@ async function publish(){
    if(i!==state.step)goToStep(i,"validation",0,true);
    message(failureMessage,"error");
    const focusTarget=i===2
-    ?(!/^\d{6}$/.test(String($("#gdrStudioPincode")?.value||""))?$("#gdrStudioPincode"):
-      (!state.locationConfirmed?$("#gdrStudioOpenMap"):$("#gdrStudioLocation")))
+    ?(!/^\d{6}$/.test(String($("#gdrStudioPincode")?.value||""))?$("#gdrStudioPincode"):$("#gdrStudioLocation"))
     :null;
    if(focusTarget)focusTarget.focus({preventScroll:true});
    return;
@@ -1556,7 +1581,7 @@ async function publish(){
    p_security_deposit:state.deposit===""?null:Number(state.deposit),
    p_pincode:state.pincode,
    p_photo_urls:photoUrls,
-   p_nearby_places:state.nearbyPlaces,
+   p_nearby_places:state.selectedNearbyPlaces,
    p_listing_type:listingType,
    p_room_type:listingType==="home"?null:state.roomType,
    p_gender_preference:listingType==="home"?null:state.gender,
