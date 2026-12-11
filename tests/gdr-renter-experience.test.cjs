@@ -201,6 +201,49 @@ test('assistant city-level search expands Singrauli and Bhopal locality aliases 
   assert.ok(cityLocalitySearchMigration.includes("p.status='verified'"));
 });
 
+test('Bhopal map locality resolution anchors Patel Nagar and Indrapuri to Bhopal', () => {
+  const start = map.indexOf('function normalizedText(value){');
+  const end = map.indexOf('function isIndiaPhotonFeature(', start);
+  assert.ok(start >= 0 && end > start, 'map location normalizer and Bhopal locality resolver are present');
+  const resolve = vm.runInNewContext(map.slice(start, end) + '; resolveBhopalAreaQuery');
+  const patel = resolve('Patel Nagar');
+  assert.equal(patel.area, 'patel nagar');
+  assert.equal(patel.searchText, 'patel nagar Bhopal');
+  assert.equal(patel.geocodeQuery, 'Patel Nagar, Bhopal, Madhya Pradesh, India');
+  const fullPatel = resolve('Patel Nagar, Bhopal, Madhya Pradesh');
+  assert.equal(fullPatel.area, 'patel nagar');
+  const indrapuri = resolve('Indripuri');
+  assert.equal(indrapuri.area, 'indrapuri');
+  assert.equal(indrapuri.searchText, 'indrapuri Bhopal');
+  assert.equal(resolve('Ayodhya Bypass, Bhopal').area, 'ayodhya bypass');
+  assert.equal(resolve('Bhopal'), null);
+});
+
+test('Bhopal map locality search uses the citywide verified-inventory RPC instead of only a small viewport radius', () => {
+  assert.match(map, /const bhopalArea=resolveBhopalAreaQuery\(q\)/);
+  assert.match(map, /features=await photonGeocode\(bhopalArea\.geocodeQuery\)/);
+  assert.match(map, /const bhopalArea=resolveBhopalAreaQuery\(query\|\|point\.label\)/);
+  assert.match(map, /const searchCityWide=cityLike\|\|!!bhopalArea/);
+  assert.match(map, /p_search_text:citySearchText\.slice\(0,200\)/);
+  assert.match(map, /const suggestionQuery=bhopalArea\?bhopalArea\.geocodeQuery:q\+", India"/);
+});
+
+test('Smart Finder qualifies known Bhopal localities and includes the listing area field in local filtering', () => {
+  const normalizerStart = js.indexOf('function normalizeSearchText(value){');
+  const filterStart = js.indexOf('function filterAssistantListings(rows,prefs){');
+  assert.ok(normalizerStart >= 0 && filterStart > normalizerStart);
+  const helpers = vm.runInNewContext(js.slice(normalizerStart, filterStart) + '; ({normalizeSearchText,ensureBhopalLocalityContext})');
+  assert.equal(helpers.normalizeSearchText('इंद्रपुरी'), 'indrapuri');
+  assert.equal(helpers.normalizeSearchText('इन्द्रपुरी'), 'indrapuri');
+  assert.equal(helpers.normalizeSearchText('Indripuri'), 'indrapuri');
+  assert.equal(helpers.ensureBhopalLocalityContext('Patel Nagar'), 'Patel Nagar, Bhopal');
+  assert.equal(helpers.ensureBhopalLocalityContext('Indripuri'), 'Indripuri, Bhopal');
+  assert.equal(helpers.ensureBhopalLocalityContext('Bhopal'), 'Bhopal');
+  assert.match(js, /const hay=normalizeSearchText\(\[row\.area,row\.location,row\.address,postalCode\]/);
+  assert.match(js, /location=ensureBhopalLocalityContext\(String\(prefs&&prefs\.location\|\|""\)\.trim\(\)\)/);
+  assert.match(js, /p_search_text:normalizeSearchText\(location\)/);
+});
+
 test('voice auto-search safely runs even when review mode omits the manual action buttons', () => {
   const start = js.indexOf('function review(raw,options){');
   const end = js.indexOf('function setRenterMicState', start);
@@ -232,9 +275,11 @@ test('assistant RPC response normalization preserves all valid records and toler
   assert.match(js, /normalizeAssistantPropertyRows\(page\.rows\)\.forEach/);
 });
 
-test('Cloudflare deploy forces a fresh browser cache key for assistant property rendering', () => {
-  assert.match(workflow, /gdr-renter-experience\.js", "20261111-infinite-scroll1"/);
-  assert.match(workflow, /gdr-renter-experience\.js\?v=20261111-infinite-scroll1/);
+test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search fixes', () => {
+  assert.match(workflow, /gdr-map-experience\.js", "20261212-bhopal-locality-area-search1"/);
+  assert.match(workflow, /gdr-map-experience\.js\?v=20261212-bhopal-locality-area-search1/);
+  assert.match(workflow, /gdr-renter-experience\.js", "20261212-bhopal-locality-filter1"/);
+  assert.match(workflow, /gdr-renter-experience\.js\?v=20261212-bhopal-locality-filter1/);
 });
 
 test('assistant result analytics use actual loaded listing and verification fields', () => {
@@ -424,19 +469,23 @@ test('GDR Smart Finder greets renters as their personal assistant and searches t
   assert.match(js, /filterAssistantListings/);
 });
 
-test('database-backed assistant results exclude occupied listings and unrelated city matches', () => {
+test('database-backed assistant results include the area field while excluding occupied and unrelated-city listings', () => {
   const start = js.indexOf('function filterAssistantListings(rows,prefs){');
   const end = js.indexOf('\nasync function searchAssistantListings', start);
   assert.ok(start >= 0 && end > start, 'assistant listing filter is present');
   const helpers = vm.runInNewContext(js.slice(normalizeStart, start) + js.slice(start, end) + '; ({normalizeSearchText,filterAssistantListings})');
   const fixtures = [
     {id:'bhopal-1',location:'Patel Nagar, Bhopal, Madhya Pradesh',address:'Patel Nagar, Bhopal',status:'pending',verification_status:'pending',owner_verified:true,listing_type:'home',rent:6000},
-    {id:'wrong-city',location:'Patel Nagar, Bhopal, Madhya Pradesh',address:'Karol Bagh, Delhi',latitude:28.6450127,longitude:77.1692817,status:'pending',verification_status:'pending',owner_verified:true,listing_type:'home',rent:7000},
+    {id:'area-only-patel',area:'Patel Nagar',location:'Bhopal',address:'',pincode:'462022',latitude:23.2557,longitude:77.5021,status:'verified',verification_status:'verified',owner_verified:true,listing_type:'home',rent:6500},
+    {id:'area-only-indrapuri',area:'Indrapuri',location:'Bhopal',address:'',pincode:'462021',latitude:23.2518,longitude:77.4626,status:'verified',verification_status:'verified',owner_verified:true,listing_type:'home',rent:7000},
+    {id:'wrong-city',area:'Patel Nagar',location:'Bhopal',address:'Karol Bagh, Delhi',pincode:'110005',latitude:28.6450127,longitude:77.1692817,status:'pending',verification_status:'pending',owner_verified:true,listing_type:'home',rent:7000},
     {id:'occupied',location:'Patel Nagar, Bhopal, Madhya Pradesh',address:'Patel Nagar, Bhopal',status:'occupied',verification_status:'verified',owner_verified:true,listing_type:'home',rent:5000},
     {id:'singrauli',location:'Waidhan, Singrauli, Madhya Pradesh',address:'Waidhan, Singrauli',status:'verified',verification_status:'verified',owner_verified:true,listing_type:'home',rent:5000}
   ];
   const bhopal = helpers.filterAssistantListings(fixtures,{location:'Patel Nagar Bhopal',stayType:'home'});
-  assert.deepEqual(Array.from(bhopal,row=>row.id),['bhopal-1']);
+  assert.deepEqual(Array.from(bhopal,row=>row.id),['bhopal-1','area-only-patel']);
+  const indrapuri = helpers.filterAssistantListings(fixtures,{location:'Indripuri Bhopal',stayType:'home'});
+  assert.deepEqual(Array.from(indrapuri,row=>row.id),['area-only-indrapuri']);
   const singrauli = helpers.filterAssistantListings(fixtures,{location:'Singrauli',stayType:'home'});
   assert.deepEqual(Array.from(singrauli,row=>row.id),['singrauli']);
 });
