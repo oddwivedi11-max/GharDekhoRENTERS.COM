@@ -2241,7 +2241,6 @@ async function loginWithGoogle() {
         sessionStorage.setItem("gd_pending_oauth_signup_started_at", String(Date.now()));
         sessionStorage.removeItem("gd_pending_oauth_phone");
         sessionStorage.removeItem("gd_pending_oauth_setup_complete");
-        sessionStorage.removeItem("gd_pending_oauth_signup_started_at");
         sessionStorage.removeItem("gd_pending_google_owner_phone");
     } else {
         // Existing Google logins are one-click and never repeat signup setup.
