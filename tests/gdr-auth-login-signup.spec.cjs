@@ -62,7 +62,7 @@ test.describe("GharDekho Owner/Renter authentication", () => {
     expect(await page.locator("#userPhone").evaluate(input => input.required)).toBe(false);
   });
 
-  test("Google Owner login starts without asking for a phone or password", async ({ page }) => {
+  test("Google Owner login gates first-time accounts for phone and password setup after OAuth", async ({ page }) => {
     let requestedOAuthUrl = "";
     await page.route("**/auth/v1/authorize**", async route => {
       requestedOAuthUrl = route.request().url();
