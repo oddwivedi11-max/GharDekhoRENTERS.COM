@@ -88,7 +88,7 @@
         '<p id="gdrCcLocationReviewMessage" class="gdr-cc-message" aria-live="polite"></p>' +
         '<p class="gdr-cc-footnote">Map links open the saved coordinates only. Confirm the real property entrance with the owner before correcting or verifying a listing.</p>' +
       '</div>' +
-      '<div id="adminPanelAudit" class="gd-admin-panel dashboard-card">'
+      '<div id="adminPanelAudit" class="gd-admin-panel dashboard-card">' +
         '<div class="gdr-cc-panel-head"><div><span class="gdr-cc-eyebrow">APPEND-ONLY RECORD</span><h3>Audit Trail</h3><p>Server-recorded changes to owners, users, properties, visits, occupancies, payments and support tickets. Contact details are excluded from snapshots.</p></div><button type="button" class="gdr-cc-quiet-button" data-gdr-cc-refresh="audit">↻ Refresh</button></div>' +
         '<input id="gdrCcAuditSearch" class="gd-admin-search" type="search" placeholder="Search action, table, record ID or request ID…">' +
         '<div class="gd-admin-table-wrap"><table class="gd-admin-table gdr-cc-table"><thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Record</th><th>Changed values</th></tr></thead><tbody id="gdrCcAuditBody"><tr><td colspan="5">Loading audit records…</td></tr></tbody></table></div>' +
