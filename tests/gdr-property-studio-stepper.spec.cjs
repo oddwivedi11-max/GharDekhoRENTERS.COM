@@ -68,7 +68,7 @@ test("Property Studio top-tab navigation opens the selected page while Next rema
       [4, "Final preview & publish"],
       [0, "Property identity"],
     ]) {
-      await page.evaluate(({ index }) => window.__gdrNavigateStepTest(index, "stepper"), { index });
+      await page.evaluate(index => window.__gdrNavigateStepTest(index, "stepper"), index);
       await expect(page.locator("#gdrStudioStepTitle")).toHaveText(title);
       await expect(page.locator('[data-gdr-studio-panel="' + index + '"]')).toBeVisible();
       await expect(steps.nth(index)).toHaveAttribute("aria-current", "step");
