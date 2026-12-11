@@ -120,8 +120,8 @@ replace_function(
             ? "Sign in to manage properties, listings and renter visits."
             : "Sign in to discover homes, save properties and manage visits.";
         if (hint) hint.textContent = selectedRole === "owner"
-            ? "Use your registered email and password. An existing Renter account can enable Owner access from its dashboard."
-            : "Sign in with your registered email and password. No phone number is needed on this screen.";
+            ? "Owner sign-in: enter your mobile number before continuing with Google. Password sign-in uses your registered credentials; missing numbers are collected before Owner access."
+            : "Sign in with your registered email and password. No phone number is needed for Renter sign-in.";
     }
 
     if (brand) brand.textContent = selectedRole === "owner"
