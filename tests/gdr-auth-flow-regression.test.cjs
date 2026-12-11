@@ -47,14 +47,14 @@ test("password login authenticates with email and password and retries profile l
 
 test("a restored Google session routes an existing Owner directly to the Owner dashboard", () => {
   const source = functionSource("async function updateAuthUI()", "async function signupUser()");
-  assert.match(source, /const requestedRole = pendingLoginRole === "owner" \\? "owner" : "renter"/);
-  assert.match(source, /if \\(requestedRole === "owner"\\)/);
-  assert.match(source, /if \\(!roles\\.includes\\("owner"\\)\\)/);
+  assert.match(source, /const requestedRole = pendingLoginRole === "owner" \? "owner" : "renter"/);
+  assert.match(source, /if \(requestedRole === "owner"\)/);
+  assert.match(source, /if \(!roles\.includes\("owner"\)\)/);
   assert.match(source, /activeRole = "owner"/);
-  assert.match(source, /setRoleSpecificUI\\(activeRole\\)/);
+  assert.match(source, /setRoleSpecificUI\(activeRole\)/);
   const restore = functionSource("async function loadCurrentUser()", "async function loadOwnProfileWithRetry()");
-  assert.match(restore, /supabaseClient\\.auth\\.getSession\\(\\)/);
-  assert.match(restore, /await updateAuthUI\\(\\)/);
+  assert.match(restore, /supabaseClient\.auth\.getSession\(\)/);
+  assert.match(restore, /await updateAuthUI\(\)/);
 });
 
 test("the auth profile recovery helper returns role memberships", () => {
@@ -82,8 +82,6 @@ test("Google Owner sign-in skips repeat phone and account-selection prompts; new
   assert.doesNotMatch(source, /prompt:\s*"select_account"/);
   assert.doesNotMatch(source, /signInWithPassword/);
   assert.match(source, /if \(mustCollectPhone\)/);
-  assert.doesNotMatch(source, /prompt:\s*"select_account"/);
-  assert.doesNotMatch(source, /signInWithPassword/);
   assert.match(source, /sessionStorage\.removeItem\("gd_pending_google_owner_phone"\)/);
   assert.match(source, /gd_pending_oauth_signup_role/);
   assert.match(source, /signInWithOAuth/);
