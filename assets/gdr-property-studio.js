@@ -1394,7 +1394,7 @@ function bindEvents(){
  });
  // Bind the visible step tabs directly. This keeps navigation reliable on
  // touch devices and avoids depending on click-target bubbling from nested labels.
- $("[data-gdr-studio-goto]",root).forEach(button=>{
+ root.querySelectorAll("[data-gdr-studio-goto]").forEach(button=>{
   if(button.dataset.gdrStepBound==="1")return;
   button.dataset.gdrStepBound="1";
   button.addEventListener("click",event=>{
