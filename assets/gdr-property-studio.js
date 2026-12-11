@@ -1399,7 +1399,7 @@ function bindEvents(){
   button.dataset.gdrStepBound="1";
   button.addEventListener("click",event=>{
    event.preventDefault();
-   goToStep(Number(button.dataset.gdrStudioGoto),"stepper");
+   goToStep(Number(button.getAttribute("data-gdr-studio-goto")),"stepper");
   });
  });
  $("#gdrStudioBack")?.addEventListener("click",()=>goToStep(state.step-1));
