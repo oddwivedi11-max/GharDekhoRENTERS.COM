@@ -545,7 +545,17 @@ oauth_call_new = '''    const signupPhoneReady = await completePendingOAuthSignu
     const googlePhoneReady = await completePendingGoogleOwnerPhone();
     if (!googlePhoneReady) return;
     if (await requireMandatoryPhoneProfile()) return;'''
-if oauth_call_new in source:
+oauth_call_existing = '''    const signupPhoneReady = await completePendingOAuthSignup();
+    if (!signupPhoneReady) return;
+    const googlePhoneReady = await completePendingGoogleOwnerPhone();
+    if (!googlePhoneReady) return;
+
+    if(await requireMandatoryPhoneProfile())return;'''
+
+# Rehydrated main-core already contains this exact normal-profile branch. Treat
+# either completed form as applied so this transform never inserts duplicate
+# const declarations during a production build.
+if oauth_call_new in source or oauth_call_existing in source:
     print("Already applied: complete pending Google signup after profile load")
 else:
     replace_once(oauth_call, oauth_call_new, "complete pending Google signup after profile load")
