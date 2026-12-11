@@ -340,7 +340,7 @@ jobs:
           grep -q 'gdr-map-experience.js' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js' /tmp/gdr-live-index.html
           echo "Live map script reference:"
           grep -oE 'gdr-map-experience.js[^"]*' /tmp/gdr-live-login.html | head -5
-          grep -q 'gdr-map-experience.js?v=20261211-renter-dashboard-click-delegation1' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js?v=20261211-renter-dashboard-click-delegation1' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js?v=20261211-renter-dashboard-click-delegation1' /tmp/gdr-live-index.html
+          grep -q 'gdr-map-experience.js?v=20261211-citywide-search-status-nearby-accuracy1' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js?v=20261211-citywide-search-status-nearby-accuracy1' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js?v=20261211-citywide-search-status-nearby-accuracy1' /tmp/gdr-live-index.html
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-map-experience.js" -o /tmp/gdr-map-experience.js
           grep -q 'GDRMapExperience' /tmp/gdr-map-experience.js
           grep -q 'const rent=Number(p.rent||0),short=money(rent)' /tmp/gdr-map-experience.js
@@ -530,6 +530,9 @@ jobs:
            grep -q 'data-gdr-studio-photo-upload="interior"' /tmp/gdr-property-studio.html
           if grep -Eqi 'gdrStudioVoice|gdr-studio-voice|gdrStudioLive|gdrStudioNext|Start speaking|Fill details by speaking|voice assistant' /tmp/gdr-property-studio.html; then echo 'Owner voice UI remains in Property Studio markup.'; exit 1; fi
           grep -q 'gdrStudioFormNext' /tmp/gdr-property-studio.html
+          test "$(grep -o 'data-gdr-studio-goto=' /tmp/gdr-property-studio.html | wc -l)" -eq 5
+          grep -q 'event.stopPropagation();' /tmp/gdr-property-studio.js
+          grep -q 'gdr-studio-step:focus-visible' /tmp/gdr-property-studio.css
           grep -q 'Submit Your Property' /tmp/gdr-property-studio.html
           grep -q 'gdr-studio-form-navigation' /tmp/gdr-property-studio.css
           grep -q 'function initStepSwipe(root)' /tmp/gdr-property-studio.js
