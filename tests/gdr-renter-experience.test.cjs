@@ -773,7 +773,13 @@ test('city-wide map search tells renters why pending or occupied homes are not p
   assert.match(map, /verified and available home found in/);
   assert.match(map, /Pending listings remain hidden until owner and property verification are complete; occupied homes are excluded\./);
 });
-"));
+
+test('Bhopal area-only search matches only locality-labelled listings inside Bhopal while retaining verified-only visibility', () => {
+  assert.ok(bhopalLocalityAreaSearchMigration.includes('v_has_bhopal'));
+  assert.ok(bhopalLocalityAreaSearchMigration.includes('v_bhopal_locality'));
+  assert.equal((bhopalLocalityAreaSearchMigration.match(/v_has_bhopal and v_bhopal_locality <> ''/g)||[]).length,2);
+  assert.ok(bhopalLocalityAreaSearchMigration.includes('coalesce(p.area'));
+  assert.ok(bhopalLocalityAreaSearchMigration.includes("coalesce(p.pincode,'') ~ '^462"));
   assert.ok(bhopalLocalityAreaSearchMigration.includes('p.latitude between 22.7 and 23.8'));
   assert.ok(bhopalLocalityAreaSearchMigration.includes('p.longitude between 76.8 and 78.2'));
   assert.equal((bhopalLocalityAreaSearchMigration.match(/p.status = 'verified'/g)||[]).length,2);
