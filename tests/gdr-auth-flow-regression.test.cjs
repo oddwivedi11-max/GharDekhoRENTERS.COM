@@ -73,6 +73,10 @@ test("Google Owner login and all Google signups require a valid phone before OAu
   assert.match(source, /signInWithOAuth/);
   assert.match(html, /async function completePendingOAuthSignup\(\)/);
   assert.match(html, /async function completePendingGoogleOwnerPhone\(\)/);
+  const helper = functionSource("async function completePendingGoogleOwnerPhone()", "async function switchAccountRole(role)");
+  assert.match(helper, /\.update\(\{ phone \}\)/);
+  assert.match(helper, /\.eq\("id", currentUser\.id\)/);
+  assert.match(helper, /maybeSingle\(\)/);
 });
 
 test("the auth phone field is shown for Owner sign-in and Sign Up, but hidden for Renter sign-in", () => {
