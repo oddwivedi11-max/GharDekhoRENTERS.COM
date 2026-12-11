@@ -396,7 +396,7 @@ test("Top step tabs open the exact selected page while Next and Publish retain v
   assert.ok(start>=0&&end>start);
   const navigation=studio.slice(start,end);
   assert.match(navigation,/target>fromStep&&source!=="stepper"&&!validateStep\(fromStep\)/);
-  assert.match(studio,/goToStep\(Number\(button\.dataset\.gdrStudioGoto\),"stepper"\)/);
+  assert.match(studio,/goToStep\(Number\(button\.getAttribute\("data-gdr-studio-goto"\)\),"stepper"\)/);
   assert.match(studio,/\$\("#gdrStudioFormNext"\)\?\.addEventListener\("click",\(\)=>goToStep\(state\.step\+1\)\)/);
   const publishStart=studio.indexOf("async function publish()");
   const publishEnd=studio.indexOf("function showSuccess(",publishStart);
