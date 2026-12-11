@@ -65,8 +65,8 @@ jobs:
               ("gdr-renter-experience.css", "20261107-compare-picker2"),
               ("gdr-admin-command-center.js", "20261211-disable-renter-report-launcher1"),
               ("gdr-rental-suite-v2.js", "20261210-report-action-regex-fix1"),
-              ("gdr-owner-payments.js", "20261121-daily-late-fee1"),
-              ("gdr-owner-payments.css", "20261211-payment-mobile-header1"),
+              ("gdr-owner-payments.js", "20261211-owner-payment-submit-return1"),
+              ("gdr-owner-payments.css", "20261211-payment-mobile-layout2"),
               ("gdr-owner-command-center-hotfix.js", "20261114-owner-observer-batch1"),
               ("gdr-owner-renter-page.js", "20261114-renter-detail-route1"),
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
@@ -451,9 +451,9 @@ jobs:
           grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-root.html || grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-login.html || grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-index.html
           grep -q 'gdr-owner-command-center-hotfix.js?v=20261114-owner-observer-batch1' /tmp/gdr-live-root.html || grep -q 'gdr-owner-command-center-hotfix.js?v=20261114-owner-observer-batch1' /tmp/gdr-live-login.html || grep -q 'gdr-owner-command-center-hotfix.js?v=20261114-owner-observer-batch1' /tmp/gdr-live-index.html
           grep -q 'gdr-owner-renter-page.js' /tmp/gdr-live-root.html || grep -q 'gdr-owner-renter-page.js' /tmp/gdr-live-login.html || grep -q 'gdr-owner-renter-page.js' /tmp/gdr-live-index.html
-          grep -q 'gdr-owner-payments.js?v=20261121-daily-late-fee1' /tmp/gdr-live-root.html || grep -q 'gdr-owner-payments.js?v=20261121-daily-late-fee1' /tmp/gdr-live-login.html || grep -q 'gdr-owner-payments.js?v=20261121-daily-late-fee1' /tmp/gdr-live-index.html
+          grep -q 'gdr-owner-payments.js?v=20261211-owner-payment-submit-return1' /tmp/gdr-live-root.html || grep -q 'gdr-owner-payments.js?v=20261211-owner-payment-submit-return1' /tmp/gdr-live-login.html || grep -q 'gdr-owner-payments.js?v=20261211-owner-payment-submit-return1' /tmp/gdr-live-index.html
           grep -q 'gdr-owner-current-renters-dashboard.js?v=20261114-current-renters-mount1' /tmp/gdr-live-root.html || grep -q 'gdr-owner-current-renters-dashboard.js?v=20261114-current-renters-mount1' /tmp/gdr-live-login.html || grep -q 'gdr-owner-current-renters-dashboard.js?v=20261114-current-renters-mount1' /tmp/gdr-live-index.html
-          grep -q 'gdr-owner-payments.css?v=20261211-payment-mobile-header1' /tmp/gdr-live-root.html || grep -q 'gdr-owner-payments.css?v=20261211-payment-mobile-header1' /tmp/gdr-live-login.html || grep -q 'gdr-owner-payments.css?v=20261211-payment-mobile-header1' /tmp/gdr-live-index.html
+          grep -q 'gdr-owner-payments.css?v=20261211-payment-mobile-layout2' /tmp/gdr-live-root.html || grep -q 'gdr-owner-payments.css?v=20261211-payment-mobile-layout2' /tmp/gdr-live-login.html || grep -q 'gdr-owner-payments.css?v=20261211-payment-mobile-layout2' /tmp/gdr-live-index.html
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-command-center-hotfix.js?v=20261114-owner-observer-batch1" -o /tmp/gdr-owner-command-center-hotfix.js
           grep -q 'function setTextIfChanged' /tmp/gdr-owner-command-center-hotfix.js
           grep -Fq 'data-gdr-owner-stat-action' /tmp/gdr-owner-command-center-hotfix.js
@@ -464,7 +464,7 @@ jobs:
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-renter-page.js?v=20261114-renter-detail-route1" -o /tmp/gdr-owner-renter-page.js
           grep -q 'Additional charges could not be loaded' /tmp/gdr-owner-renter-page.js
           grep -q 'gdrPrimaryActionsBound' /tmp/gdr-owner-renter-page.js
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-payments.js?v=20261121-daily-late-fee1" -o /tmp/gdr-owner-payments.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-payments.js?v=20261211-owner-payment-submit-return1" -o /tmp/gdr-owner-payments.js
           grep -q 'gdrPayAddCharge' /tmp/gdr-owner-payments.js
           grep -q 'async function fetchAllPaymentRows' /tmp/gdr-owner-payments.js
           grep -q 'async function loadVisibleProofs' /tmp/gdr-owner-payments.js
