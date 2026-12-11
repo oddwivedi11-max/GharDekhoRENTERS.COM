@@ -200,7 +200,7 @@
 function setAuthLoginMode(isLoginMode){
     const mode = isLoginMode ? "signin" : "signup";
     const selectedRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
-    const ownerLoginNeedsPhone = isLoginMode && selectedRole === "owner";
+    const phoneVisible = !isLoginMode;
     window.__gdAuthMode = mode;
     const phoneField = document.getElementById("userPhone")?.closest(".gd-v4-field");
     const phoneInput = document.getElementById("userPhone");
@@ -214,8 +214,8 @@ function setAuthLoginMode(isLoginMode){
     const signUpTab = document.getElementById("authSignUpTab");
 
     if (phoneField) {
-        phoneField.dataset.gdAuthMode = ownerLoginNeedsPhone ? "owner-signin" : mode;
-        phoneField.style.display = (isLoginMode && !ownerLoginNeedsPhone) ? "none" : "grid";
+        phoneField.dataset.gdAuthMode = mode;
+        phoneField.style.display = phoneVisible ? "grid" : "none";
     }
     if (phoneInput) {
         phoneInput.required = !isLoginMode;
