@@ -216,9 +216,9 @@ function setLocation(address,lat,lng,pincode,confirmed,accuracyMeters){
  state.locationConfirmed=valid;
  state.locationAccuracyM=valid&&Number.isFinite(Number(accuracyMeters))?Number(accuracyMeters):null;
  if(changed)state.selectedNearbyPlaces=[];
- if(pincode)state.pincode=String(pincode).replace(/\D/g,"").slice(0,6);
+ if(pincode!==undefined&&pincode!==null)state.pincode=String(pincode).replace(/\D/g,"").slice(0,6);
  const input=$("#gdrStudioLocation");if(input)input.value=state.address;
- const pin=$("#gdrStudioPincode");if(pin&&pincode)pin.value=state.pincode;
+ const pin=$("#gdrStudioPincode");if(pin&&pincode!==undefined&&pincode!==null)pin.value=state.pincode;
  const ownerLocation=$("#propertyLocation");
  if(ownerLocation){
   ownerLocation.value=state.address;
@@ -519,11 +519,13 @@ async function useGps(){
   try{
    const found=await reverseGeocode(lat,lng);
    if(!found.address)throw new Error("Address could not be identified");
-   setLocation(found.address,lat,lng,found.pincode,true,pos.coords.accuracy);
+   state.pinCenter={lat,lng};state.pinCenterSource="gps";state.resolvedPincode=found.pincode||"";
+   setLocation(found.address,lat,lng,found.pincode||"",true,pos.coords.accuracy);
    if(window.GDRMapExperience&&typeof window.GDRMapExperience.centerOwnerMapPicker==="function")window.GDRMapExperience.centerOwnerMapPicker(lat,lng,found.address);
    message("High-accuracy GPS pin placed and saved automatically. No manual map confirmation is needed.","success");
   }catch(e){
-   setLocation(state.address||"Current location",lat,lng,state.pincode,true,pos.coords.accuracy);
+   state.pinCenter={lat,lng};state.pinCenterSource="gps";state.resolvedPincode="";
+   setLocation(state.address||"Current location",lat,lng,"",true,pos.coords.accuracy);
    if(window.GDRMapExperience&&typeof window.GDRMapExperience.centerOwnerMapPicker==="function")window.GDRMapExperience.centerOwnerMapPicker(lat,lng,state.address||"Current location");
    message("GPS coordinates were pinned and saved automatically. The readable address could not be retrieved; you can edit the address field.","info");
   }
