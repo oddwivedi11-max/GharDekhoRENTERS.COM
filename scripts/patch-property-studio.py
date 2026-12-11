@@ -49,12 +49,18 @@ switch_new = '''async function switchAccountRole(role) {
         showMessage("backendMessage", "Please sign in before choosing a portal.", "error");
         return false;
     }
+
     const availableRoles = getAccountRoles(currentProfile);
-    const explicitOwnerRequest = target === "owner" && activeRole === "renter" && !!document.getElementById("renterBecomeOwnerBtn");
+    const explicitOwnerRequest =
+        target === "owner" &&
+        activeRole === "renter" &&
+        !!document.getElementById("renterBecomeOwnerBtn");
+
     if (!availableRoles.includes(target) && !explicitOwnerRequest) {
         showMessage("backendMessage", "This account is not enabled for that portal.", "error");
         return false;
     }
+
     if (!availableRoles.includes(target)) {
         const saved = await saveActiveAccountRole(target);
         if (!saved) {
@@ -62,19 +68,26 @@ switch_new = '''async function switchAccountRole(role) {
             return false;
         }
     }
-    // Never switch dashboards in the same authenticated session. Re-authenticate
-    // and let the existing login role guard open exactly one portal.
+
+    // The Supabase session is already authenticated (including Google OAuth).
+    // Keep that session and change only the selected, persisted portal.
+    activeRole = target;
+    pendingLoginRole = target;
     sessionStorage.setItem("gd_active_role", target);
     sessionStorage.setItem("gd_pending_login_role", target);
     localStorage.setItem("gd_preferred_role", target);
-    await supabaseClient.auth.signOut();
-    window.location.reload();
-    return true;
+
+    try {
+        await updateAuthUI();
+        scrollToSection("dashboardSection");
+        return true;
+    } catch (error) {
+        console.error("Portal switch failed:", error);
+        showMessage("backendMessage", "Your account is still signed in, but the dashboard could not refresh. Please try refreshing the page.", "error");
+        return false;
+    }
 }
 function updateDashboardRoleSwitcher'''
-if switch_new not in source:
-    replace_regex(r'async function switchAccountRole\(role\)\s*\{.*?\n\}\s*\nfunction updateDashboardRoleSwitcher', switch_new, "disable in-session account switching")
-
 update_new = '''function updateDashboardRoleSwitcher() {
     const switcher = document.getElementById("dashboardRoleSwitch");
     if (switcher) {
