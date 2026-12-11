@@ -15,7 +15,8 @@ function functionSource(signature, nextSignature) {
 test("login and signup modes show the correct fields and required phone state", () => {
   const source = functionSource("function setAuthLoginMode(isLoginMode)", "function showSignInPage()");
   assert.match(source, /window\.__gdAuthMode = mode/);
-  assert.match(source, /phoneField\.style\.display = isLoginMode \? "none" : "grid"/);
+  assert.match(source, /const ownerLoginNeedsPhone = isLoginMode && selectedRole === "owner"/);
+  assert.match(source, /phoneField\.style\.display = \(isLoginMode && !ownerLoginNeedsPhone\) \? "none" : "grid"/);
   assert.match(source, /phoneInput\.required = !isLoginMode/);
   assert.match(source, /signupButton\.style\.display = isLoginMode \? "none" : ""/);
   assert.match(source, /loginButton\.style\.display = isLoginMode \? "" : "none"/);
@@ -62,20 +63,28 @@ test("an existing Renter email is guided to enable Owner access without a duplic
   assert.match(signupSource, /Forgot password/);
 });
 
-test("Google passwordless login does not require a phone, while Google signup preserves its explicit role", () => {
+test("Google Owner login and all Google signups require a valid phone before OAuth", () => {
   const source = functionSource("async function loginWithGoogle()", "async function forgotPassword()");
   assert.match(source, /const isSignupMode = window\.__gdAuthMode === "signup"/);
-  assert.match(source, /if \(isSignupMode\)/);
+  assert.match(source, /const mustCollectPhone = isSignupMode \|\| selectedGoogleRole === "owner"/);
+  assert.match(source, /if \(mustCollectPhone\)/);
+  assert.match(source, /gd_pending_google_owner_phone/);
   assert.match(source, /gd_pending_oauth_signup_role/);
   assert.match(source, /signInWithOAuth/);
   assert.match(html, /async function completePendingOAuthSignup\(\)/);
+  assert.match(html, /async function completePendingGoogleOwnerPhone\(\)/);
 });
 
-test("the auth phone field is mode-aware rather than forcibly visible for every login", () => {
+test("the auth phone field is shown for Owner sign-in and Sign Up, but hidden for Renter sign-in", () => {
   assert.match(html, /id="gdr-login-phone-mode-v2"/);
   assert.match(html, /data-gd-auth-mode="signin"/);
+  assert.match(html, /data-gd-auth-mode="owner-signin"/);
   assert.match(html, /data-gd-auth-mode="signup"/);
   assert.doesNotMatch(html, /id="gdr-login-phone-force-v1"/);
+  const gate = functionSource("async function requireMandatoryPhoneProfile()", "async function updateAuthUI()");
+  assert.match(gate, /ownerDestination/);
+  assert.match(gate, /gharDekhoPhoneError\(savedPhone\)/);
+  assert.match(gate, /openOwnerProfileEditor\(\)/);
 });
 
 test("Admin authentication route and account allow-list remain unchanged", () => {
