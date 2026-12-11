@@ -61,7 +61,7 @@ jobs:
           main_core_version = "build-" + os.environ["GITHUB_SHA"][:12]
           source = path.read_text(encoding="utf-8")
           assets = [
-              ("gdr-renter-experience.js", "20261111-infinite-scroll1"),
+              ("gdr-renter-experience.js", "20261212-bhopal-locality-filter1"),
               ("gdr-renter-experience.css", "20261107-compare-picker2"),
               ("gdr-admin-command-center.js", "20261211-disable-renter-report-launcher2"),
               ("gdr-rental-suite-v2.js", "20261210-report-action-regex-fix1"),
@@ -70,7 +70,7 @@ jobs:
               ("gdr-owner-command-center-hotfix.js", "20261114-owner-observer-batch1"),
               ("gdr-owner-renter-page.js", "20261114-renter-detail-route1"),
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
-              ("gdr-map-experience.js", "20261211-citywide-search-status-nearby-accuracy1"),
+              ("gdr-map-experience.js", "20261212-bhopal-locality-area-search1"),
               ("gdr-main-core.js", main_core_version),
               ("gdr-auth-unified.js", "20261211-auth-unified1"),
               ("gdr-property-studio.js", "20261212-auto-pin-nearby-confirm1"),
