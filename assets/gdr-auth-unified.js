@@ -118,10 +118,20 @@
         return false;
     }
 
-    // OAuth sign-in can return an existing Google identity from the Sign Up tab.
-    // Only a user created during this OAuth attempt should be routed through
-    // first-time phone/password setup. Existing users continue directly.
-    if (startedAt && Number.isFinite(createdAt) && createdAt < startedAt - 120000) {
+    // Detect unfinished Google accounts using durable profile/auth metadata,
+    // not only the current OAuth attempt timestamp. This also catches a user
+    // who started Google signup earlier, closed the tab, and returned later.
+    const authProviders = Array.isArray(currentUser.app_metadata?.providers)
+        ? currentUser.app_metadata.providers.map(value => String(value || "").toLowerCase())
+        : [String(currentUser.app_metadata?.provider || "").toLowerCase()].filter(Boolean);
+    const googleOnlyAccount = authProviders.includes("google") && !authProviders.includes("email");
+    const savedPhoneDigits = String(currentProfile.phone || "").replace(/\D/g, "").slice(-10);
+    const hasValidSavedPhone = /^[6-9]\d{9}$/.test(savedPhoneDigits);
+    const passwordSetupComplete = currentUser.user_metadata?.gdr_password_setup_complete === true;
+    const createdDuringAttempt = startedAt > 0 && Number.isFinite(createdAt) && createdAt >= startedAt - 120000;
+    const requiresSetup = createdDuringAttempt || !hasValidSavedPhone || (googleOnlyAccount && !passwordSetupComplete);
+
+    if (!requiresSetup) {
         clearPending();
         return true;
     }
@@ -175,7 +185,8 @@
                         name,
                         phone,
                         role: selectedRole === "owner" ? "owner" : "tenant",
-                        roles: selectedRole === "owner" ? ["owner","tenant"] : ["tenant"]
+                        roles: selectedRole === "owner" ? ["owner","tenant"] : ["tenant"],
+                        gdr_password_setup_complete: true
                     }
                 }),
                 "Google account password setup",
@@ -227,16 +238,14 @@
     const isSignupMode = window.__gdAuthMode === "signup";
     const selectedGoogleRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
 
-    if (isSignupMode) {
-        // Keep only flow metadata across the OAuth redirect. Phone and password
-        // are collected after Google returns; credentials never enter storage.
-        sessionStorage.setItem("gd_pending_oauth_signup", "true");
-        sessionStorage.setItem("gd_pending_oauth_signup_role", selectedGoogleRole);
-        sessionStorage.setItem("gd_pending_oauth_started_at", String(Date.now()));
-        sessionStorage.removeItem("gd_pending_oauth_password_set");
-    } else {
-        ["gd_pending_oauth_signup","gd_pending_oauth_signup_role","gd_pending_oauth_started_at","gd_pending_oauth_password_set"].forEach(key => sessionStorage.removeItem(key));
-    }
+    // Mark every Google attempt. After OAuth, existing complete accounts are
+    // recognized from their saved phone/provider/password-setup metadata and go
+    // straight to the selected dashboard. New or unfinished accounts must
+    // complete phone + password setup before dashboard access.
+    sessionStorage.setItem("gd_pending_oauth_signup", "true");
+    sessionStorage.setItem("gd_pending_oauth_signup_role", selectedGoogleRole);
+    sessionStorage.setItem("gd_pending_oauth_started_at", String(Date.now()));
+    sessionStorage.removeItem("gd_pending_oauth_password_set");
     sessionStorage.removeItem("gd_pending_oauth_phone");
     sessionStorage.removeItem("gd_pending_google_owner_phone");
     pendingLoginRole = selectedGoogleRole;
@@ -249,7 +258,7 @@
     }
     if (authMessage) authMessage.textContent = isSignupMode
         ? "Continue with Google. We will collect your phone and password securely after verification."
-        : "Redirecting to Google securely...";
+        : "Redirecting to Google. New or unfinished accounts will complete phone and password setup after verification.";
 
     try {
         const redirectTo = window.location.origin + window.location.pathname;
