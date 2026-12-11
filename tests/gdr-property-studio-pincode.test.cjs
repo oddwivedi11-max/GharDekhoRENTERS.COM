@@ -104,7 +104,7 @@ test("property map stays on one page, uses raster tiles and auto-shows nearby pl
   assert.doesNotMatch(map,/360° street imagery|openMapillaryAt|Mapillary|maplibregl|openfreemap/);
   assert.doesNotMatch(map,/window\.open\(/);
   assert.ok(studio.includes("centerOwnerMapPicker(lat,lng,label)"));
-  assert.ok(studio.includes("openMap();"));
+  assert.match(studio,/\$\("#gdrStudioOpenMap"\)\?\.addEventListener\("click",openMap\)/);
 });
 test("owner PIN entry ignores stale requests and centers the map at the verified locality",()=>{
   assert.match(map,/ownerLocationSearchId:0/);
