@@ -59,6 +59,7 @@
     nav.insertAdjacentHTML("beforeend",
       '<button type="button" class="gd-admin-tab" data-admin-tab="support">Support <span class="gdr-cc-tab-count" id="gdrCcOpenTicketCount">0</span></button>' +
       '<button type="button" class="gd-admin-tab" data-admin-tab="audit">Audit Trail</button>' +
+      '<button type="button" class="gd-admin-tab" data-admin-tab="locations">Location Review <span class="gdr-cc-tab-count" id="gdrCcLocationIssueCount">0</span></button>' +
       '<button type="button" class="gd-admin-tab" data-admin-tab="health">System Health</button>');
 
     const firstPanel = $("#adminPanelProperties", dash);
@@ -80,7 +81,14 @@
         '<div class="gd-admin-table-wrap"><table class="gd-admin-table gdr-cc-table"><thead><tr><th>Ticket</th><th>User</th><th>Issue</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody id="gdrCcSupportBody"><tr><td colspan="6">Loading support tickets…</td></tr></tbody></table></div>' +
         '<p id="gdrCcSupportMessage" class="gdr-cc-message" aria-live="polite"></p>' +
       '</div>' +
-      '<div id="adminPanelAudit" class="gd-admin-panel dashboard-card">' +
+      '<div id="adminPanelLocations" class="gd-admin-panel dashboard-card">' +
+        '<div class="gdr-cc-panel-head"><div><span class="gdr-cc-eyebrow">DATA QUALITY & MAP ACCURACY</span><h3>Property Location Review</h3><p>Review listings with missing GPS coordinates or a likely address-to-pin mismatch. This queue never auto-verifies or changes a property.</p></div><button type="button" class="gdr-cc-quiet-button" data-gdr-cc-refresh="locations">↻ Refresh locations</button></div>' +
+        '<p id="gdrCcLocationReviewSummary" class="gdr-cc-muted">Loading location review queue…</p>' +
+        '<div class="gd-admin-table-wrap"><table class="gd-admin-table gdr-cc-table"><thead><tr><th>Property</th><th>Owner</th><th>Address / PIN</th><th>Saved GPS</th><th>Issue</th><th>Map</th></tr></thead><tbody id="gdrCcLocationReviewBody"><tr><td colspan="6">Loading location review queue…</td></tr></tbody></table></div>' +
+        '<p id="gdrCcLocationReviewMessage" class="gdr-cc-message" aria-live="polite"></p>' +
+        '<p class="gdr-cc-footnote">Map links open the saved coordinates only. Confirm the real property entrance with the owner before correcting or verifying a listing.</p>' +
+      '</div>' +
+      '<div id="adminPanelAudit" class="gd-admin-panel dashboard-card">'
         '<div class="gdr-cc-panel-head"><div><span class="gdr-cc-eyebrow">APPEND-ONLY RECORD</span><h3>Audit Trail</h3><p>Server-recorded changes to owners, users, properties, visits, occupancies, payments and support tickets. Contact details are excluded from snapshots.</p></div><button type="button" class="gdr-cc-quiet-button" data-gdr-cc-refresh="audit">↻ Refresh</button></div>' +
         '<input id="gdrCcAuditSearch" class="gd-admin-search" type="search" placeholder="Search action, table, record ID or request ID…">' +
         '<div class="gd-admin-table-wrap"><table class="gd-admin-table gdr-cc-table"><thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Record</th><th>Changed values</th></tr></thead><tbody id="gdrCcAuditBody"><tr><td colspan="5">Loading audit records…</td></tr></tbody></table></div>' +
@@ -109,11 +117,12 @@
 
     dash.addEventListener("click", event => {
       const tab = event.target.closest(".gd-admin-tab");
-      if (tab && dash.contains(tab) && ["overview", "support", "audit", "health"].includes(tab.dataset.adminTab)) {
+      if (tab && dash.contains(tab) && ["overview", "support", "locations", "audit", "health"].includes(tab.dataset.adminTab)) {
         window.setTimeout(() => {
           const panel = tab.dataset.adminTab;
           if (panel === "overview") loadOverview();
           if (panel === "support") loadSupportTickets();
+          if (panel === "locations") loadLocationReview();
           if (panel === "audit") { auditOffset = 0; loadAudit(false); }
           if (panel === "health") loadHealth();
         }, 0);
@@ -124,6 +133,7 @@
         const kind = refresh.dataset.gdrCcRefresh;
         if (kind === "overview") loadOverview();
         if (kind === "support") loadSupportTickets();
+        if (kind === "locations") loadLocationReview();
         if (kind === "audit") { auditOffset = 0; loadAudit(false); }
         if (kind === "health") loadHealth();
       }
@@ -367,6 +377,39 @@
       if (more) more.disabled = rows.length < 50;
     } catch (error) {
       body.innerHTML = '<tr><td colspan="5">Audit records could not be loaded: ' + esc(error.message || "") + '</td></tr>';
+    }
+  }
+
+  async function loadLocationReview() {
+    const body = $("#gdrCcLocationReviewBody");
+    if (!body) return;
+    body.innerHTML = '<tr><td colspan="6">Loading location review queue…</td></tr>';
+    try {
+      const result = await rpc("admin_get_property_location_review");
+      const rows = Array.isArray(result) ? result : [];
+      const count = $("#gdrCcLocationIssueCount");
+      const summary = $("#gdrCcLocationReviewSummary");
+      const notice = $("#gdrCcLocationReviewMessage");
+      if (count) count.textContent = String(rows.length);
+      if (summary) summary.textContent = rows.length
+        ? rows.length + " listing(s) need location review. No property verification status has been changed."
+        : "No missing-coordinate or known city-to-GPS mismatch records were found.";
+      body.innerHTML = rows.length ? rows.map(row => {
+        const hasPoint = Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude));
+        const gps = hasPoint ? Number(row.latitude).toFixed(6) + ", " + Number(row.longitude).toFixed(6) : "Not saved";
+        const mapUrl = hasPoint
+          ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(Number(row.latitude) + "," + Number(row.longitude))
+          : "";
+        return '<tr><td><strong>' + esc(row.title || "Rental property") + '</strong><br><small>' + esc(row.id) + '</small><br><small>' + esc(statusLabel(row.status)) + ' · ' + esc(statusLabel(row.verification_status)) + '</small></td>' +
+          '<td>' + esc(row.owner_name || "—") + '<br><small>Owner: ' + esc(statusLabel(row.owner_verification_status)) + '</small></td>' +
+          '<td>' + esc(row.location || row.address || "Address missing") + '<br><small>PIN: ' + esc(row.pincode || "—") + '</small></td>' +
+          '<td>' + esc(gps) + '</td><td><strong>' + esc(row.issue || "Needs review") + '</strong></td>' +
+          '<td>' + (mapUrl ? '<a href="' + esc(mapUrl) + '" target="_blank" rel="noopener noreferrer">Open saved pin</a>' : 'No pin to open') + '</td></tr>';
+      }).join("") : '<tr><td colspan="6">No location issues found. New listings will still be checked at submission.</td></tr>';
+      message(notice, rows.length ? "Review the address and saved pin with the owner before changing the listing." : "Location review queue is clear.", rows.length ? "warning" : "success");
+    } catch (error) {
+      body.innerHTML = '<tr><td colspan="6">Location review could not be loaded: ' + esc(error.message || "Admin RPC unavailable") + '</td></tr>';
+      message($("#gdrCcLocationReviewMessage"), "The location review queue could not be loaded.", "error");
     }
   }
 

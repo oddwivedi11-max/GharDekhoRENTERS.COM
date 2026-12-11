@@ -1,12 +1,12 @@
 (function(){
 "use strict";
-const VERSION="20261211-hostel-beds-auto-normalize1";
+const VERSION="20261211-location-integrity-review1";
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const state={
   user:null,owner:null,step:0,opening:false,publishing:false,published:false,propertyType:"",propertyCategory:"",propertyName:"",configuration:"",draftPhotosNeedReselect:false,draftUpdatedAt:null,
   rent:"",deposit:"",furnishing:"",description:"",address:"",pincode:"",lat:null,lng:null,
-  locationConfirmed:false,resolvedPincode:"",pinCenter:null,
+  locationConfirmed:false,resolvedPincode:"",pinCenter:null,pinCenterSource:null,
   roomType:"",gender:"",totalBeds:"",availableBeds:"",foodIncluded:"",
   files:[],coverIndex:0,photoCategory:"exterior",uploadedPhotos:[],uploadedPaths:[],nearbyPlaces:[],
   submissionId:"",mapParent:null,mapNext:null
@@ -73,7 +73,7 @@ function restoreDraft(){
  // Property address and precise coordinates are deliberately never persisted in browser storage.
  // Re-enter the address and confirm the exact marker when a draft is restored.
  state.address="";state.pincode="";state.lat=null;state.lng=null;state.locationConfirmed=false;
- state.pinCenter=null;state.resolvedPincode="";
+ state.pinCenter=null;state.pinCenterSource=null;state.resolvedPincode="";
  state.roomType=String(fields.roomType??"").slice(0,80);state.gender=String(fields.gender??"").slice(0,40);
  state.totalBeds=String(fields.totalBeds??"").slice(0,5);state.availableBeds=String(fields.availableBeds??"").slice(0,5);
  state.foodIncluded=["yes","no"].includes(fields.foodIncluded)?fields.foodIncluded:"";
@@ -113,7 +113,7 @@ restoreMapPanel();
  if(nearbyController){try{nearbyController.abort();}catch(e){}nearbyController=null;}
  if(pincodeResolveController){try{pincodeResolveController.abort();}catch(e){}pincodeResolveController=null;}
  if(pinResolveTimer){clearTimeout(pinResolveTimer);pinResolveTimer=null;}
- pinResolveSequence++;state.resolvedPincode="";state.pinCenter=null;state.locationConfirmed=false;
+ pinResolveSequence++;state.resolvedPincode="";state.pinCenter=null;state.pinCenterSource=null;state.locationConfirmed=false;
  state.step=0;state.publishing=false;state.published=false;
  state.propertyType="";state.propertyCategory="";state.propertyName="";state.configuration="";state.rent="";state.deposit="";
  state.furnishing="";state.description="";state.address="";state.pincode="";
@@ -225,7 +225,7 @@ function clearStudioCoordinateSelection(){
  if(pincodeResolveController){try{pincodeResolveController.abort();}catch(e){}pincodeResolveController=null;}
  if(pinResolveTimer){clearTimeout(pinResolveTimer);pinResolveTimer=null;}
  pinResolveSequence++;
- state.lat=null;state.lng=null;state.locationConfirmed=false;state.pinCenter=null;state.resolvedPincode="";
+ state.lat=null;state.lng=null;state.locationConfirmed=false;state.pinCenter=null;state.pinCenterSource=null;state.resolvedPincode="";
  const ownerLocation=$("#propertyLocation");
  if(ownerLocation){ownerLocation.value=state.address||"";["gdSelectedLat","gdSelectedLng","gdSelectedDisplayName"].forEach(key=>delete ownerLocation.dataset[key]);}
  if(window.GDRMapExperience&&typeof window.GDRMapExperience.clearOwnerMapSelectionForPinChange==="function")window.GDRMapExperience.clearOwnerMapSelectionForPinChange();
@@ -397,7 +397,7 @@ async function resolveStudioPincode(rawPin){
   }
   if(!resolvedCoords)throw new Error("PIN "+pin+" was verified for "+officeName+", "+district+", "+region+", but no matching map coordinates are available yet. The PIN is valid; try Select on Map and search the locality.");
   const lat=Number(resolvedCoords[1]),lng=Number(resolvedCoords[0]);
-  state.pinCenter={lat,lng};state.resolvedPincode=pin;setLocation(label,lat,lng,pin,false);
+  state.pinCenter={lat,lng};state.pinCenterSource=coordinateSource;state.resolvedPincode=pin;setLocation(label,lat,lng,pin,false);
   if(window.GDRMapExperience&&typeof window.GDRMapExperience.centerOwnerMapPicker==="function")window.GDRMapExperience.centerOwnerMapPicker(lat,lng,label);
   const note=coordinateSource==="district-centre"?" The map is centred on the verified district as an approximate starting point; adjust to the exact property entrance.":coordinateSource==="postal-coordinate"?" The map is centred using the PIN-specific postal coordinate record.":" The map is centred on a matching post-office map feature.";
   if(status)status.textContent="✓ PIN "+pin+" verified · "+label+"."+note+" Confirm the exact property entrance before submitting.";
@@ -408,7 +408,7 @@ async function resolveStudioPincode(rawPin){
   if(error&&error.name==="AbortError")return false;
   if(!isCurrent())return false;
   console.warn("Property Studio PIN resolution:",error);
-  state.lat=null;state.lng=null;state.locationConfirmed=false;state.pinCenter=null;state.resolvedPincode="";
+  state.lat=null;state.lng=null;state.locationConfirmed=false;state.pinCenter=null;state.pinCenterSource=null;state.resolvedPincode="";
   const ownerLocation=$("#propertyLocation");if(ownerLocation){ownerLocation.value="";["gdSelectedLat","gdSelectedLng","gdSelectedDisplayName"].forEach(key=>delete ownerLocation.dataset[key]);}
   if(window.GDRMapExperience&&typeof window.GDRMapExperience.clearOwnerMapSelectionForPinChange==="function")window.GDRMapExperience.clearOwnerMapSelectionForPinChange();
   updateLocationStatus();
@@ -577,11 +577,16 @@ function wrapMapCallback(){
    const inStudio=!!(studio()&&!studio().hidden);
    if(inStudio&&!validIndiaPoint(Number(lat),Number(lng))){message("Choose a property location within India.","error");return false;}
    if(!inStudio&&!validIndiaPoint(Number(lat),Number(lng)))return false;
-   const outsidePinArea=!!(inStudio&&state.pinCenter&&distanceMeters(state.pinCenter.lat,state.pinCenter.lng,Number(lat),Number(lng))>35000);
+   const outsidePinArea=!!(inStudio&&state.pinCenter&&state.pinCenterSource!=="district-centre"&&distanceMeters(state.pinCenter.lat,state.pinCenter.lng,Number(lat),Number(lng))>25000);
+   if(outsidePinArea){
+    const distance=(distanceMeters(state.pinCenter.lat,state.pinCenter.lng,Number(lat),Number(lng))/1000).toFixed(1);
+    message("This map pin is "+distance+" km from the verified PIN-code locality. Correct the PIN or move the marker to the property's actual locality before confirming.","error");
+    return false;
+   }
    const ok=original(address,lat,lng);
    if(ok&&inStudio){
     setLocation(address,Number(lat),Number(lng),state.pincode,true);
-    message(outsidePinArea?"Map pin confirmed, but it is more than 35 km from the PIN-code area. Double-check the address and PIN before publishing.":"Exact property pin confirmed. Nearby place discovery is refreshing.","info");
+    message("Exact property pin confirmed. Nearby place discovery is refreshing.","info");
     setTimeout(restoreMapPanel,120);
    }
    return ok;
@@ -949,7 +954,10 @@ function validateStep(step,options){
    const rad=n=>n*Math.PI/180,a=Number(state.pinCenter.lat),b=Number(state.pinCenter.lng),c=Number(state.lat),d=Number(state.lng);
    const h=Math.sin(rad(c-a)/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(rad(d-b)/2)**2;
    const distance=6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
-   if(distance>25&&!window.confirm("The selected property is approximately "+distance.toFixed(1)+" km from the verified PIN-code locality. Check the PIN and map marker. Continue with these coordinates anyway?"))return false;
+   if(distance>25&&state.pinCenterSource!=="district-centre"){
+    message("The selected property pin is "+distance.toFixed(1)+" km from the verified PIN-code locality. This is too far to publish against the current PIN. Correct the PIN or select the property's actual locality on the map.","error");
+    return false;
+   }
   }
  }
  return true;

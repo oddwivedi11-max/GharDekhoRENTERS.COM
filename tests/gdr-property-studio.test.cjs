@@ -98,6 +98,15 @@ test("Property Studio starts each new listing blank and uses the secure publish 
   assert.ok(studio.includes("Please review and correct every field before continuing"));
 });
 
+test("Property Studio blocks a confirmed map pin that conflicts with its verified PIN locality", () => {
+  assert.match(studio, /pinCenterSource:null/);
+  assert.match(studio, /state\.pinCenterSource=coordinateSource/);
+  assert.match(studio, /distance>25&&state\.pinCenterSource!==\"district-centre\"/);
+  assert.match(studio, /This is too far to publish against the current PIN/);
+  assert.match(studio, /outsidePinArea[\s\S]*?return false/);
+  assert.doesNotMatch(studio, /Continue with these coordinates anyway/);
+});
+
 test("Property Studio drafts never persist address, PIN or precise coordinates",()=>{
   const saveStart=studio.indexOf("function saveDraft(){");
   const restoreStart=studio.indexOf("function restoreDraft(){",saveStart);
@@ -115,7 +124,7 @@ test("Property Studio drafts never persist address, PIN or precise coordinates",
  
 test("Studio layout is loaded from a separately deployed text fragment asset", () => {
   assert.match(studio, /gdr-property-studio\.txt\?v=\"\+VERSION/);
-  assert.match(studio, /const VERSION="20261211-hostel-beds-auto-normalize1"/);
+  assert.match(studio, /const VERSION="20261211-location-integrity-review1"/);
   assert.ok(read("assets/gdr-property-studio.txt").includes('<section class="gdr-studio-panel" data-gdr-studio-panel="4" hidden>'));
   assert.doesNotMatch(read("assets/gdr-property-studio.txt"), /^\s*data-gdr-studio-panel="4" hidden>/m);
   assert.match(read("assets/gdr-property-studio.txt"), /gdrStudioPhotoFiles/);

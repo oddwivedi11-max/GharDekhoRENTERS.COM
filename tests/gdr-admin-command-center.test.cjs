@@ -42,6 +42,20 @@ test('command center keeps support RPCs but never injects dashboard-level report
   assert.match(source, /System Health/);
 });
 
+test('admin command center includes a protected property location review queue', () => {
+  const source = read('assets/gdr-admin-command-center.js');
+  assert.match(source, /data-admin-tab="locations"/);
+  assert.match(source, /adminPanelLocations/);
+  assert.match(source, /admin_get_property_location_review/);
+  assert.match(source, /No property verification status has been changed/);
+  const sql = read('supabase/migrations/20261211165000_admin_property_location_review_queue.sql');
+  assert.match(sql, /public\.is_ghardekho_admin\(\)/i);
+  assert.match(sql, /Missing GPS coordinates/);
+  assert.match(sql, /Bhopal address \/ GPS mismatch/);
+  assert.match(sql, /revoke all on function public\.admin_get_property_location_review/i);
+  assert.match(sql, /grant execute on function public\.admin_get_property_location_review\(\) to authenticated/i);
+});
+
 test('support and audit migration applies RLS and server-side admin guards', () => {
   const sql = read('supabase/migrations/20261110050503_admin_support_audit_command_center.sql');
   assert.match(sql, /alter table public\.support_tickets enable row level security/i);
