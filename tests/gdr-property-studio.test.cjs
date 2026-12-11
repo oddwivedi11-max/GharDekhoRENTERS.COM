@@ -169,7 +169,7 @@ test("Owner Nearby shows only the five nearest places within two kilometres and 
 
 test("address and GPS location results are pinned automatically without opening the map", () => {
   assert.match(studio,/setLocation\(label,lat,lng,p\.postcode\|\|\"\",true\)/);
-  assert.match(studio,/setLocation\\(found\\.address,lat,lng,found\\.pincode\\|\\|\\"\\",true,pos\\.coords\\.accuracy\\)/);
+  assert.match(studio,/setLocation\(found\.address,lat,lng,found\.pincode\|\|"",true,pos\.coords\.accuracy\)/);
   assert.match(studio,/Automatic map pin/);
 });
 
@@ -186,7 +186,7 @@ test("Property Studio uses only free Photon, Leaflet and OpenStreetMap nearby di
   assert.match(studio, /const endpointController=new AbortController\(\)/);
   assert.match(studio, /setTimeout\(\(\)=>endpointController\.abort\(\),7000\)/);
   assert.match(studio, /controller\.signal\.addEventListener\("abort",abortWithParent,\{once:true\}\)/);
-  assert.match(studio, /normalizePlaces\\(cached\\.places\\)/);
+  assert.match(studio,/normalizePlaces\(cached\.places\)/);
   assert.match(studio, /distance_m:Math\.round\(distanceMeters/);
   assert.match(studioMarkup, /© OpenStreetMap contributors/);
   assert.match(read("assets/gdr-property-studio.txt"), /© OpenStreetMap contributors/);
