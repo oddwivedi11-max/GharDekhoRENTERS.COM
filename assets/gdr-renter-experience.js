@@ -55,10 +55,20 @@ function normalizeSearchText(value){
   return out;
  };
  const raw=String(value||"").toLowerCase().normalize("NFKC");
- const aliases={"सिंगरौली":"singrauli","इंदौर":"indore","रीवा":"rewa","भोपाल":"bhopal","जबलपुर":"jabalpur","ग्वालियर":"gwalior","उज्जैन":"ujjain","सतना":"satna","देवास":"dewas","सीधी":"sidhi","बड़े":"bade","बड़ा":"bada","बड़ा":"bada","नगर":"nagar","पटेल":"patel","वैढ़न":"waidhan","विंध्यनगर":"vindhyanagar","मध्य":"madhya","प्रदेश":"pradesh"};
+ const aliases={"सिंगरौली":"singrauli","इंदौर":"indore","रीवा":"rewa","भोपाल":"bhopal","जबलपुर":"jabalpur","ग्वालियर":"gwalior","उज्जैन":"ujjain","सतना":"satna","देवास":"dewas","सीधी":"sidhi","बड़े":"bade","बड़ा":"bada","बड़ा":"bada","नगर":"nagar","पटेल":"patel","वैढ़न":"waidhan","विंध्यनगर":"vindhyanagar","इंद्रपुरी":"indrapuri","इन्द्रपुरी":"indrapuri","मध्य":"madhya","प्रदेश":"pradesh"};
  const latin=raw.replace(/[\u0900-\u097F]+/gu,word=>aliases[word]||transliterateWord(word));
  const normalized=latin.replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim();
  return normalized;
+}
+
+function ensureBhopalLocalityContext(value){
+ const raw=String(value||"").trim();
+ if(!raw)return raw;
+ const normalized=normalizeSearchText(raw);
+ if((" "+normalized+" ").includes(" bhopal "))return raw;
+ const known=["patel nagar","indrapuri","indripuri","chhatrasal nagar","huzur tahsil","huzur tehsil","minal residency","manak vihar","gopal nagar","sonagiri","mp nagar","arera colony","shivaji nagar","tt nagar","kolar road"];
+ if(known.some(area=>(" "+normalized+" ").includes(" "+area+" ")))return raw+", Bhopal";
+ return raw;
 }
 
 
@@ -76,7 +86,7 @@ function normalizedPropertyBhk(row){
 function filterAssistantListings(rows,prefs){
  const p=prefs||{},query=normalizeSearchText(p.location||""),tokens=query.split(" ").filter(Boolean);
  const groups={
-  bhopal:{center:[23.2599,77.4126],radiusKm:55,cities:["bhopal"],areas:["patel nagar","indrapuri","chhatrasal nagar","huzur tahsil"],postalPrefixes:["462"]},
+  bhopal:{center:[23.2599,77.4126],radiusKm:55,cities:["bhopal"],areas:["patel nagar","indrapuri","indripuri","chhatrasal nagar","huzur tahsil","huzur tehsil","minal residency","manak vihar","gopal nagar","sonagiri","mp nagar","arera colony","shivaji nagar","tt nagar","kolar road"],postalPrefixes:["462"]},
   singrauli:{center:[24.0724946,82.6246537],radiusKm:120,cities:["singrauli","singruali"],areas:["waidhan","vindhyanagar","vindhya nagar","rajmata chun kumari stadium","dav road","d a v road"],postalPrefixes:["486"]}
  };
  const phrase=(text,value)=>(" "+String(text||"")+" ").includes(" "+String(value||"")+" ");
@@ -94,7 +104,7 @@ function filterAssistantListings(rows,prefs){
   if((type==="pg"||type==="hostel")&&(num(row.available_beds)===null||num(row.available_beds)<=0))return false;
   const postalCode=String(row.pincode||"").replace(/\D/g,"");
   const postalMatch=!!(selected&&Array.isArray(selected.postalPrefixes)&&selected.postalPrefixes.some(prefix=>postalCode.startsWith(prefix)));
-  const hay=normalizeSearchText([row.location,row.address,postalCode].filter(Boolean).join(" ")),words=hay.split(" ");
+  const hay=normalizeSearchText([row.area,row.location,row.address,postalCode].filter(Boolean).join(" ")),words=hay.split(" ");
   if(selected){
    const hasCoord=row.latitude!=null&&row.longitude!=null&&row.latitude!==""&&row.longitude!=="";
    const lat=Number(row.latitude),lng=Number(row.longitude),valid=hasCoord&&Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180;
@@ -157,7 +167,7 @@ async function searchAssistantListings(prefs,raw,target){
  const searchId=++state.assistantSearchId;
  if(state.assistantAbortController){try{state.assistantAbortController.abort();}catch(_){}state.assistantAbortController=null;}
  if(state.assistantPaginationObserver){try{state.assistantPaginationObserver.disconnect();}catch(_){}state.assistantPaginationObserver=null;}
- const language=detectReplyLanguage(raw||""),location=String(prefs&&prefs.location||"").trim();
+ const language=detectReplyLanguage(raw||""),location=ensureBhopalLocalityContext(String(prefs&&prefs.location||"").trim());
  const section=$("propertiesSection"),container=$("propertiesContainer");
  const setStatus=message=>{
   if(target){target.replaceChildren();const summary=document.createElement("p");summary.className="gdr-map-voice-result-summary";summary.textContent=message;target.append(summary);}
