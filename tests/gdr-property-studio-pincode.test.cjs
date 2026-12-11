@@ -15,12 +15,12 @@ test("Property Studio verifies six-digit Indian PIN codes through India Post", (
 
 test("verified PIN locality is geocoded as an approximate centre, not an exact house pin", () => {
   assert.match(studio, /photon\.komoot\.io\/api/);
-  assert.match(studio, /state\.pinCenter=\{lat,lng\};state\.pinCenterSource=coordinateSource;state\.resolvedPincode=pin;setLocation\(label,lat,lng,pin,false\)/);
+  assert.match(studio, /state\.pinCenter=\{lat,lng\};state\.pinCenterSource=coordinateSource;state\.resolvedPincode=pin;setLocation\(label,lat,lng,pin,true\)/);
   assert.match(studio, /dataset\.gdSelectedLat=String\(state\.lat\)/);
   assert.match(studio, /dataset\.gdSelectedLng=String\(state\.lng\)/);
 });
 
-test("owner map recenters to the resolved PIN while requiring exact entrance confirmation", () => {
+test("owner map recenters to the resolved PIN while allowing optional entrance refinement", () => {
   assert.match(map, /function centerOwnerMapPicker\(lat,lng,label\)/);
   assert.match(map, /setOwnerPin\(point,point\.label,false\)/);
   assert.match(map, /centerOwnerMapPicker/);
@@ -37,7 +37,7 @@ test("changing a PIN clears the previous location and ignores stale lookup respo
   assert.match(studio,/const stateMatch=!expectedState\\|\\|!rowState\\|\\|rowState===expectedState/);
 });
 
-test("approximate PIN and address coordinates cannot publish before exact entrance confirmation",()=>{
+test("matched PIN and address coordinates can publish without manual entrance confirmation",()=>{
   assert.match(studio,/function validIndiaPoint\(/);
   assert.match(studio,/state\.locationConfirmed=valid/);
   assert.match(studio,/setLocation\(address,Number\(lat\),Number\(lng\),state\.pincode,true\)/);
@@ -46,7 +46,7 @@ test("approximate PIN and address coordinates cannot publish before exact entran
   assert.match(studio,/target\.dataset\.gdSelectedLat=String\(latitude\)/);
   assert.match(studio,/target\.dataset\.gdSelectedLng=String\(longitude\)/);
   assert.doesNotMatch(studio,/if\(!state\.locationConfirmed\)/);
-  assert.match(studio,/The property pin is not confirmed yet/);
+  assert.match(studio,/Manual map pinning is optional/);
 });
 
 test("owner map clears old marker and no longer defaults the owner picker to Bhopal",()=>{
@@ -80,10 +80,13 @@ test("owner PIN map centre is queued until Leaflet initializes and then applied"
   assert.ok(map.includes("if(state.pendingOwnerMapCenter)"));
   assert.ok(map.includes("setOwnerPin(pending,pending.label,false)"));
 });
-test("six-digit owner listing PIN automatically opens the map at the verified locality",()=>{
-  assert.ok(studio.includes("openMap();"));
-  assert.ok(studio.includes("PIN verified. "));
-  assert.ok(studio.includes("openMap();"));
+test("six-digit owner listing PIN places the map pin automatically without opening the map",()=>{
+  assert.ok(studio.includes("state.pinCenterSource=coordinateSource"));
+  assert.ok(studio.includes("PIN verified and map pin placed automatically."));
+  const resolverStart=studio.indexOf("async function resolveStudioPincode(");
+  const resolverEnd=studio.indexOf("function escapeHtml(",resolverStart);
+  assert.ok(resolverStart>=0&&resolverEnd>resolverStart);
+  assert.doesNotMatch(studio.slice(resolverStart,resolverEnd),/openMap\(\)/);
 });
 test("renter and owner map search fields automatically resolve six-digit PINs",()=>{
   assert.ok(map.includes('if(/^\\d{6}$/.test(q)&&kind==="renter")'));
@@ -182,7 +185,7 @@ test("all valid India Post PINs try locality variants, postal coordinates and ve
   assert.match(map,/const queries=Array\.from\(new Set\(/);
   assert.ok(map.includes("lookupPostalApiCoordinates(pin,prioritizedOffices,expectedState,expectedDistrict)"));
   assert.match(map,/postalMatches\(districtFeatures,true\)/);
-  assert.match(studio,/state\.resolvedPincode=pin;setLocation\(label,lat,lng,pin,false\)/);
+  assert.match(studio,/state\.resolvedPincode=pin;setLocation\(label,lat,lng,pin,true\)/);
   assert.ok(map.includes(String.raw`const label=/^\d{6}$/.test(q)?preferredLabel:`));
 });
 
