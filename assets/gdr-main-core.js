@@ -2300,6 +2300,13 @@ async function forgotPassword() {
             const emailInput = document.getElementById("userEmail");
             const authMessage = document.getElementById("authMessage");
             const email = String(emailInput?.value || "").trim().toLowerCase();
+            const selectedResetRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
+            try {
+                localStorage.setItem("gd_password_reset_role", selectedResetRole);
+                sessionStorage.setItem("gd_password_reset_role", selectedResetRole);
+            } catch (storageError) {
+                console.warn("Could not store the requested dashboard for password recovery:", storageError);
+            }
             const button = document.getElementById("forgotPasswordBtn");
 
             if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -2473,23 +2480,31 @@ function cancelPasswordReset() {
     document.body.classList.remove("gd-password-recovery");
     passwordResetEmail = "";
     passwordResetVerified = false;
+    try {
+        localStorage.removeItem("gd_password_reset_role");
+        sessionStorage.removeItem("gd_password_reset_role");
+    } catch (storageError) {}
     if (resetSection) resetSection.style.display = "none";
     if (loginSection) loginSection.style.display = "block";
     scrollToSection("loginSection");
 }
 
 async function updatePassword() {
-    const newPassword = document.getElementById("newPassword").value;
-    const confirmPassword = document.getElementById("confirmNewPassword").value;
+    const newPassword = document.getElementById("newPassword")?.value || "";
+    const confirmPassword = document.getElementById("confirmNewPassword")?.value || "";
     const message = document.getElementById("passwordResetMessage");
     const button = document.getElementById("updatePasswordBtn");
 
+    if (!passwordResetVerified) {
+        if (message) message.textContent = "Verify your password-reset link or OTP before setting a new password.";
+        return;
+    }
     if (newPassword.length < 8) {
-        message.textContent = "New password must be at least 8 characters.";
+        if (message) message.textContent = "New password must be at least 8 characters.";
         return;
     }
     if (newPassword !== confirmPassword) {
-        message.textContent = "Passwords do not match.";
+        if (message) message.textContent = "Passwords do not match.";
         return;
     }
 
@@ -2497,33 +2512,84 @@ async function updatePassword() {
         button.disabled = true;
         button.textContent = "Updating password...";
     }
-    message.textContent = "Updating password...";
+    if (message) message.textContent = "Updating password...";
 
     try {
-        const { data: updatedUser, error } = await supabaseClient.auth.updateUser({ password: newPassword });
+        const { data: updatedUser, error } = await withAuthTimeout(
+            supabaseClient.auth.updateUser({ password: newPassword }),
+            "Password recovery update",
+            12000
+        );
         if (error) {
             console.error("Password update error:", error);
-            message.textContent = getFriendlyAuthError(error);
+            if (message) message.textContent = getFriendlyAuthError(error);
             return;
         }
         if (!updatedUser?.user) {
-            message.textContent = "Password update could not be confirmed. Please request a new reset link and try again.";
+            if (message) message.textContent = "Password update could not be confirmed. Please request a new reset link and try again.";
             return;
         }
 
-        message.textContent = "Password updated successfully. Your new password is ready. Please log in with Email + Phone + New Password.";
+        currentUser = updatedUser.user;
+        const preferredRole = String(
+            localStorage.getItem("gd_password_reset_role") ||
+            sessionStorage.getItem("gd_password_reset_role") ||
+            sessionStorage.getItem("gd_login_destination") ||
+            sessionStorage.getItem("gd_pending_login_role") ||
+            ""
+        ).toLowerCase();
+
+        // The recovery session is still valid after updateUser. Keep it alive,
+        // leave recovery mode, and restore the intended dashboard from the
+        // persisted profile rather than signing the user out.
+        window.__gdPasswordRecovery = false;
+        document.body.classList.remove("gd-password-recovery", "gd-auth-page");
+        passwordResetVerified = false;
+        passwordResetEmail = "";
+        const resetSection = document.getElementById("passwordResetSection");
+        if (resetSection) resetSection.style.display = "none";
+        try {
+            window.history.replaceState({}, document.title, window.location.origin + window.location.pathname);
+        } catch (historyError) {
+            console.warn("Could not clean the password-reset URL:", historyError);
+        }
+
         document.getElementById("newPassword").value = "";
         document.getElementById("confirmNewPassword").value = "";
-        passwordResetVerified = false;
+        if (message) message.textContent = "Password updated. Restoring your GharDekho dashboard...";
 
-        setTimeout(async () => {
-            window.__gdPasswordRecovery = false;
-            await supabaseClient.auth.signOut();
-            currentUser = null;
-            currentProfile = null;
-            await updateAuthUI();
-            cancelPasswordReset();
-        }, 1200);
+        const { profile, error: profileError } = await withAuthTimeout(
+            loadOwnProfileWithRetry(),
+            "Profile restore after password update",
+            10000
+        ).catch(error => ({ profile: null, error }));
+        currentProfile = profile || null;
+
+        if (currentProfile) {
+            const roles = getAccountRoles(currentProfile);
+            const primaryRole = String(currentProfile.role || "").toLowerCase() === "owner" ? "owner" : "renter";
+            const targetRole = (preferredRole === "owner" || preferredRole === "renter") && roles.includes(preferredRole)
+                ? preferredRole
+                : (roles.includes(primaryRole) ? primaryRole : (roles[0] || "renter"));
+            activeRole = targetRole;
+            pendingLoginRole = targetRole;
+            sessionStorage.setItem("gd_active_role", targetRole);
+            sessionStorage.setItem("gd_pending_login_role", targetRole);
+            sessionStorage.setItem("gd_login_destination", targetRole);
+        } else if (profileError) {
+            console.warn("Profile restore after password update is delayed:", profileError);
+        }
+
+        try {
+            localStorage.removeItem("gd_password_reset_role");
+            sessionStorage.removeItem("gd_password_reset_role");
+        } catch (storageError) {}
+
+        await withAuthTimeout(updateAuthUI(), "Dashboard restore after password update", 12000);
+        showMessage("backendMessage", "Password updated successfully. You are still signed in.", "success");
+    } catch (error) {
+        console.error("Password update failed:", error);
+        if (message) message.textContent = "Your password may have been updated, but the dashboard could not be restored yet. Your session has not been signed out; please refresh to retry.";
     } finally {
         if (button) {
             button.disabled = false;
@@ -7153,16 +7219,19 @@ function updateStayTypeFields() {
         supabaseClient.auth.onAuthStateChange(function (event, session) {
             if (window.__gdPasswordRecovery === true && event !== "SIGNED_OUT") {
                 currentUser = session ? session.user : currentUser;
-                setTimeout(() => showPasswordResetForm(), 0);
+                if (event === "PASSWORD_RECOVERY") {
+                    setTimeout(() => showPasswordResetForm(), 0);
+                }
                 return;
             }
 
+            const recoveryHashParams = new URLSearchParams(String(window.location.hash || "").replace(/^#/, ""));
+            const recoverySearchParams = new URLSearchParams(window.location.search);
             const urlLooksLikeRecovery =
-                String(window.location.hash || "").toLowerCase().includes("type=recovery") ||
-                new URLSearchParams(window.location.search).get("type") === "recovery" ||
-                new URLSearchParams(window.location.search).get("reset") === "1" ||
-                new URLSearchParams(window.location.search).has("code") ||
-                String(window.location.hash || "").toLowerCase().includes("reset");
+                recoveryHashParams.get("type") === "recovery" ||
+                recoverySearchParams.get("type") === "recovery" ||
+                recoverySearchParams.get("reset") === "1" ||
+                recoveryHashParams.get("reset") === "1";
 
             if (event === "INITIAL_SESSION" && !urlLooksLikeRecovery) return;
 
@@ -7243,11 +7312,8 @@ function updateStayTypeFields() {
             const recoveryType = String(hashParams.get("type") || search.get("type") || "").toLowerCase();
             const hasRecoveryTokens =
                 recoveryType === "recovery" ||
-                hashParams.has("access_token") ||
-                search.has("code") ||
                 search.get("reset") === "1" ||
-                String(hashParams.get("reset") || "").toLowerCase() === "1" ||
-                hashParams.has("reset");
+                hashParams.get("reset") === "1";
 
             if (!hasRecoveryTokens) return false;
 
