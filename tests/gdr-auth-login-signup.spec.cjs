@@ -139,7 +139,10 @@ test.describe("GharDekho Owner/Renter authentication", () => {
 
     await openAuth(page, "renter");
     await page.locator("#authSignUpTab").click();
-    await page.locator("#userName").fill("Phone Conflict Regression");
+    const name = page.locator("#userName");
+    await name.click(); // user gesture unlocks the autofill guard before typing
+    await name.fill("Phone Conflict Regression");
+    await expect(name).toHaveValue("Phone Conflict Regression");
     await page.locator("#userEmail").fill("phone-conflict-regression@example.test");
     const phone = page.locator("#userPhone");
     await phone.evaluate(input => input.focus());

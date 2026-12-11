@@ -129,7 +129,7 @@ test("Studio layout is loaded from a separately deployed text fragment asset", (
   assert.doesNotMatch(read("assets/gdr-property-studio.txt"), /^\s*data-gdr-studio-panel="4" hidden>/m);
   assert.match(read("assets/gdr-property-studio.txt"), /gdrStudioPhotoFiles/);
   assert.match(read("assets/gdr-property-studio.txt"), /gdrStudioFurnishing/);
-  assert.match(studioMarkup, /For the most accurate property location, use the “Current Location” feature while you are at the property\./);
+  assert.match(studioMarkup, /For the highest accuracy, allow GPS while standing at the property. Manual map tapping and pin confirmation are optional./);
   assert.match(studioCss, /\.gdr-studio-location-guidance/);
 });
 
@@ -169,7 +169,7 @@ test("Owner Nearby shows only the five nearest places within two kilometres and 
 
 test("address and GPS location results are pinned automatically without opening the map", () => {
   assert.match(studio,/setLocation\(label,lat,lng,p\.postcode\|\|\"\",true\)/);
-  assert.match(studio,/setLocation\(found\.address,lat,lng,found\.pincode,true,pos\.coords\.accuracy\)/);
+  assert.match(studio,/setLocation\(found\.address,lat,lng,found\.pincode\|\|"",true,pos\.coords\.accuracy\)/);
   assert.match(studio,/Automatic map pin/);
 });
 
@@ -186,7 +186,7 @@ test("Property Studio uses only free Photon, Leaflet and OpenStreetMap nearby di
   assert.match(studio, /const endpointController=new AbortController\(\)/);
   assert.match(studio, /setTimeout\(\(\)=>endpointController\.abort\(\),7000\)/);
   assert.match(studio, /controller\.signal\.addEventListener\("abort",abortWithParent,\{once:true\}\)/);
-  assert.match(studio, /cached\.places\.filter/);
+  assert.match(studio,/normalizePlaces\(cached\.places\)/);
   assert.match(studio, /distance_m:Math\.round\(distanceMeters/);
   assert.match(studioMarkup, /© OpenStreetMap contributors/);
   assert.match(read("assets/gdr-property-studio.txt"), /© OpenStreetMap contributors/);
@@ -354,7 +354,7 @@ test("Remote Property Studio address search ranks locality matches and keeps the
   assert.match(studio,/function showSuggestions\(items,query\)/);
   assert.match(studio,/tokenHits\*8/);
   assert.match(studio,/centerOwnerMapPicker\(lat,lng,label\)/);
-  assert.match(studio,/You can edit the address above at any time/);
+  assert.match(studio,/state\.address=e\.target\.value/);
   for (const source of [studioMarkup,read("assets/gdr-property-studio.html")]) {
     assert.match(source,/e\.g\. Devi Road, Prayagraj or a landmark/);
     assert.match(source,/aria-autocomplete="list"/);
