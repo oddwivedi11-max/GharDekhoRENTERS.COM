@@ -550,7 +550,7 @@ oauth_call_new = '''    const signupPhoneReady = await completePendingOAuthSignu
     if (!signupPhoneReady) return;
     const googlePhoneReady = await completePendingGoogleOwnerPhone();
     if (!googlePhoneReady) return;
-    if (await requireMandatoryPhoneProfile()) return;
+    if (await requireMandatoryPhoneProfile()) return;'''
 replace_once(oauth_call, oauth_call_new, "complete pending Google signup after profile load")
 
 # Replace the legacy always-visible phone override with a mode-aware guard.
@@ -589,6 +589,7 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
   window.addEventListener("load",syncPhoneMode);
 })();
 </script>
+'''
 phone_pattern = re.compile(r'<style id="gdr-login-phone-force-v1">.*?<script id="gdr-login-phone-force-v1-js">.*?</script>', re.S)
 source, phone_count = phone_pattern.subn(phone_mode_block, source, count=1)
 if phone_count != 1:
