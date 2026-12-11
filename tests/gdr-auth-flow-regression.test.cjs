@@ -111,7 +111,7 @@ test("legacy QA patch preserves the post-OAuth one-time Google signup flow", () 
     patch.indexOf("# Complete an explicit Google signup")
   );
   assert.match(googlePatch, /gd_pending_oauth_signup_started_at/);
-  assert.match(googlePatch, /phone and password are collected only after Google confirms the identity/);
+  assert.match(googlePatch, /phone and password are collected only after Google confirms\\s+the identity/);
   assert.doesNotMatch(googlePatch, /mustCollectPhone|gharDekhoPhoneError/);
   assert.match(patch, /if "function completePendingOAuthSignup\(\)" not in source/);
 });
