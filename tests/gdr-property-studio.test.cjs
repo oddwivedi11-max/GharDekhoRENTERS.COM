@@ -387,7 +387,7 @@ test("Property Studio's five green progress steps are real buttons linked to the
     assert.match(buttons[index][0],/aria-controls="gdrStudioPanelStage"/);
     assert.match(stepper, new RegExp("<span>"+label+"</span>"));
   }
-  assert.match(studio,/\$\$\("\[data-gdr-studio-goto\]",root\)\.forEach\(button=>/);
+  assert.match(studio,/root\.querySelectorAll\("\[data-gdr-studio-goto\]"\)\.forEach\(button=>/);
 });
 
 test("Top step tabs open the exact selected page while Next and Publish retain validation",()=>{
