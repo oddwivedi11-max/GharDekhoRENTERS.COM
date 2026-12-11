@@ -115,6 +115,14 @@ test("the auth phone field is shown only on Sign Up, not Owner or Renter sign-in
   assert.doesNotMatch(close, /logoutUser/);
   assert.match(close, /setAttribute\("aria-hidden","true"\)/);
 });
+test("database signup failures explain that the mobile number may already be linked", () => {
+  const source = functionSource("function getFriendlyAuthError(error)", "async function loadCurrentUser()");
+  assert.match(source, /database error saving new user/);
+  assert.match(source, /mobile number may already be linked to an existing GharDekho profile/i);
+  assert.match(source, /Login or Forgot Password/);
+  assert.match(source, /ghardekhorenters@gmail\.com/);
+});
+
 test("Admin authentication route and account allow-list remain unchanged", () => {
   assert.match(html, /const ADMIN_EMAILS = new Set\(\["dwivedijiod@gmail\.com"\]\)/);
   assert.match(html, /if \(window\.__gdAdminLoginRequested\)/);
