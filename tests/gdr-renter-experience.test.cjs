@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const js = fs.readFileSync('assets/gdr-renter-experience.js', 'utf8');
+const core = fs.readFileSync('assets/gdr-main-core.js', 'utf8');
 const map = fs.readFileSync('assets/gdr-map-experience.js', 'utf8');
 const mapVoice = fs.readFileSync('assets/gdr-map-voice.js', 'utf8');
 const index = fs.readFileSync('index.html', 'utf8');
@@ -681,4 +682,25 @@ test('comparison tray provides its own database-backed property picker and filte
   assert.match(js, /await loadPublicInventory\(\)/);
   assert.match(js, /function renderComparePicker\(\)/);
   assert.match(js, /gdrx-picker-add/);
+});
+
+
+test('Live and legacy Explore Nearby exclude occupied homes from available-home counts', () => {
+  const liveStart = index.indexOf('async function performRefresh(');
+  const liveEnd = index.indexOf('async function refreshAtLocation', liveStart);
+  assert.ok(liveStart >= 0 && liveEnd > liveStart, 'Live Nearby refresh is present');
+  const live = index.slice(liveStart, liveEnd);
+  assert.match(live, /!\["occupied","rejected","removed","deleted","unavailable"\]\.includes\(String\(row\.status\|\|""\)\.trim\(\)\.toLowerCase\(\)\)/);
+
+  const legacyStart = core.indexOf('async function loadRenterNearbyHomes()');
+  const legacyEnd = core.indexOf('function bindRenterSavedPropertiesShortcut', legacyStart);
+  assert.ok(legacyStart >= 0 && legacyEnd > legacyStart, 'legacy Explore Nearby loader is present');
+  const legacy = core.slice(legacyStart, legacyEnd);
+  assert.match(legacy, /const status = String\(property\.status \|\| ""\)\.trim\(\)\.toLowerCase\(\)/);
+  assert.match(legacy, /\["occupied", "rejected", "removed", "deleted", "unavailable"\]\.includes\(status\)/);
+});
+
+test('city-wide map search tells renters why pending or occupied homes are not public results', () => {
+  assert.match(map, /verified and available home found in/);
+  assert.match(map, /Pending listings remain hidden until owner and property verification are complete; occupied homes are excluded\./);
 });
