@@ -1150,65 +1150,9 @@ function resetRoleSpecificUI() {
     });
 }
 
-async function requireMandatoryPhoneProfile(){
-    if (!currentUser || isAdminAccount()) return false;
-
-    const ownerDestination =
-        pendingLoginRole === "owner" ||
-        activeRole === "owner" ||
-        sessionStorage.getItem("gd_login_destination") === "owner";
-    if (!ownerDestination) return false;
-
-    const savedPhone = normalizePhone(currentProfile?.phone || "");
-    if (!gharDekhoPhoneError(savedPhone)) return false;
-
-    activeRole = "owner";
-    pendingLoginRole = "owner";
-    sessionStorage.setItem("gd_active_role", "owner");
-    sessionStorage.setItem("gd_pending_login_role", "owner");
-    sessionStorage.setItem("gd_login_destination", "owner");
-
-    const dashboard = document.getElementById("dashboardSection");
-    const loginSection = document.getElementById("loginSection");
-    const landing = document.getElementById("loggedOutLanding");
-    const ownerDashboard = document.getElementById("ownerDashboard");
-    if (dashboard) {
-        dashboard.style.display = "none";
-        dashboard.setAttribute("aria-hidden", "true");
-    }
-    if (ownerDashboard) {
-        ownerDashboard.classList.remove("active");
-        ownerDashboard.style.display = "none";
-    }
-    if (loginSection) loginSection.style.display = "none";
-    if (landing) landing.style.display = "none";
-
-    const editor = document.getElementById("ownerProfileEditor");
-    if (!editor) {
-        showMessage("backendMessage", "A mobile number is required before Owner access. Please refresh and try again.", "error");
-        return true;
-    }
-
-    editor.dataset.requiredPhone = "1";
-    document.body.classList.add("gd-auth-page", "gd-profile-editor-lock");
-    openOwnerProfileEditor();
-
-    const cancel = editor.querySelector(".gd-editor-actions button.secondary-button");
-    if (cancel) cancel.textContent = "Logout";
-    const phoneInput = document.getElementById("ownerProfileEditPhone");
-    const phoneMessage = document.getElementById("ownerProfileMessage");
-    if (phoneMessage) {
-        phoneMessage.hidden = false;
-        phoneMessage.textContent = "A valid 10-digit Indian mobile number is mandatory before you can enter the Owner dashboard.";
-    }
-    if (phoneInput) {
-        phoneInput.required = true;
-        phoneInput.setAttribute("aria-required", "true");
-        phoneInput.focus();
-    }
-    return true;
-}
-
+// Legacy Owner accounts without a phone can enter their dashboard. The phone is
+// collected through the explicit Edit Profile action instead of auto-opening a
+// profile modal over the public landing page during authentication.
 async function updateAuthUI() {
     if (window.__gdPasswordRecovery === true) {
         const landing = document.getElementById("loggedOutLanding");
@@ -1349,7 +1293,6 @@ async function updateAuthUI() {
         if (!signupPhoneReady) return;
         const googlePhoneReady = await completePendingGoogleOwnerPhone();
         if (!googlePhoneReady) return;
-        if (await requireMandatoryPhoneProfile()) return;
         setRoleSpecificUI(requestedRole);
         updateDashboardProfile();
         updateDashboardRoleSwitcher();
@@ -1370,7 +1313,6 @@ async function updateAuthUI() {
     if (!signupPhoneReady) return;
     const googlePhoneReady = await completePendingGoogleOwnerPhone();
     if (!googlePhoneReady) return;
-    if (await requireMandatoryPhoneProfile()) return;
 
     const emailInput = document.getElementById("userEmail");
     const nameInput = document.getElementById("userName");
@@ -2619,25 +2561,37 @@ function updateOwnerProfileUI(ownerRecord) {
     });
 }
 function openOwnerProfileEditor(){
-    if(!currentUser||activeRole!=="owner") return;
+    const dashboard=document.getElementById("dashboardSection");
+    const ownerDashboard=document.getElementById("ownerDashboard");
+    // This editor is a child action of the visible Owner Dashboard only.
+    // Never open it automatically during auth restoration or over the homepage.
+    if(!currentUser||activeRole!=="owner"||!dashboard||dashboard.style.display==="none"||
+       dashboard.getAttribute("aria-hidden")==="true"||!ownerDashboard||
+       !ownerDashboard.classList.contains("active")||ownerDashboard.style.display==="none") return;
+
     const p=currentOwnerProfile||currentProfile||{};
     document.getElementById("ownerProfileEditName").value=p.name||currentProfile?.name||"";
     document.getElementById("ownerProfileEditEmail").value=p.email||currentProfile?.email||currentUser?.email||"";
-    document.getElementById("ownerProfileEditPhone").value=(normalizePhone(p.phone||currentProfile?.phone||currentUser?.user_metadata?.phone||sessionStorage.getItem("gd_pending_oauth_phone")||"").replace(/^\+91/,""));
+    document.getElementById("ownerProfileEditPhone").value=(normalizePhone(p.phone||currentProfile?.phone||currentUser?.user_metadata?.phone||sessionStorage.getItem("gd_pending_oauth_phone")||"").replace(/^\\+91/,""));
     document.getElementById("ownerProfileMessage").textContent="";
     const editor=document.getElementById("ownerProfileEditor");
-    const cancel=editor?.querySelector(".gd-editor-actions button.secondary-button");
-    if(cancel)cancel.textContent=editor?.dataset.requiredPhone==="1"?"Logout":"Cancel";
-    if(editor)editor.classList.add("active");
+    if(!editor)return;
+    editor.dataset.requiredPhone="0";
+    editor.setAttribute("aria-hidden","false");
+    editor.classList.add("active");
+    document.body.classList.add("gd-profile-editor-lock");
     try{if(window.location.search)history.replaceState({},document.title,window.location.pathname+window.location.hash);}catch(e){}
 }
 function closeOwnerProfileEditor(){
-    const e=document.getElementById("ownerProfileEditor");
-    if(e?.dataset.requiredPhone==="1"){ logoutUser(); return; }
-    e?.classList.remove("active");
-    if(e)e.dataset.requiredPhone="0";
+    const editor=document.getElementById("ownerProfileEditor");
+    editor?.classList.remove("active");
+    if(editor){
+        editor.dataset.requiredPhone="0";
+        editor.setAttribute("aria-hidden","true");
+    }
     document.body.classList.remove("gd-profile-editor-lock");
 }
+
 async function saveOwnerProfile(e){
     e.preventDefault();
     if(!currentUser||activeRole!=="owner") return;
