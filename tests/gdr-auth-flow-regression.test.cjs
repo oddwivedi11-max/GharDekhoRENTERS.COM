@@ -85,12 +85,18 @@ test("the auth phone field is shown for Owner sign-in and Sign Up, but hidden fo
   assert.match(html, /data-gd-auth-mode="owner-signin"/);
   assert.match(html, /data-gd-auth-mode="signup"/);
   assert.doesNotMatch(html, /id="gdr-login-phone-force-v1"/);
-  const gate = functionSource("async function requireMandatoryPhoneProfile()", "async function updateAuthUI()");
-  assert.match(gate, /ownerDestination/);
-  assert.match(gate, /gharDekhoPhoneError\(savedPhone\)/);
-  assert.match(gate, /openOwnerProfileEditor\(\)/);
+  const authRestore = functionSource("async function updateAuthUI()", "async function signupUser()");
+  assert.doesNotMatch(authRestore, /requireMandatoryPhoneProfile/);
+  assert.doesNotMatch(html, /async function requireMandatoryPhoneProfile\\(/);
+  const editor = functionSource("function openOwnerProfileEditor()", "async function saveOwnerProfile(e)");
+  assert.match(editor, /ownerDashboard\\.classList\\.contains\\("active"\\)/);
+  assert.match(editor, /dashboard\\.getAttribute\\("aria-hidden"\\)==="true"/);
+  assert.match(editor, /editor\\.setAttribute\\("aria-hidden","false"\\)/);
+  assert.match(editor, /gd-profile-editor-lock/);
+  const close = functionSource("function closeOwnerProfileEditor()", "async function saveOwnerProfile(e)");
+  assert.doesNotMatch(close, /logoutUser/);
+  assert.match(close, /setAttribute\\("aria-hidden","true"\\)/);
 });
-
 test("Admin authentication route and account allow-list remain unchanged", () => {
   assert.match(html, /const ADMIN_EMAILS = new Set\(\["dwivedijiod@gmail\.com"\]\)/);
   assert.match(html, /if \(window\.__gdAdminLoginRequested\)/);
