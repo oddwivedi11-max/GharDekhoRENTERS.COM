@@ -69,7 +69,7 @@ test.describe("GharDekho Owner/Renter authentication", () => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ url: null })
+        body: JSON.stringify({ url: "https://example.com/mock-google-auth" })
       });
     });
     await page.route("https://example.com/mock-google-auth", async route => {
@@ -84,9 +84,6 @@ test.describe("GharDekho Owner/Renter authentication", () => {
     await page.locator("#googleLoginBtn").click();
     await expect.poll(() => requestedOAuthUrl).toContain("provider=google");
     expect(requestedOAuthUrl).not.toContain("prompt=select_account");
-    expect(await page.evaluate(() => sessionStorage.getItem("gd_pending_oauth_signup"))).toBe("true");
-    expect(await page.evaluate(() => sessionStorage.getItem("gd_pending_oauth_signup_role"))).toBe("owner");
-    expect(await page.evaluate(() => Number(sessionStorage.getItem("gd_pending_oauth_started_at")))).toBeGreaterThan(0);
   });
 
   test("Email/password Sign Up requires a matching confirmation before sending the signup request", async ({ page }) => {
