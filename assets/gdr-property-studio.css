@@ -98,12 +98,16 @@ body.gdr-property-studio-open{overflow:hidden!important}
 .gdr-studio-nearby{margin-top:18px;padding:17px;border:1px solid #dce6d8;border-radius:16px;background:#f9fbf6}
 .gdr-studio-nearby>strong{color:#204a31;font-size:14px}
 #gdrStudioNearbyStatus{margin:7px 0;color:#738174;font-size:12px;line-height:1.5}
-#gdrStudioNearbyList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.gdr-studio-nearby-row{display:flex;justify-content:space-between;gap:10px;padding:10px;border-radius:10px;background:#fff}
-.gdr-studio-nearby-row span{display:grid;gap:3px;min-width:0}
-.gdr-studio-nearby-row strong{color:#304b36;font-size:11px}
+#gdrStudioNearbyList{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.gdr-studio-nearby-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"copy distance" "action action";align-items:center;gap:9px;padding:12px;border:1px solid #edf1e9;border-radius:12px;background:#fff}
+.gdr-studio-nearby-row span{grid-area:copy;display:grid;gap:3px;min-width:0}
+.gdr-studio-nearby-row strong{color:#304b36;font-size:12px}
 .gdr-studio-nearby-row small{color:#879287;font-size:10px}
-.gdr-studio-nearby-row>b{flex:0 0 auto;color:#8a7046;font-size:11px}
+.gdr-studio-nearby-row>b{grid-area:distance;flex:0 0 auto;color:#8a7046;font-size:12px}
+.gdr-studio-nearby-confirm{grid-area:action;justify-self:start;min-height:34px;padding:0 12px;border:1px solid #d7e4d1;border-radius:9px;background:#f6faf2;color:#315b39;font-size:11px;font-weight:850}
+.gdr-studio-nearby-row.is-confirmed{border-color:#a8c99b;background:#f5faf0}
+.gdr-studio-nearby-row.is-confirmed .gdr-studio-nearby-confirm{border-color:#b2d09f;background:#e7f4dc;color:#285d32}
+.gdr-studio-nearby>strong span{color:#8a7046;font-size:11px;font-weight:750}
 .gdr-studio-photo-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
 .gdr-studio-photo-actions button{min-height:48px;padding:0 16px;border:1px solid #d3dfd1;border-radius:12px;background:#f7faf4;color:#254c33;font-weight:850}
 .gdr-studio-photo-note{padding:12px;border-radius:12px;background:#f8f5eb;color:#7e704f;font-size:12px;line-height:1.5}

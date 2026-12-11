@@ -1234,7 +1234,8 @@ function closeOwnerMapPicker(){const p=$("gdrOwnerMapPicker");if(p)p.hidden=true
   let ownerConfirmSequence=0;
   async function confirmOwnerMapLocation(){
     if(!state.ownerSelection){updateOwnerStatus("Tap the map or use GPS to place the property pin.");return;}
-    if(!state.ownerPinManuallyConfirmed){updateOwnerStatus("This is only an approximate locality-search pin, not a verified property location. Zoom in and tap the exact building/entrance or drag the marker, or use high-accuracy GPS, before confirming.");return;}
+    // A geocoded marker is already an accepted automatic pin. Owners may save it as-is or refine it, but a manual tap/drag is not mandatory.
+    if(!validPoint(Number(state.ownerSelection.lat),Number(state.ownerSelection.lng))){updateOwnerStatus("Choose a valid location before saving.");return;}
     const selected={lat:Number(state.ownerSelection.lat),lng:Number(state.ownerSelection.lng)},sequence=++ownerConfirmSequence;
     if(!validIndiaPoint(selected.lat,selected.lng)){updateOwnerStatus("Select a property point within India before confirming.");return;}
     const input=$("propertyLocation"),typed=String(input&&input.value||"").trim();
@@ -1256,7 +1257,7 @@ function closeOwnerMapPicker(){const p=$("gdrOwnerMapPicker");if(p)p.hidden=true
     const address=reverseAddress||typed||state.ownerSelection.label;
     if(!address){updateOwnerStatus("The selected point has no readable address yet. Enter the locality and confirm again.");if(input)input.focus();return;}
     if(typeof window.__gdrSetPropertyLocation!=="function"||!window.__gdrSetPropertyLocation(address,selected.lat,selected.lng)){updateOwnerStatus("Property form is still initializing. Try again.");return;}
-    updateOwnerStatus("Exact property pin confirmed. "+(reverseAddress?"Reverse-geocoded address added; you can edit it in the address field.":"Coordinates saved; address lookup was unavailable, so your typed address was retained."));
+    updateOwnerStatus("Selected property location saved. "+(reverseAddress?"Reverse-geocoded address added; you can edit it in the address field.":"Coordinates saved; address lookup was unavailable, so your typed address was retained."));
     closeOwnerMapPicker();
   }
   async function usePreciseOwnerLocation(){
@@ -1272,14 +1273,22 @@ function closeOwnerMapPicker(){const p=$("gdrOwnerMapPicker");if(p)p.hidden=true
       state.ownerAccuracyCircle=window.L.circle([lat,lng],{radius:Math.max(accuracy||0,1),color:"#0f766e",weight:1,fillColor:"#14b8a6",fillOpacity:.12}).addTo(state.ownerMap);
       const accuracyText=Number.isFinite(accuracy)?"±"+Math.round(accuracy)+" m":"accuracy unavailable";
       updateOwnerStatus("GPS fix received ("+accuracyText+"). Review the pin at street level and drag it to the property entrance if needed.");
+      let address=String(state.ownerSelection&&state.ownerSelection.label||"").trim();
       try{
         const response=await fetch("https://photon.komoot.io/reverse?lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lng)+"&lang=en",{headers:{Accept:"application/json"}});
         if(response.ok){
           const payload=await response.json(),feature=payload&&payload.features&&payload.features[0];
           const label=photonLabel(feature&&feature.properties);
-          if(label){const input=$("gdrOwnerMapSearch");if(input)input.value=label;state.ownerSelection.label=label;}
+          if(label){address=label;const input=$("gdrOwnerMapSearch");if(input)input.value=label;state.ownerSelection.label=label;}
         }
       }catch(error){console.info("Reverse geocoding unavailable; exact GPS coordinates are retained.",error);}
+      const gpsLabel=address||"Current location";
+      if(typeof window.__gdrSetPropertyLocation==="function"&&window.__gdrSetPropertyLocation(gpsLabel,lat,lng)){
+        updateOwnerStatus("GPS pin saved automatically ("+accuracyText+"). You can continue without dragging or confirming the map marker.");
+        closeOwnerMapPicker();
+      }else{
+        updateOwnerStatus("GPS pin placed ("+accuracyText+"). It is ready to save; map confirmation is optional in Property Studio.");
+      }
     },error=>{
       const message=error.code===1?"Location permission denied. Allow location access in browser settings, or search/place the pin manually.":error.code===3?"GPS request timed out. Move outdoors or near a window and try again.":"Unable to get a GPS fix. Check device location services and try again.";
       updateOwnerStatus(message);

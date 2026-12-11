@@ -70,16 +70,16 @@
       </div>
     </section>
     <section class="gdr-studio-panel" data-gdr-studio-panel="2" hidden>
-      <h2 class="gdr-studio-panel-title">Where is your property?</h2><p class="gdr-studio-panel-subtitle">Search an address or enter a PIN for the approximate area, then place and confirm the exact property entrance on the map.</p>
+      <h2 class="gdr-studio-panel-title">Where is your property?</h2><p class="gdr-studio-panel-subtitle">Search an address or enter a PIN. GharDekho automatically places the closest matching pin; using Current Location gives the best entrance-level accuracy.</p>
       <div class="gdr-studio-field-grid">
         <label class="gdr-studio-field gdr-studio-field-wide"><span>Property address / locality *</span><input id="gdrStudioLocation" type="search" autocomplete="off" maxlength="300" aria-label="Search property road, locality, landmark or city" aria-autocomplete="list" aria-controls="gdrStudioLocationSuggestions" placeholder="e.g. Devi Road, Prayagraj or a landmark"><small>Search any city, road, locality, market or landmark. You can change this address even after the map opens.</small><div id="gdrStudioLocationSuggestions" role="listbox" aria-label="Matching Indian addresses" hidden></div></label>
         <label class="gdr-studio-field"><span>PIN code <small>Required</small></span><input id="gdrStudioPincode" type="text" autocomplete="off" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required aria-required="true" placeholder="Enter 6-digit PIN code"></label>
       </div>
-      <div class="gdr-studio-location-actions"><button type="button" id="gdrStudioUseGps">◎ Use Current Location</button><button type="button" id="gdrStudioOpenMap">⌖ Select on Map</button></div>
-      <div class="gdr-studio-location-guidance" role="note"><span class="gdr-studio-location-guidance-icon" aria-hidden="true">◎</span><p>For the most accurate property location, use the “Current Location” feature while you are at the property.</p></div>
-      <p id="gdrStudioLocationStatus" class="gdr-studio-location-status" aria-live="polite">Choose a search result, use GPS or place the pin on the map.</p>
+      <div class="gdr-studio-location-actions"><button type="button" id="gdrStudioUseGps">◎ Use Accurate Current Location</button><button type="button" id="gdrStudioOpenMap">⌖ Adjust Pin on Map (Optional)</button></div>
+      <div class="gdr-studio-location-guidance" role="note"><span class="gdr-studio-location-guidance-icon" aria-hidden="true">◎</span><p>Your pin is placed automatically after a location match. For the highest accuracy, allow GPS while standing at the property. Manual map tapping and pin confirmation are optional.</p></div>
+      <p id="gdrStudioLocationStatus" class="gdr-studio-location-status" aria-live="polite">Choose a matching address result or use Current Location to place the property pin automatically.</p>
       <div id="gdrStudioMapHost"></div>
-      <div class="gdr-studio-nearby"><strong>Nearby public places</strong><p id="gdrStudioNearbyStatus">Nearby places are discovered automatically after location confirmation.</p><div id="gdrStudioNearbyList"></div><small>Source: © OpenStreetMap contributors. Results depend on available map data.</small></div>
+      <div class="gdr-studio-nearby"><strong>Nearest nearby places <span>· within 2 km</span></strong><p id="gdrStudioNearbyStatus">The five closest named places will appear after your location is pinned. Confirm only places that are genuinely nearby.</p><div id="gdrStudioNearbyList"></div><small>Source: © OpenStreetMap contributors. Results depend on available map data. Nearby confirmation is optional.</small></div>
     </section>
     <section class="gdr-studio-panel" data-gdr-studio-panel="3" hidden>
       <h2 class="gdr-studio-panel-title">Interior and Exterior photo gallery</h2>
