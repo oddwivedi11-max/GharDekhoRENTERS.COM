@@ -155,9 +155,9 @@ css_ref_v4 = '<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=202
 css_ref_v5 = '<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261109-start-listing-clickfix1">'
 css_ref_v6_old = '<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261109-draft-gallery2">'
 css_ref_v6_previous = '<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261116-property-identity-v1">'
-css_ref_v6 = '<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261211-owner-voice-ui-removed1">'
+css_ref_v6 = '<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261211-owner-stepper-tabs1">'
 if css_ref_v6 not in source:
-    candidates = ['<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261116-studio-mobile-swipe1">', css_ref_v6_previous, css_ref_v6_old, css_ref_v5, css_ref_v4, css_ref_v4_prev, css_ref_v4_old, css_ref_old, css_ref_v3, css_ref_v2, css_ref_v1]
+    candidates = ['<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261211-owner-voice-ui-removed1">', '<link rel="stylesheet" href="/assets/gdr-property-studio.css?v=20261116-studio-mobile-swipe1">', css_ref_v6_previous, css_ref_v6_old, css_ref_v5, css_ref_v4, css_ref_v4_prev, css_ref_v4_old, css_ref_old, css_ref_v3, css_ref_v2, css_ref_v1]
     for old_ref in candidates:
         if old_ref in source:
             source = source.replace(old_ref, css_ref_v6, 1)
@@ -207,8 +207,9 @@ source = source.replace("● Soon Available", "● Vacating Soon")
 source = source.replace('"Soon Available"', '"Vacating Soon"')
 source = source.replace('"Soon available"', '"Vacating Soon"')
 
-script_ref = '<script src="/assets/gdr-property-studio.js?v=20261211-owner-submit-location-fallback1" defer></script>'
+script_ref = '<script src="/assets/gdr-property-studio.js?v=20261211-owner-stepper-tabs-clickable1" defer></script>'
 old_script_refs = [
+    '<script src="/assets/gdr-property-studio.js?v=20261211-owner-submit-location-fallback1" defer></script>',
     '<script src="/assets/gdr-property-studio.js?v=20261211-owner-location-forward1" defer></script>',
     '<script src="/assets/gdr-property-studio.js?v=20261109-start-listing-rescue3" defer></script>',
     '<script src="/assets/gdr-property-studio.js?v=20261107-stepnav3d1" defer></script>',
