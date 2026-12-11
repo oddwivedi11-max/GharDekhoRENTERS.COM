@@ -344,3 +344,87 @@ body.gdr-pay-lock :is(
     margin-top:0!important;
   }
 }
+
+
+/* Responsive payment workspace redesign: keep every control in normal flow
+   and give mobile cards/buttons their own rows instead of squeezing them. */
+#gdrPaymentsPage .gdr-pay-notice{position:relative!important;clear:both!important;z-index:1!important}
+#gdrPaymentsPage .gdr-pay-primary:disabled,
+#gdrPaymentsPage .gdr-pay-secondary:disabled,
+#gdrPaymentsPage .gdr-pay-small:disabled{opacity:.62;cursor:not-allowed;transform:none!important}
+@media(max-width:600px){
+ #gdrPaymentsPage .gdr-pay-shell{width:100%!important;max-width:100%!important;padding:16px 12px 36px!important}
+ #gdrPaymentsPage .gdr-pay-header--minimal{
+  position:relative!important;inset:auto!important;float:none!important;display:flex!important;
+  flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;
+  width:100%!important;height:auto!important;min-height:0!important;gap:12px!important;
+  margin:0 0 16px!important;padding:4px 0 0!important;overflow:visible!important
+ }
+ #gdrPaymentsPage .gdr-pay-brand-title{display:grid!important;flex:none!important;width:100%!important;min-width:0!important;max-width:none!important}
+ #gdrPaymentsPage .gdr-pay-header--minimal .gdr-pay-close{
+  position:static!important;inset:auto!important;transform:none!important;align-self:flex-start!important;
+  display:inline-flex!important;flex:none!important;width:auto!important;min-width:0!important;max-width:100%!important;
+  min-height:46px!important;margin:0!important;padding:0 16px!important;white-space:nowrap!important
+ }
+ #gdrPaymentsPage #gdrPayNotice:not(:empty){position:relative!important;clear:both!important;margin:0 0 16px!important}
+ #gdrPaymentsPage .gdr-pay-tabs{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;
+  width:100%!important;max-width:none!important;margin:0 0 14px!important;padding:5px!important;
+  overflow:visible!important
+ }
+ #gdrPaymentsPage .gdr-pay-tabs button{
+  display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;
+  min-height:48px!important;padding:8px 5px!important;white-space:normal!important;overflow-wrap:anywhere!important;
+  text-align:center!important;font-size:11px!important;line-height:1.25!important
+ }
+ #gdrPaymentsPage .gdr-pay-panel{min-width:0!important;padding:16px!important;margin-bottom:14px!important}
+ #gdrPaymentsPage .gdr-pay-panel-head{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-items:start!important;gap:12px!important
+ }
+ #gdrPaymentsPage .gdr-pay-panel-head>div{min-width:0!important;width:100%!important}
+ #gdrPaymentsPage .gdr-pay-panel-head .gdr-pay-count{justify-self:start!important}
+ #gdrPaymentsPage #gdrPayAddCharge{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;min-height:48px!important;
+  flex:0 0 auto!important;white-space:nowrap!important;overflow-wrap:normal!important;font-size:14px!important
+ }
+ #gdrPaymentsPage .gdr-pay-property{
+  display:grid!important;grid-template-columns:40px minmax(0,1fr)!important;gap:10px 12px!important;
+  align-items:center!important;min-width:0!important
+ }
+ #gdrPaymentsPage .gdr-pay-property-icon{grid-column:1!important;grid-row:1!important;width:40px!important;height:40px!important}
+ #gdrPaymentsPage .gdr-pay-property-main{
+  grid-column:2!important;grid-row:1!important;width:100%!important;min-width:0!important;flex:none!important
+ }
+ #gdrPaymentsPage .gdr-pay-property-main b,
+ #gdrPaymentsPage .gdr-pay-property-main small,
+ #gdrPaymentsPage .gdr-pay-property-main span{max-width:100%!important;overflow-wrap:anywhere!important;word-break:normal!important}
+ #gdrPaymentsPage .gdr-pay-setup{grid-column:1/-1!important;grid-row:2!important;justify-self:start!important;white-space:normal!important}
+ #gdrPaymentsPage .gdr-pay-property [data-edit-setting]{
+  grid-column:1/-1!important;grid-row:3!important;width:100%!important;min-width:0!important;min-height:46px!important
+ }
+ #gdrPaymentsPage .gdr-pay-form{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ #gdrPaymentsPage .gdr-pay-form label{grid-column:1!important;min-width:0!important}
+ #gdrPaymentsPage .gdr-pay-upload{grid-column:1!important;grid-template-columns:minmax(0,1fr)!important}
+ #gdrPaymentsPage .gdr-pay-upload input[type="file"]{width:100%!important;max-width:100%!important;min-width:0!important}
+ #gdrPaymentsPage .gdr-pay-form>button[type="submit"],
+ #gdrPaymentsPage .gdr-pay-panel-highlight>button{width:100%!important;min-height:48px!important}
+ #gdrPaymentsPage .gdr-pay-record-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+ #gdrPaymentsPage .gdr-pay-record-actions button{width:100%!important;min-height:46px!important}
+ #gdrPaymentsPage .gdr-pay-charge-dialog{
+  width:calc(100% - 16px)!important;max-width:620px!important;max-height:calc(100dvh - 24px)!important;
+  margin:auto!important;padding:16px!important;overflow:auto!important
+ }
+ #gdrPaymentsPage .gdr-pay-charge-dialog .gdr-pay-form{grid-template-columns:minmax(0,1fr)!important}
+ #gdrPaymentsPage .gdr-pay-charge-dialog .gdr-pay-form label{grid-column:1!important}
+ #gdrPaymentsPage .gdr-pay-charge-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+ #gdrPaymentsPage .gdr-pay-charge-actions button{width:100%!important;min-height:46px!important}
+ #gdrPaymentsPage .gdr-pay-charge-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important}
+}
+@media(max-width:360px){
+ #gdrPaymentsPage .gdr-pay-shell{padding-right:10px!important;padding-left:10px!important}
+ #gdrPaymentsPage .gdr-pay-panel{padding:14px!important}
+ #gdrPaymentsPage .gdr-pay-brand-title h1{font-size:23px!important}
+ #gdrPaymentsPage .gdr-pay-brand-title p{font-size:11px!important}
+ #gdrPaymentsPage .gdr-pay-tabs button{font-size:10px!important}
+}
