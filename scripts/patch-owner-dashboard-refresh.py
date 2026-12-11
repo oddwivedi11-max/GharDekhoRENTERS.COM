@@ -23,7 +23,7 @@ def replace_once(old, new, label):
             return
         if label == "activate the selected dashboard after successful role switch":
             start = source.find("async function switchAccountRole(role)")
-            end = source.find("\\nfunction updateDashboardRoleSwitcher()", start)
+            end = source.find("\nfunction updateDashboardRoleSwitcher()", start)
             role_switch = source[start:end] if start >= 0 and end > start else ""
             if (
                 "saveActiveAccountRole(target)" in role_switch
