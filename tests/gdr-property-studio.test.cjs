@@ -387,7 +387,7 @@ test("Property Studio's five green progress steps are real buttons linked to the
     assert.match(buttons[index][0],/aria-controls="gdrStudioPanelStage"/);
     assert.match(stepper, new RegExp("<span>"+label+"</span>"));
   }
-  assert.match(studio,/const step=e\.target\.closest\("\[data-gdr-studio-goto\]"\)/);
+  assert.match(studio,/\$\$\("\[data-gdr-studio-goto\]",root\)\.forEach\(button=>/);
 });
 
 test("Top step tabs open the exact selected page while Next and Publish retain validation",()=>{
@@ -396,7 +396,7 @@ test("Top step tabs open the exact selected page while Next and Publish retain v
   assert.ok(start>=0&&end>start);
   const navigation=studio.slice(start,end);
   assert.match(navigation,/target>fromStep&&source!=="stepper"&&!validateStep\(fromStep\)/);
-  assert.match(studio,/goToStep\(Number\(step\.dataset\.gdrStudioGoto\),"stepper"\)/);
+  assert.match(studio,/goToStep\(Number\(button\.dataset\.gdrStudioGoto\),"stepper"\)/);
   assert.match(studio,/\$\("#gdrStudioFormNext"\)\?\.addEventListener\("click",\(\)=>goToStep\(state\.step\+1\)\)/);
   const publishStart=studio.indexOf("async function publish()");
   const publishEnd=studio.indexOf("function showSuccess(",publishStart);
