@@ -235,6 +235,7 @@ test('Bhopal map locality resolution anchors Patel Nagar and Indrapuri to Bhopal
   assert.equal(resolve('पटेल नगर भोपाल').area, 'patel nagar');
   assert.equal(resolve('Ayodhya Bypass, Bhopal').area, 'ayodhya bypass');
   assert.equal(resolve('Bhopal'), null);
+  assert.equal(resolve('Bhopal, Madhya Pradesh, 462001, India'), null);
 });
 
 test('Bhopal map locality search uses the citywide verified-inventory RPC instead of only a small viewport radius', () => {
