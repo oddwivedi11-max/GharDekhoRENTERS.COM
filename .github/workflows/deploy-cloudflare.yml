@@ -530,6 +530,10 @@ jobs:
            grep -q 'data-gdr-studio-photo-upload="interior"' /tmp/gdr-property-studio.html
           if grep -Eqi 'gdrStudioVoice|gdr-studio-voice|gdrStudioLive|gdrStudioNext|Start speaking|Fill details by speaking|voice assistant' /tmp/gdr-property-studio.html; then echo 'Owner voice UI remains in Property Studio markup.'; exit 1; fi
           grep -q 'gdrStudioFormNext' /tmp/gdr-property-studio.html
+          test "$(grep -o 'data-gdr-studio-goto=' /tmp/gdr-property-studio.html | wc -l)" -eq 5
+          grep -Fq 'event.stopPropagation();' /tmp/gdr-property-studio.js
+          grep -Fq 'goToStep(Number(button.getAttribute("data-gdr-studio-goto")),"stepper")' /tmp/gdr-property-studio.js
+          grep -Fq 'gdr-studio-step:focus-visible' /tmp/gdr-property-studio.css
           grep -q 'Submit Your Property' /tmp/gdr-property-studio.html
           grep -q 'gdr-studio-form-navigation' /tmp/gdr-property-studio.css
           grep -q 'function initStepSwipe(root)' /tmp/gdr-property-studio.js
