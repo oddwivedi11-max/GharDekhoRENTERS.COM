@@ -359,6 +359,9 @@ jobs:
            grep -q 'function addAutomaticNearbyPlaces' /tmp/gdr-map-experience.js
            if grep -Eq 'function addMapExploreControls|360° street imagery|openMapillaryAt|window\.open\(' /tmp/gdr-map-experience.js; then echo "External map controls/redirects must not be present in the property map."; exit 1; fi
           grep -q 'rankPhotonFeatures' /tmp/gdr-map-experience.js
+          grep -q 'function resolveBhopalAreaQuery' /tmp/gdr-map-experience.js
+          grep -q 'const searchCityWide=cityLike||!!bhopalArea' /tmp/gdr-map-experience.js
+          grep -q 'suggestionQuery=bhopalArea?bhopalArea.geocodeQuery:q+", India"' /tmp/gdr-map-experience.js
           grep -q 'radiusBounds(state.searchCenter)' /tmp/gdr-map-experience.js
           grep -q 'searchRenterArea(undefined,true)' /tmp/gdr-map-experience.js
           grep -q 'sortBrowseInventoryForList' /tmp/gdr-map-experience.js
@@ -424,6 +427,9 @@ jobs:
           grep -q 'color:#173F35!important' /tmp/gdr-map-voice.css
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-renter-experience.js?v=20261212-bhopal-locality-filter1" -o /tmp/gdr-renter-experience.js
           grep -q 'search_public_properties_for_assistant' /tmp/gdr-renter-experience.js
+          grep -q 'function ensureBhopalLocalityContext' /tmp/gdr-renter-experience.js
+          grep -Fq 'const hay=normalizeSearchText([row.area,row.location,row.address,postalCode]' /tmp/gdr-renter-experience.js
+          grep -q 'p_search_text:normalizeSearchText(location)' /tmp/gdr-renter-experience.js
           grep -q 'p_limit:pageSize' /tmp/gdr-renter-experience.js
           grep -q 'p_offset:offset' /tmp/gdr-renter-experience.js
           grep -q 'function loadMore(button)' /tmp/gdr-renter-experience.js
