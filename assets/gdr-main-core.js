@@ -2224,8 +2224,16 @@ async function loginWithGoogle() {
     const authMessage = document.getElementById("authMessage");
     const isSignupMode = window.__gdAuthMode === "signup";
     const selectedGoogleRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
+    const phoneField = document.getElementById("userPhone")?.closest(".gd-v4-field");
+
+    if (isSignupMode && !document.getElementById("signupTermsAccepted")?.checked) {
+        if (authMessage) authMessage.textContent = "Please accept the Terms of Use and Privacy Policy to create an account.";
+        document.getElementById("signupTermsAccepted")?.focus();
+        return;
+    }
 
     if (isSignupMode) {
+        if (phoneField) phoneField.style.display = "none";
         // The phone and password are collected only after Google confirms
         // the identity. Never keep a password in browser storage.
         sessionStorage.setItem("gd_pending_oauth_signup", "true");
@@ -2264,6 +2272,7 @@ async function loginWithGoogle() {
         if (error) {
             console.error("Google login error:", error);
             if (authMessage) authMessage.textContent = getFriendlyAuthError(error);
+            if (isSignupMode && phoneField) phoneField.style.display = "grid";
             sessionStorage.removeItem("gd_pending_oauth_signup");
             sessionStorage.removeItem("gd_pending_oauth_signup_role");
             sessionStorage.removeItem("gd_pending_oauth_phone");
@@ -2274,6 +2283,7 @@ async function loginWithGoogle() {
     } catch (error) {
         console.error("Google login error:", error);
         if (authMessage) authMessage.textContent = "Google sign-in could not be started. Please try again.";
+        if (isSignupMode && phoneField) phoneField.style.display = "grid";
         sessionStorage.removeItem("gd_pending_oauth_signup");
         sessionStorage.removeItem("gd_pending_oauth_signup_role");
         sessionStorage.removeItem("gd_pending_oauth_phone");
