@@ -736,7 +736,7 @@
       .sort((a,b)=>Math.max(...b.names.map(name=>name.length))-Math.max(...a.names.map(name=>name.length)))[0];
     if(!hasBhopal&&!known)return null;
     const ignored=new Set(["bhopal","madhya","pradesh","india","mp","m","p","district","area","locality","near","nearby","in","me","mein","ka","ki","ke"]);
-    const residual=query.split(" ").filter(token=>token&&!ignored.has(token));
+    const residual=query.split(" ").filter(token=>token&&!/^\\d{6}$/.test(token)&&!ignored.has(token));
     const area=known?known.area:residual.join(" ").trim();
     if(!area)return null;
     const title=area.split(" ").map(word=>word?word[0].toUpperCase()+word.slice(1):word).join(" ");
