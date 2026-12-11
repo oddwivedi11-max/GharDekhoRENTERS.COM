@@ -98,6 +98,7 @@ test.describe("GharDekho Owner/Renter authentication", () => {
     await expect(page.locator("#gdSignupConfirmPasswordField")).toBeVisible();
     await page.locator("#userName").fill("Regression Test");
     await page.locator("#userEmail").fill("auth-regression@example.test");
+    await page.locator("#userPassword").evaluate(input => input.focus());
     await page.locator("#userPassword").fill("StrongPassword123");
     await page.locator("#userPasswordConfirm").fill("DifferentPassword123");
     await page.locator("#signupTermsAccepted").check();
