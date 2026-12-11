@@ -724,7 +724,10 @@
     {area:"kolar road",names:["kolar road"]}
   ];
   function resolveBhopalAreaQuery(value){
-    const query=normalizedText(value);
+    let source=String(value||"").toLowerCase().normalize("NFKC");
+    const hindiAliases={"भोपाल":"bhopal","पटेल":"patel","नगर":"nagar","इंद्रपुरी":"indrapuri","इन्द्रपुरी":"indrapuri","मध्य":"madhya","प्रदेश":"pradesh"};
+    Object.keys(hindiAliases).forEach(word=>{source=source.split(word).join(hindiAliases[word]);});
+    const query=normalizedText(source);
     if(!query)return null;
     const padded=" "+query+" ";
     const hasBhopal=padded.includes(" bhopal ");
@@ -1197,7 +1200,7 @@
             const cityLike=["city","town","administrative","district","county"].includes(featureKind);
             const cityName=String(props.city||props.town||props.name||props.district||q).split(",")[0].trim();
             const label=cityLike?[cityName,props.state||props.region,"India"].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(", "):(photonLabel(props)||q);
-            const b=node("button","gdr-map-suggestion",label);b.type="button";b.addEventListener("click",()=>{input.value=label;panel.classList.remove("gdr-open");onSelect({lat:Number(c[1]),lng:Number(c[0]),label,properties:props});});panel.append(b);
+            const b=node("button","gdr-map-suggestion",label);b.type="button";b.addEventListener("click",()=>{input.value=label;panel.classList.remove("gdr-open");onSelect({lat:Number(c[1]),lng:Number(c[0]),label,properties:props,searchQuery:q});});panel.append(b);
           });
           if(panel.childElementCount)panel.classList.add("gdr-open");
         }catch(error){if(error.name!=="AbortError")console.warn("GDR place search:",error);}
@@ -1539,7 +1542,7 @@ function closeOwnerMapPicker(){const p=$("gdrOwnerMapPicker");if(p)p.hidden=true
       const input=$("gdrMapPlaceSearch");if(input)input.value=r.label||"";
       const locationSearchId=++state.locationSearchId,button=$("gdrMapSearchAreaBtn");
       if(button){button.disabled=true;button.textContent="Searching…";}
-      searchResolvedMapLocation(r,r.label||"Selected location",locationSearchId).catch(error=>{
+      searchResolvedMapLocation(r,r.searchQuery||r.label||"Selected location",locationSearchId).catch(error=>{
         if(locationSearchId===state.locationSearchId){console.warn("GDR selected map location failed:",error);setStatus(error.message||"This location could not be searched. Try again.");}
       }).finally(()=>{
         // This newest suggestion owns the button if it superseded a typed search.
