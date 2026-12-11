@@ -279,7 +279,7 @@ jobs:
           echo "Verified the dedicated /admin/ login page renders with non-blocking authentication bootstrap."
 
           # Verify the new Admin Command Center bundles, not only legacy assets.
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.js?v=20261113-owner-report-launcher-remove1" -o /tmp/gdr-admin-command-center.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher1" -o /tmp/gdr-admin-command-center.js
           grep -q 'GDRAdminCommandCenter' /tmp/gdr-admin-command-center.js
           grep -q 'admin_get_command_center_stats' /tmp/gdr-admin-command-center.js
           grep -Fq '["#ownerDashboard", "#renterDashboard"].forEach(dashboardSelector => {' /tmp/gdr-admin-command-center.js
@@ -291,7 +291,7 @@ jobs:
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.css?v=20261110-commandcenter1" -o /tmp/gdr-admin-command-center.css
           grep -q 'gdr-cc-kpi-grid' /tmp/gdr-admin-command-center.css
           grep -q 'gdr-cc-support-launch' /tmp/gdr-admin-command-center.css
-          grep -q 'gdr-admin-command-center.js?v=20261113-owner-report-launcher-remove1' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.js?v=20261113-owner-report-launcher-remove1' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.js?v=20261113-owner-report-launcher-remove1' /tmp/gdr-live-login.html
+          grep -q 'gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher1' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher1' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher1' /tmp/gdr-live-login.html
           grep -q 'gdr-admin-command-center.css?v=20261110-commandcenter1' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.css?v=20261110-commandcenter1' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.css?v=20261110-commandcenter1' /tmp/gdr-live-login.html
           echo "Verified live Admin Command Center JavaScript, CSS and HTML references."
 
