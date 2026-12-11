@@ -22,6 +22,41 @@ test.describe("GharDekho Owner/Renter authentication", () => {
     }
   });
 
+  test("login password Show/Hide control reveals and re-masks the password", async ({ page }) => {
+    await openAuth(page, "renter");
+    const password = page.locator("#userPassword");
+    const toggle = page.locator('.gd-password-toggle[data-password-target="userPassword"]');
+
+    await expect(password).toHaveAttribute("type", "password");
+    await expect(toggle).toBeVisible();
+    await expect.poll(() => page.evaluate(() => typeof window.togglePasswordVisibility)).toBe("function");
+
+    await toggle.click();
+    await expect(password).toHaveAttribute("type", "text");
+    await expect(toggle).toHaveText("Hide");
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+    await toggle.click();
+    await expect(password).toHaveAttribute("type", "password");
+    await expect(toggle).toHaveText("Show");
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("signup confirm-password Show/Hide control also works", async ({ page }) => {
+    await openAuth(page, "owner");
+    await page.locator("#authSignUpTab").click();
+    const confirm = page.locator("#userPasswordConfirm");
+    const toggle = page.locator("#gdSignupPasswordConfirmToggle");
+
+    await expect(confirm).toHaveAttribute("type", "password");
+    await toggle.click();
+    await expect(confirm).toHaveAttribute("type", "text");
+    await expect(toggle).toHaveText("Hide");
+    await toggle.click();
+    await expect(confirm).toHaveAttribute("type", "password");
+    await expect(toggle).toHaveText("Show");
+  });
+
   test("selecting Owner on Sign Up keeps the Create Account form open", async ({ page }) => {
     await openAuth(page, "renter");
     await page.locator("#authSignUpTab").click();

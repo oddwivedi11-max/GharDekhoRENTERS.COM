@@ -10284,17 +10284,19 @@ body.gd-owner-explore-mode #propertiesSection {
 .gd-password-wrap > .gd-password-toggle.is-visible{background:#d8efe8!important;color:#0e514a!important}
 @media(max-width:680px){.gd-password-wrap > .gd-password-toggle{min-width:58px!important;height:36px!important;min-height:36px!important;right:7px!important}}
 </style>
-<script id="ghardekho-password-toggle-bridge-v1">
+<script id="ghardekho-password-toggle-bridge-v2">
 /*
- * The final auth click guard intercepts password-toggle clicks in capture
- * phase. Expose the same toggle function there so the Show/Hide control
- * works reliably on mobile and desktop.
+ * Own password-toggle clicks in the capture phase. The auth page has several
+ * legacy delegated click guards; handling the button here prevents one guard
+ * from swallowing the click or a second listener from toggling it twice.
  */
-function togglePasswordVisibility(button){
+window.togglePasswordVisibility = function togglePasswordVisibility(button){
   if(!button) return false;
-  const targetId=button.getAttribute("data-password-target");
-  const input=targetId ? document.getElementById(targetId) : null;
+  const targetId=button.getAttribute("data-password-target") || button.dataset.passwordTarget;
+  const input=(targetId ? document.getElementById(targetId) : null)
+    || button.closest(".gd-password-wrap")?.querySelector("input");
   if(!input) return false;
+
   const visible=input.type === "text";
   input.type=visible ? "password" : "text";
   button.textContent=visible ? "Show" : "Hide";
@@ -10302,7 +10304,25 @@ function togglePasswordVisibility(button){
   button.setAttribute("aria-label",visible ? "Show password" : "Hide password");
   button.setAttribute("aria-pressed",visible ? "false" : "true");
   return true;
-}
+};
+
+(function(){
+  if(window.__gdrPasswordToggleCaptureV2) return;
+  window.__gdrPasswordToggleCaptureV2=true;
+
+  document.addEventListener("click",function(event){
+    const target=event.target && event.target.nodeType===1
+      ? event.target
+      : event.target?.parentElement;
+    const button=target?.closest?.(".gd-password-toggle");
+    if(!button) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    window.togglePasswordVisibility(button);
+  },true);
+})();
 </script>
 <script id="ghardekho-password-toggle-v5">
 (function(){

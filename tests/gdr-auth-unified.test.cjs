@@ -15,6 +15,15 @@ test("unified auth overlay loads immediately after the Supabase core bundle", ()
   assert.match(html.slice(authTag - 60, authTag + 150), /gdr-auth-unified\.js\?v=20261211-auth-unified1/);
 });
 
+test("global password visibility handler owns click events before legacy auth guards", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /window\.togglePasswordVisibility = function togglePasswordVisibility\(button\)/);
+  assert.match(html, /window\.__gdrPasswordToggleCaptureV2=true/);
+  assert.match(html, /event\.stopImmediatePropagation\(\);\s*window\.togglePasswordVisibility\(button\)/);
+  assert.match(html, /input\.type=visible \? "password" : "text"/);
+  assert.match(html, /button\.setAttribute\("aria-pressed"/);
+});
+
 test("email signup requires a confirmed password before the original signup request", () => {
   assert.match(auth, /id="userPasswordConfirm"/);
   assert.match(auth, /field\.style\.display = isLoginMode \? "none" : "grid"/);
