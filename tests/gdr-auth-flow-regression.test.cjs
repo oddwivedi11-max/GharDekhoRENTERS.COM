@@ -84,6 +84,8 @@ test("Google signup collects phone and password only after OAuth; later Google l
   assert.doesNotMatch(source, /gharDekhoPhoneError|mustCollectPhone|prompt:\s*"select_account"/);
   assert.doesNotMatch(source, /signInWithPassword/);
   assert.match(source, /gd_pending_oauth_signup_role/);
+  assert.match(source, /signupTermsAccepted/);
+  assert.match(source, /phoneField\.style\.display = "none"/);
   assert.match(source, /sessionStorage\.removeItem\("gd_pending_oauth_phone"\)/);
   assert.match(source, /signInWithOAuth/);
 
@@ -109,7 +111,7 @@ test("legacy QA patch preserves the post-OAuth one-time Google signup flow", () 
     patch.indexOf("# Complete an explicit Google signup")
   );
   assert.match(googlePatch, /gd_pending_oauth_signup_started_at/);
-  assert.match(googlePatch, /Collect phone and password only after Google authenticates/);
+  assert.match(googlePatch, /phone and password are collected only after Google confirms the identity/);
   assert.doesNotMatch(googlePatch, /mustCollectPhone|gharDekhoPhoneError/);
   assert.match(patch, /if "function completePendingOAuthSignup\(\)" not in source/);
 });
