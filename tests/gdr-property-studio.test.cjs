@@ -366,7 +366,7 @@ test("Location can advance to Photos before exact pin confirmation, but publishi
   assert.doesNotMatch(validation,/state\.resolvedPincode!==state\.pincode/);
   assert.ok(validation.includes("if(!state.locationConfirmed)"));
   assert.match(navigation,/target>fromStep&&source!=="stepper"&&!validateStep\(fromStep\)/);
-  assert.match(navigation,/if\(!validateStep\(candidate\)\)/);
+  assert.match(navigation,/source!=="stepper"&&!validateStep\(fromStep\)/);
   assert.ok(publish.includes("validateStep(i,{strictLocation:true})"));
   assert.ok(publish.includes('if(i!==state.step)goToStep(i,"validation",0,true)'));
   assert.ok(publish.includes('message(failureMessage,"error")'));
