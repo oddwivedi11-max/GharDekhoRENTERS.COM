@@ -10,18 +10,14 @@ async function openAuth(page, role) {
 }
 
 test.describe("GharDekho Owner/Renter authentication", () => {
-  test("Renter password login hides phone; Owner sign-in exposes the phone field for Google", async ({ page }) => {
+  test("Owner and Renter sign-in both hide the phone field; only Sign Up requires it", async ({ page }) => {
     for (const role of ["renter", "owner"]) {
       await openAuth(page, role);
       await expect(page.locator("#loginSubmitBtn")).toBeVisible();
       await expect(page.locator("#signupBtn")).toBeHidden();
       await expect(page.locator("#userEmail")).toBeVisible();
       await expect(page.locator("#userPassword")).toBeVisible();
-      if (role === "owner") {
-        await expect(page.locator("#gdLoginPhoneField")).toBeVisible();
-      } else {
-        await expect(page.locator("#gdLoginPhoneField")).toBeHidden();
-      }
+      await expect(page.locator("#gdLoginPhoneField")).toBeHidden();
       expect(await page.locator("#userPhone").evaluate(input => input.required)).toBe(false);
     }
   });
@@ -54,7 +50,7 @@ test.describe("GharDekho Owner/Renter authentication", () => {
     await expect(page.locator("#gdLoginPhoneField")).toBeVisible();
   });
 
-  test("switching Owner Sign Up back to Login keeps the Google phone field available", async ({ page }) => {
+  test("switching Owner Sign Up back to Login hides the phone field again", async ({ page }) => {
     await openAuth(page, "owner");
     await page.locator("#authSignUpTab").click();
     await page.locator("#authSignInTab").click();
@@ -62,14 +58,33 @@ test.describe("GharDekho Owner/Renter authentication", () => {
     await expect(page.locator("#signupBtn")).toBeHidden();
     await expect(page.locator("#userName")).toBeHidden();
     await expect(page.locator("#signupTermsField")).toBeHidden();
-    await expect(page.locator("#gdLoginPhoneField")).toBeVisible();
+    await expect(page.locator("#gdLoginPhoneField")).toBeHidden();
     expect(await page.locator("#userPhone").evaluate(input => input.required)).toBe(false);
   });
 
-  test("Google Owner login refuses to redirect until a valid Indian mobile number is entered", async ({ page }) => {
+  test("Google Owner login starts without asking for a phone or password", async ({ page }) => {
+    let requestedOAuthUrl = "";
+    await page.route("**/auth/v1/authorize**", async route => {
+      requestedOAuthUrl = route.request().url();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ url: "https://example.com/mock-google-auth" })
+      });
+    });
+    await page.route("https://example.com/mock-google-auth", async route => {
+      await route.fulfill({ status: 200, contentType: "text/html", body: "<main>Mock Google sign-in</main>" });
+    });
+
     await openAuth(page, "owner");
+    await expect(page.locator("#gdLoginPhoneField")).toBeHidden();
+    await expect(page.locator("#userPassword")).toBeVisible();
+    expect(await page.locator("#userPhone").evaluate(input => input.required)).toBe(false);
+
     await page.locator("#googleLoginBtn").click();
-    await expect(page.locator("#authMessage")).toContainText("valid 10-digit Indian mobile number");
-    await expect(page).toHaveURL(/#login/);
+    await expect.poll(() => requestedOAuthUrl).toContain("provider=google");
+    expect(requestedOAuthUrl).not.toContain("prompt=select_account");
+    await page.waitForURL("https://example.com/mock-google-auth");
+    await expect(page.locator("main")).toHaveText("Mock Google sign-in");
   });
 });
