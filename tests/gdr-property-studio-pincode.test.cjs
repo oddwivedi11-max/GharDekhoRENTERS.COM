@@ -15,7 +15,7 @@ test("Property Studio verifies six-digit Indian PIN codes through India Post", (
 
 test("verified PIN locality is geocoded as an approximate centre, not an exact house pin", () => {
   assert.match(studio, /photon\.komoot\.io\/api/);
-  assert.match(studio, /state\.pinCenter=\{lat,lng\};state\.resolvedPincode=pin;setLocation\(label,lat,lng,pin,false\)/);
+  assert.match(studio, /state\.pinCenter=\{lat,lng\};state\.pinCenterSource=coordinateSource;state\.resolvedPincode=pin;setLocation\(label,lat,lng,pin,false\)/);
   assert.match(studio, /dataset\.gdSelectedLat=String\(state\.lat\)/);
   assert.match(studio, /dataset\.gdSelectedLng=String\(state\.lng\)/);
 });
