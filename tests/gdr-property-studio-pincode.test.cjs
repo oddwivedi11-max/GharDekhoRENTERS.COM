@@ -192,3 +192,25 @@ test("postal coordinate fallback prioritises the India Post-selected delivery of
   assert.ok(studio.includes("const preferredOfficeBonus=Math.max(0,200-index*20)"));
   assert.ok(map.includes("const preferredOfficeBonus=Math.max(0,200-index*20)"));
 });
+
+
+test("manual exact map confirmation can publish when India Post or Photon PIN lookup is unavailable",()=>{
+  const validationStart=studio.indexOf("function validateStep(step,options){");
+  const validationEnd=studio.indexOf("function renderPreview()",validationStart);
+  assert.ok(validationStart>=0&&validationEnd>validationStart);
+  const validation=studio.slice(validationStart,validationEnd);
+  assert.match(validation,/if\(!\/\^\\d\{6\}\$\/\.test\(state\.pincode\)\)/);
+  assert.match(validation,/if\(!strictLocation\)return true/);
+  assert.match(validation,/if\(!validIndiaPoint\(Number\(state\.lat\),Number\(state\.lng\)\)\)/);
+  assert.match(validation,/if\(!state\.locationConfirmed\)/);
+  assert.doesNotMatch(validation,/state\.resolvedPincode!==state\.pincode/);
+  assert.match(studio,/setLocation\(address,Number\(lat\),Number\(lng\),state\.pincode,true\)/);
+});
+
+test("Submit returns to the missing step without clearing its validation message",()=>{
+  assert.match(studio,/function goToStep\(n,source,swipeOffset,preserveMessage\)/);
+  assert.match(studio,/if\(!preserveMessage\)message\(""\)/);
+  assert.match(studio,/const failureMessage=\$\("#gdrStudioMessage"\)\?\.textContent/);
+  assert.match(studio,/goToStep\(i,"validation",0,true\)/);
+  assert.match(studio,/message\(failureMessage,"error"\)/);
+});
