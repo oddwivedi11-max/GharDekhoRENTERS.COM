@@ -124,7 +124,7 @@ test("Property Studio drafts never persist address, PIN or precise coordinates",
  
 test("Studio layout is loaded from a separately deployed text fragment asset", () => {
   assert.match(studio, /gdr-property-studio\.txt\?v=\"\+VERSION/);
-  assert.match(studio, /const VERSION="20261211-location-integrity-review1"/);
+  assert.match(studio, /const VERSION="20261212-auto-pin-nearby-confirm1"/);
   assert.ok(read("assets/gdr-property-studio.txt").includes('<section class="gdr-studio-panel" data-gdr-studio-panel="4" hidden>'));
   assert.doesNotMatch(read("assets/gdr-property-studio.txt"), /^\s*data-gdr-studio-panel="4" hidden>/m);
   assert.match(read("assets/gdr-property-studio.txt"), /gdrStudioPhotoFiles/);
@@ -152,10 +152,25 @@ test("PG and Hostel bed counts are normalized and invalid counts identify the ex
 });
 
 test("renter preview shows actual nearby place names, categories and distances", () => {
-  assert.match(studio, /state\.nearbyPlaces\.slice\(0,8\)/);
+  assert.match(studio, /state\.selectedNearbyPlaces\.slice\(0,5\)/);
   assert.match(studio, /escapeHtml\(place\.name/);
   assert.match(studio, /distanceLabel\(place\.distance_m\)/);
   assert.ok(studio.includes("showSuggestions(india,query);"));
+});
+
+test("Owner Nearby shows only the five nearest places within two kilometres and supports one-place confirmation", () => {
+  assert.match(studio,/const radius=2000/);
+  assert.match(studio,/sort\(\(a,b\)=>a\.distance_m-b\.distance_m\)\.slice\(0,5\)/);
+  assert.match(studio,/Confirm nearby/);
+  assert.match(studio,/Confirmed ✓/);
+  assert.match(studio,/p_nearby_places:state\.selectedNearbyPlaces/);
+  assert.match(studio,/No nearby places have been confirmed by the owner/);
+});
+
+test("address and GPS location results are pinned automatically without opening the map", () => {
+  assert.match(studio,/setLocation\(label,lat,lng,p\.postcode\|\|\"\",true\)/);
+  assert.match(studio,/setLocation\(found\.address,lat,lng,found\.pincode,true,pos\.coords\.accuracy\)/);
+  assert.match(studio,/Automatic map pin/);
 });
 
 test("Property Studio uses only free Photon, Leaflet and OpenStreetMap nearby discovery", () => {
@@ -165,7 +180,7 @@ test("Property Studio uses only free Photon, Leaflet and OpenStreetMap nearby di
   assert.match(mapExperience, /addAutomaticNearbyPlaces\(state\.renterMap\)/);
   assert.match(studio, /overpass-api\.de\/api\/interpreter/);
   assert.match(studio, /out center tags/);
-  assert.match(studio, /gdr_osm_nearby_v1/);
+  assert.match(studio, /gdr_osm_nearby_v2/);
   assert.match(studio, /86400000/);
   assert.match(studio, /nearbyController\.abort\(\)/);
   assert.match(studio, /const endpointController=new AbortController\(\)/);
@@ -393,7 +408,7 @@ test("Location can advance to Photos before exact pin confirmation, but publishi
   assert.ok(validation.includes("if(!strictLocation)return true"));
   assert.match(validation,/if\(!\/\^\\d\{6\}\$\/\.test\(state\.pincode\)\)/);
   assert.doesNotMatch(validation,/state\.resolvedPincode!==state\.pincode/);
-  assert.ok(validation.includes("if(!state.locationConfirmed)"));
+  assert.doesNotMatch(validation,/if\(!state\.locationConfirmed\)/);\n  assert.match(validation,/Automatic map pin/);
   assert.match(navigation,/target>fromStep&&source!=="stepper"&&!validateStep\(fromStep\)/);
   assert.match(navigation,/source!=="stepper"&&!validateStep\(fromStep\)/);
   assert.ok(publish.includes("validateStep(i,{strictLocation:true})"));
