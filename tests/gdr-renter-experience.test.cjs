@@ -215,6 +215,9 @@ test('Bhopal map locality resolution anchors Patel Nagar and Indrapuri to Bhopal
   const indrapuri = resolve('Indripuri');
   assert.equal(indrapuri.area, 'indrapuri');
   assert.equal(indrapuri.searchText, 'indrapuri Bhopal');
+  assert.equal(resolve('इंद्रपुरी').area, 'indrapuri');
+  assert.equal(resolve('इन्द्रपुरी').area, 'indrapuri');
+  assert.equal(resolve('पटेल नगर भोपाल').area, 'patel nagar');
   assert.equal(resolve('Ayodhya Bypass, Bhopal').area, 'ayodhya bypass');
   assert.equal(resolve('Bhopal'), null);
 });
@@ -226,6 +229,7 @@ test('Bhopal map locality search uses the citywide verified-inventory RPC instea
   assert.match(map, /const searchCityWide=cityLike\|\|!!bhopalArea/);
   assert.match(map, /p_search_text:citySearchText\.slice\(0,200\)/);
   assert.match(map, /const suggestionQuery=bhopalArea\?bhopalArea\.geocodeQuery:q\+", India"/);
+  assert.match(map, /searchResolvedMapLocation\(r,r\.searchQuery\|\|r\.label\|\|"Selected location",locationSearchId\)/);
 });
 
 test('Smart Finder qualifies known Bhopal localities and includes the listing area field in local filtering', () => {
@@ -238,6 +242,7 @@ test('Smart Finder qualifies known Bhopal localities and includes the listing ar
   assert.equal(helpers.normalizeSearchText('Indripuri'), 'indrapuri');
   assert.equal(helpers.ensureBhopalLocalityContext('Patel Nagar'), 'Patel Nagar, Bhopal');
   assert.equal(helpers.ensureBhopalLocalityContext('Indripuri'), 'Indripuri, Bhopal');
+  assert.equal(helpers.ensureBhopalLocalityContext('इंद्रपुरी'), 'इंद्रपुरी, Bhopal');
   assert.equal(helpers.ensureBhopalLocalityContext('Bhopal'), 'Bhopal');
   assert.match(js, /const hay=normalizeSearchText\(\[row\.area,row\.location,row\.address,postalCode\]/);
   assert.match(js, /location=ensureBhopalLocalityContext\(String\(prefs&&prefs\.location\|\|""\)\.trim\(\)\)/);
