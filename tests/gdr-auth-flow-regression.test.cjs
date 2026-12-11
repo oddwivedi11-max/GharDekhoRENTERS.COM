@@ -114,13 +114,11 @@ test("legacy QA patch preserves the post-OAuth one-time Google signup flow", () 
   assert.match(patch, /if "function completePendingOAuthSignup\(\)" not in source/);
 });
 
-test("the auth phone field is shown only on Sign Up, not Owner or Renter sign-in", () => {
-  assert.match(html, /id="gdr-login-phone-mode-v2"/);
-  assert.match(html, /data-gd-auth-mode="signin"/);
-  assert.doesNotMatch(html, /data-gd-auth-mode="owner-signin"/);
-  assert.match(html, /data-gd-auth-mode="signup"/);
-  assert.match(html, /const visible=signup;/);
-  assert.doesNotMatch(html, /id="gdr-login-phone-force-v1"/);
+test("the phone field is required only during account creation, never during Owner or Renter sign-in", () => {
+  const mode = functionSource("function setAuthLoginMode(isLoginMode)", "function showSignInPage()");
+  assert.match(mode, /const phoneVisible = !isLoginMode/);
+  assert.match(mode, /phoneInput\.required = !isLoginMode/);
+  assert.doesNotMatch(mode, /ownerLoginNeedsPhone|owner-signin/);
   const gate = functionSource("async function requireMandatoryPhoneProfile()", "async function updateAuthUI()");
   assert.match(gate, /return false/);
   assert.doesNotMatch(gate, /openOwnerProfileEditor/);
@@ -137,9 +135,9 @@ test("the auth phone field is shown only on Sign Up, not Owner or Renter sign-in
   assert.match(close, /setAttribute\("aria-hidden","true"\)/);
 });
 test("Admin authentication route and account allow-list remain unchanged", () => {
-  assert.match(html, /const ADMIN_EMAILS = new Set\(\["dwivedijiod@gmail\.com"\]\)/);
-  assert.match(html, /if \(window\.__gdAdminLoginRequested\)/);
-  assert.match(html, /Only the authorized admin account can enter the Admin Control Center/);
+  assert.match(appSource, /const ADMIN_EMAILS = new Set\(\["dwivedijiod@gmail\.com"\]\)/);
+  assert.match(appSource, /if \(window\.__gdAdminLoginRequested\)/);
+  assert.match(appSource, /Only the authorized admin account can enter the Admin Control Center/);
 });
 
 
