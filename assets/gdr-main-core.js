@@ -2575,7 +2575,7 @@ function openOwnerProfileEditor(){
     const p=currentOwnerProfile||currentProfile||{};
     document.getElementById("ownerProfileEditName").value=p.name||currentProfile?.name||"";
     document.getElementById("ownerProfileEditEmail").value=p.email||currentProfile?.email||currentUser?.email||"";
-    document.getElementById("ownerProfileEditPhone").value=(normalizePhone(p.phone||currentProfile?.phone||currentUser?.user_metadata?.phone||sessionStorage.getItem("gd_pending_oauth_phone")||"").replace(/^\\+91/,""));
+    document.getElementById("ownerProfileEditPhone").value=(normalizePhone(p.phone||currentProfile?.phone||currentUser?.user_metadata?.phone||sessionStorage.getItem("gd_pending_oauth_phone")||"").replace(/^\+91/,""));
     document.getElementById("ownerProfileMessage").textContent="";
     const editor=document.getElementById("ownerProfileEditor");
     if(!editor)return;
