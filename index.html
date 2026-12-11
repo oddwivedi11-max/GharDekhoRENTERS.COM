@@ -10314,7 +10314,7 @@ window.togglePasswordVisibility = function togglePasswordVisibility(button){
     const target=event.target && event.target.nodeType===1
       ? event.target
       : event.target?.parentElement;
-    const button=target?.closest?.(".gd-password-toggle[data-password-target]");
+    const button=target?.closest?.(".gd-password-toggle");
     if(!button) return;
 
     event.preventDefault();
