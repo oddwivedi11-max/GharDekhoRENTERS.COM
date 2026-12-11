@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="20261211-owner-location-forward1";
+const VERSION="20261211-owner-submit-location-fallback1";
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const state={
@@ -910,12 +910,13 @@ function validateStep(step,options){
    message("Enter the property's six-digit PIN code before continuing.","error");return false;
   }
   if(pinInput)pinInput.removeAttribute("aria-invalid");
-  // Navigation only needs a usable address and six-digit PIN. The strict
-  // India Post + exact entrance checks remain mandatory at final submission.
+  // Normal navigation accepts a typed address and six-digit PIN. At final
+  // submission, a manually confirmed in-country map pin is authoritative.
+  // India Post / Photon lookup is best-effort and must not block publishing
+  // when a valid PIN has no geocoder match or the lookup service is unavailable.
   if(!strictLocation)return true;
-  if(state.resolvedPincode!==state.pincode){message("Verify this six-digit PIN code with India Post before publishing. The PIN and selected locality must match.","error");return false;}
   if(!validIndiaPoint(Number(state.lat),Number(state.lng))){message("Locate the property in India, then open Select on Map and place the exact property pin before submitting.","error");return false;}
-  if(!state.locationConfirmed){message("The PIN or address only identifies an approximate area. Open Select on Map, tap or drag the marker to the exact house entrance, and confirm the location before submitting.","error");return false;}
+  if(!state.locationConfirmed){message("The property pin is not confirmed yet. Open Select on Map, tap or drag the marker to the exact house entrance, and confirm the location before submitting.","error");return false;}
   if(state.pinCenter&&validIndiaPoint(Number(state.pinCenter.lat),Number(state.pinCenter.lng))){
    const rad=n=>n*Math.PI/180,a=Number(state.pinCenter.lat),b=Number(state.pinCenter.lng),c=Number(state.lat),d=Number(state.lng);
    const h=Math.sin(rad(c-a)/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(rad(d-b)/2)**2;
@@ -1038,7 +1039,7 @@ function updateStep(transition){
  if(title)title.textContent=["Property identity","Pricing details","Property location","Property photographs","Final preview & publish"][state.step];
  const progress=$("#gdrStudioProgressFill");if(progress)progress.style.width=((state.step+1)/5*100)+"%";
 }
-function goToStep(n,source,swipeOffset){
+function goToStep(n,source,swipeOffset,preserveMessage){
  const requested=Number(n);
  if(!Number.isFinite(requested))return false;
  const target=Math.min(4,Math.max(0,Math.trunc(requested)));
@@ -1049,7 +1050,7 @@ function goToStep(n,source,swipeOffset){
  updateStep({fromStep,direction,source:source||"button",swipeOffset:source==="swipe"?Number(swipeOffset)||0:0});
  saveDraft();
  const main=$("#gdrStudioMain");if(main)main.scrollIntoView({behavior:"smooth",block:"start"});
- message("");
+ if(!preserveMessage)message("");
  return true;
 }
 function initStepSwipe(root){
@@ -1460,7 +1461,19 @@ function bindEvents(){
 }
 async function publish(){
  if(state.publishing)return;
- for(let i=0;i<4;i++){if(!validateStep(i,{strictLocation:true})){goToStep(i);return;}}
+ for(let i=0;i<4;i++){
+  if(!validateStep(i,{strictLocation:true})){
+   const failureMessage=$("#gdrStudioMessage")?.textContent||"Please complete the required listing details.";
+   if(i!==state.step)goToStep(i,"validation",0,true);
+   message(failureMessage,"error");
+   const focusTarget=i===2
+    ?(!/^\d{6}$/.test(String($("#gdrStudioPincode")?.value||""))?$("#gdrStudioPincode"):
+      (!state.locationConfirmed?$("#gdrStudioOpenMap"):$("#gdrStudioLocation")))
+    :null;
+   if(focusTarget)focusTarget.focus({preventScroll:true});
+   return;
+  }
+ }
  state.address=$("#gdrStudioLocation")?.value.trim()||state.address;
  state.rent=$("#gdrStudioRent")?.value||state.rent;
  state.deposit=$("#gdrStudioDeposit")?.value||state.deposit;
