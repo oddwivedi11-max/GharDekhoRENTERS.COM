@@ -200,6 +200,7 @@
 function setAuthLoginMode(isLoginMode){
     const mode = isLoginMode ? "signin" : "signup";
     const selectedRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
+    const phoneVisible = !isLoginMode;
     window.__gdAuthMode = mode;
     const confirmField = ensureSignupConfirmPasswordField();
     const confirmInput = document.getElementById("userPasswordConfirm");
@@ -218,7 +219,7 @@ function setAuthLoginMode(isLoginMode){
 
     if (phoneField) {
         phoneField.dataset.gdAuthMode = mode;
-        phoneField.style.display = isLoginMode ? "none" : "grid";
+        phoneField.style.display = phoneVisible ? "grid" : "none";
     }
     if (phoneInput) {
         phoneInput.required = !isLoginMode;
@@ -899,6 +900,7 @@ async function saveActiveAccountRole(role) {
     return true;
 }
 
+// gd-google-oauth-password-setup-v1
 function showGoogleSignupSetupPanel() {
     let panel = document.getElementById("gdGoogleSignupSetup");
     if (panel) return panel;
@@ -1596,6 +1598,7 @@ async function updateAuthUI() {
     await renderActiveDashboard();
 }
 
+// gd-signup-confirm-password-v1
 function ensureSignupConfirmPasswordField() {
     const passwordInput = document.getElementById("userPassword");
     if (!passwordInput) return null;
