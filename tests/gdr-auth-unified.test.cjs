@@ -6,12 +6,12 @@ const html = fs.readFileSync("index.html", "utf8");
 const auth = fs.readFileSync("assets/gdr-auth-unified.js", "utf8");
 
 test("unified auth overlay loads immediately after the Supabase core bundle", () => {
-  const coreTag = html.indexOf('<script src="/assets/gdr-main-core.js');
+  const coreTag = html.indexOf("const SUPABASE_URL");
   const authTag = html.indexOf('/assets/gdr-auth-unified.js');
-  assert.ok(coreTag >= 0, "main Supabase app bundle is included");
+  assert.ok(coreTag >= 0, "main Supabase app bundle is included or rehydrated inline");
   assert.ok(authTag > coreTag, "auth overlay loads after the core bundle");
   const coreEnd = html.indexOf("</script>", coreTag);
-  assert.ok(authTag > coreEnd, "auth overlay runs only after core functions exist");
+  assert.ok(coreEnd >= coreTag && authTag > coreEnd, "auth overlay runs only after core functions exist");
   assert.match(html.slice(authTag - 60, authTag + 150), /gdr-auth-unified\.js\?v=20261211-auth-unified1/);
 });
 
@@ -65,7 +65,7 @@ test("Google password setup is separate from password-recovery state", () => {
 
 test("Forgot Password updates the password and restores the authenticated dashboard without signing out", () => {
   const start = auth.indexOf("async function updatePassword()");
-  const end = auth.indexOf("async function logoutUser()", start);
+  const end = auth.indexOf("window.updatePassword = updatePassword;", start);
   assert.ok(start >= 0 && end > start);
   const fn = auth.slice(start, end);
   assert.match(fn, /auth\.updateUser\(\{ password: newPassword \}\)/);
@@ -79,7 +79,7 @@ test("Forgot Password updates the password and restores the authenticated dashbo
 
 test("password recovery event does not reopen the reset form after a successful password update", () => {
   const start = auth.indexOf("async function updatePassword()");
-  const end = auth.indexOf("async function logoutUser()", start);
+  const end = auth.indexOf("window.updatePassword = updatePassword;", start);
   const fn = auth.slice(start, end);
   const flag = fn.indexOf("window.__gdPasswordRecovery = false");
   const session = fn.indexOf("auth.getSession()");
