@@ -5,6 +5,7 @@ const path=require("node:path");
 const root=path.join(__dirname,"..");
 const read=p=>fs.readFileSync(path.join(root,p),"utf8");
 const indexHtml=read("index.html");
+const newWorkflowSource=read(".github/workflows/deploy-cloudflare.yml");
 const payments=read("assets/gdr-owner-payments.js");
 const paymentsCss=read("assets/gdr-owner-payments.css");
 const renter=read("assets/gdr-owner-renter-page.js");
@@ -165,4 +166,10 @@ test("Mobile Edit Property keeps the form scrollable and actions after the photo
  assert.match(actionsBlock,/position:static!important;/);
  assert.doesNotMatch(actionsBlock,/position:sticky!important/);
  assert.match(mobileFlow,/overscroll-behavior:contain!important;/);
+});
+
+
+test("Cloudflare production verifier accepts the versioned main bundle from root, index or login HTML",()=>{
+ const ref='grep -Fq "gdr-main-core.js?v=$MAIN_CORE_VERSION" /tmp/gdr-live-root.html';
+ assert.ok(newWorkflowSource.includes(ref+" || grep -Fq \"gdr-main-core.js?v=$MAIN_CORE_VERSION\" /tmp/gdr-live-index.html || grep -Fq \"gdr-main-core.js?v=$MAIN_CORE_VERSION\" /tmp/gdr-live-login.html"));
 });
