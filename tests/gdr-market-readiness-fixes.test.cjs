@@ -92,7 +92,7 @@ test("owner role array backfill appends only missing owner membership", () => {
   assert.match(sql, /before insert or update of role,\s*roles/i);
 });
 
-test("owner listing UI requires and sends the India Post-verified PIN", () => {
+test("owner listing UI requires a six-digit PIN and sends the manually confirmed map location", () => {
   const studio = read("assets/gdr-property-studio.js");
   for (const template of ["assets/gdr-property-studio.html", "assets/gdr-property-studio.txt"]) {
     const html = read(template);
@@ -100,7 +100,8 @@ test("owner listing UI requires and sends the India Post-verified PIN", () => {
     assert.match(html, /id="gdrStudioPincode"[^>]*pattern="\[0-9\]\{6\}"[^>]*required/i, template);
   }
   assert.match(studio, /if\(!\/\^\\d\{6\}\$\/\.test\(state\.pincode\)\)/);
-  assert.match(studio, /state\.resolvedPincode!==state\.pincode/);
+  assert.doesNotMatch(studio, /state\.resolvedPincode!==state\.pincode/);
+  assert.match(studio, /if\(!state\.locationConfirmed\)/);
   assert.match(studio, /p_pincode:state\.pincode,/);
 });
 
