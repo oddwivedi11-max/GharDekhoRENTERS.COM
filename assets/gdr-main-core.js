@@ -956,7 +956,7 @@ function collectGoogleSignupDetails() {
             try {
                 const profileUpdate = { phone };
                 if (missingName) profileUpdate.name = name;
-                const { data: updatedProfile, error: profileError } = await withAuthTimeout(
+                let { data: updatedProfile, error: profileError } = await withAuthTimeout(
                     supabaseClient.from("users")
                         .update(profileUpdate)
                         .eq("id", currentUser.id)
@@ -965,6 +965,32 @@ function collectGoogleSignupDetails() {
                     "Google signup profile setup",
                     12000
                 );
+
+                // Some Google OAuth users do not yet have a public.users row.
+                // Create that row once, using the signup-selected role, rather
+                // than opening a dashboard from a client-only session value.
+                if (!profileError && !updatedProfile) {
+                    const selectedRole = sessionStorage.getItem("gd_pending_oauth_signup_role") === "owner" ? "owner" : "renter";
+                    const databaseRole = selectedRole === "owner" ? "owner" : "tenant";
+                    const { data: insertedProfile, error: insertError } = await withAuthTimeout(
+                        supabaseClient.from("users")
+                            .insert({
+                                id: currentUser.id,
+                                name: missingName ? name : existingName,
+                                email: currentUser.email || currentProfile?.email || null,
+                                phone,
+                                role: databaseRole,
+                                roles: [databaseRole]
+                            })
+                            .select("id,name,email,phone,role,roles")
+                            .maybeSingle(),
+                        "Google signup profile creation",
+                        12000
+                    );
+                    updatedProfile = insertedProfile;
+                    profileError = insertError;
+                }
+
                 if (profileError || !updatedProfile) {
                     const message = String(profileError?.message || "");
                     errorNode.textContent = /duplicate|unique|already registered/i.test(message)
