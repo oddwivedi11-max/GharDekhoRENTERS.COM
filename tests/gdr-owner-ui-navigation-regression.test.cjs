@@ -103,7 +103,7 @@ test("Retired homepage marketing UI stays out of owner explore views in every ap
   const home=html.slice(start,end);
   assert.doesNotMatch(html,/class=["']gd-home-v6-hero["']/i,file+" must not contain the retired hero");
   assert.doesNotMatch(html,/class=["']gd-home-v6-bottom["']/i,file+" must not contain the retired how-it-works cards");
-  assert.doesNotMatch(html,/Less searching\\.\\s*More certainty\\./i,file+" must not contain the retired slogan");
+  assert.equal(html.includes("Less searching. More certainty."),false,file+" must not contain the retired slogan");
   assert.match(home,/class="gd-home-v6-search"/,file+" must preserve the live search panel");
   assert.match(home,/id="searchBtn"/,file+" must preserve property search");
   assert.match(home,/id="nearMeBtn"/,file+" must preserve nearby search");
