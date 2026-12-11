@@ -4,6 +4,7 @@ const fs = require("node:fs");
 
 const html = fs.readFileSync("index.html", "utf8");
 const core = fs.readFileSync("assets/gdr-main-core.js", "utf8");
+const patch = fs.readFileSync("scripts/patch-auth-login-flow.py", "utf8");
 const appSource = html + "\n" + core;
 
 function functionSource(signature, nextSignature) {
@@ -100,6 +101,17 @@ test("Google signup collects phone and password only after OAuth; later Google l
   assert.match(completion, /await saveActiveAccountRole\(roleToActivate\)/);
   assert.match(completion, /gd_pending_oauth_setup_complete/);
   assert.match(completion, /Your Renter access will remain available/);
+});
+
+test("legacy QA patch preserves the post-OAuth one-time Google signup flow", () => {
+  const googlePatch = patch.slice(
+    patch.indexOf('replace_function(\n    "async function loginWithGoogle()"'),
+    patch.indexOf("# Complete an explicit Google signup")
+  );
+  assert.match(googlePatch, /gd_pending_oauth_signup_started_at/);
+  assert.match(googlePatch, /Collect phone and password only after Google authenticates/);
+  assert.doesNotMatch(googlePatch, /mustCollectPhone|gharDekhoPhoneError/);
+  assert.match(patch, /if "function completePendingOAuthSignup\(\)" not in source/);
 });
 
 test("the auth phone field is shown only on Sign Up, not Owner or Renter sign-in", () => {
