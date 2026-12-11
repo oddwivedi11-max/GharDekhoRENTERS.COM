@@ -50,7 +50,7 @@ test("Owner can open any Property Studio page from the top step buttons while Ne
         'function saveDraft(){}',
         goToStepFunction,
         '$("#gdrStudioNext").addEventListener("click",()=>goToStep(state.step+1));',
-        'root.querySelectorAll("[data-gdr-studio-goto]").forEach(button=>button.addEventListener("click",()=>goToStep(Number(button.dataset.gdrStudioGoto),"stepper")));'
+        'root.querySelectorAll("[data-gdr-studio-goto]").forEach(button=>button.addEventListener("click",()=>goToStep(Number(button.getAttribute("data-gdr-studio-goto")),"stepper")));'
       ].join("\n")
     });
 
