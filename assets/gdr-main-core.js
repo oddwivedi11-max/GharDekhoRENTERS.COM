@@ -1153,6 +1153,13 @@ function resetRoleSpecificUI() {
 // Legacy Owner accounts without a phone can enter their dashboard. The phone is
 // collected through the explicit Edit Profile action instead of auto-opening a
 // profile modal over the public landing page during authentication.
+async function requireMandatoryPhoneProfile(){
+    // Owner signup already collects a phone before account creation. Legacy
+    // accounts can update a missing phone from the Owner Dashboard profile editor.
+    // Do not open a modal automatically over the public homepage during login.
+    return false;
+}
+
 async function updateAuthUI() {
     if (window.__gdPasswordRecovery === true) {
         const landing = document.getElementById("loggedOutLanding");
@@ -1313,6 +1320,8 @@ async function updateAuthUI() {
     if (!signupPhoneReady) return;
     const googlePhoneReady = await completePendingGoogleOwnerPhone();
     if (!googlePhoneReady) return;
+
+    if(await requireMandatoryPhoneProfile())return;
 
     const emailInput = document.getElementById("userEmail");
     const nameInput = document.getElementById("userName");
