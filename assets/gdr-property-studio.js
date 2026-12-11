@@ -1387,11 +1387,20 @@ function bindEvents(){
   if(el.id&&!el.name)el.name="gdr_manual_"+el.id;
  });
  root.addEventListener("click",e=>{
-  const photoCategory=e.target.closest("[data-gdr-photo-category]");if(photoCategory){state.photoCategory=photoCategory.dataset.gdrPhotoCategory;$$("[data-gdr-photo-category]",root).forEach(btn=>{const active=btn===photoCategory;btn.classList.toggle("is-selected",active);btn.setAttribute("aria-pressed",active?"true":"false");});return;}
+  const photoCategory=e.target.closest("[data-gdr-photo-category]");if(photoCategory){state.photoCategory=photoCategory.dataset.gdrPhotoCategory;$("[data-gdr-photo-category]",root).forEach(btn=>{const active=btn===photoCategory;btn.classList.toggle("is-selected",active);btn.setAttribute("aria-pressed",active?"true":"false");});return;}
   const category=e.target.closest("[data-gdr-property-category]");if(category){selectPropertyCategory(category.dataset.gdrPropertyCategory);return;}
   const type=e.target.closest("[data-gdr-property-type]");if(type){selectedType(type.dataset.gdrPropertyType);return;}
   const config=e.target.closest("[data-gdr-configuration]");if(config){setConfiguration(config.dataset.gdrConfiguration);return;}
   const step=e.target.closest("[data-gdr-studio-goto]");if(step){goToStep(Number(step.dataset.gdrStudioGoto),"stepper");return;}
+ });
+ // Bind the five progress controls directly, so their click does not depend
+ // on a bubbling dashboard/form handler. These tabs always open the chosen step.
+ root.querySelectorAll("[data-gdr-studio-goto]").forEach(button=>{
+  button.addEventListener("click",event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   goToStep(Number(button.dataset.gdrStudioGoto),"stepper");
+  });
  });
  $("#gdrStudioBack")?.addEventListener("click",()=>goToStep(state.step-1));
  $("#gdrStudioFormNext")?.addEventListener("click",()=>goToStep(state.step+1));
