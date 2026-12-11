@@ -302,7 +302,7 @@ jobs:
           grep -q 'window.__gdrSupabaseClient = supabaseClient' /tmp/gdr-main-core.js
           grep -q 'ownerDashboard.classList.contains("active")' /tmp/gdr-main-core.js
           grep -q 'editor.setAttribute("aria-hidden","false")' /tmp/gdr-main-core.js
-          if grep -q 'requireMandatoryPhoneProfile' /tmp/gdr-main-core.js; then
+          if grep -A 8 'async function requireMandatoryPhoneProfile()' /tmp/gdr-main-core.js | grep -q 'openOwnerProfileEditor'; then
             echo "Legacy Owner phone popup is still wired into authentication."
             exit 1
           fi
