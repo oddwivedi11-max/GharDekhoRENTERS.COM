@@ -16464,3 +16464,158 @@ body.gd-auth-page.gd-password-recovery #passwordResetSection #updatePasswordBtn{
 #renterDashboard #renterExploreMapBtn,
 #renterDashboard #renterLiveNearbyBtn{position:relative!important;z-index:41!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important}
 </style>
+
+<style id="gdr-property-editor-mobile-flow-v1">
+/* Mobile Edit Property: scroll the complete form and keep actions in normal flow. */
+@media(max-width:680px){
+  #propertyEditor.active{
+    display:grid!important;
+    place-items:center!important;
+    padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom))!important;
+    overflow:hidden!important;
+  }
+  #propertyEditor.active .gd-property-editor-card{
+    display:flex!important;
+    flex-direction:column!important;
+    width:100%!important;
+    max-width:560px!important;
+    height:min(900px,calc(100dvh - 24px))!important;
+    max-height:calc(100dvh - 24px)!important;
+    min-height:0!important;
+    margin:0 auto!important;
+    padding:18px 16px 0!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
+    border-radius:20px!important;
+  }
+  #propertyEditor.active .gd-property-editor-head{
+    flex:0 0 auto!important;
+    width:100%!important;
+    margin:0 0 14px!important;
+    gap:12px!important;
+  }
+  #propertyEditor.active #propertyEditorForm{
+    display:flex!important;
+    flex:1 1 auto!important;
+    flex-direction:column!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:0 2px calc(18px + env(safe-area-inset-bottom))!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    box-sizing:border-box!important;
+  }
+  #propertyEditor.active #propertyEditorForm>.gd-editor-grid{
+    display:grid!important;
+    flex:0 0 auto!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:14px!important;
+    min-width:0!important;
+    overflow:visible!important;
+  }
+  #propertyEditor.active .gd-editor-grid>label,
+  #propertyEditor.active .gd-editor-full{
+    width:100%!important;
+    min-width:0!important;
+    grid-column:1/-1!important;
+  }
+  #propertyEditor.active .gd-editor-stay-grid{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  #propertyEditor.active .gd-editor-actions{
+    position:static!important;
+    inset:auto!important;
+    bottom:auto!important;
+    z-index:auto!important;
+    display:grid!important;
+    flex:0 0 auto!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:10px!important;
+    width:100%!important;
+    margin:16px 0 0!important;
+    padding:14px 0 calc(14px + env(safe-area-inset-bottom))!important;
+    background:#fff!important;
+    border-top:1px solid #e4ece8!important;
+    box-shadow:none!important;
+  }
+  #propertyEditor.active .gd-editor-actions button{
+    position:static!important;
+    z-index:auto!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    min-height:54px!important;
+    height:auto!important;
+    margin:0!important;
+    padding:13px 16px!important;
+    border-radius:14px!important;
+    font-size:16px!important;
+    line-height:1.3!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+    touch-action:manipulation!important;
+  }
+  #propertyEditor.active #savePropertyEditBtn{
+    order:0!important;
+    min-height:56px!important;
+    font-weight:850!important;
+    box-shadow:0 7px 18px rgba(0,113,99,.15)!important;
+  }
+  #propertyEditor.active #cancelPropertyEditorBtn{order:1!important;}
+  #propertyEditor.active #deletePropertyFromEditorBtn{order:2!important;}
+  #propertyEditor.active #propertyEditorMessage{
+    display:block!important;
+    flex:0 0 auto!important;
+    width:100%!important;
+    min-height:0!important;
+    margin:8px 0 0!important;
+    padding-bottom:6px!important;
+    overflow-wrap:anywhere!important;
+    line-height:1.4!important;
+  }
+  #propertyEditor.active .gd-editor-photo-box{
+    display:grid!important;
+    gap:10px!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:14px!important;
+    border-radius:16px!important;
+  }
+  #propertyEditor.active #editPropertyImageName{
+    display:block!important;
+    line-height:1.5!important;
+    overflow-wrap:anywhere!important;
+  }
+  #propertyEditor.active #editPropertyImageFile{
+    width:100%!important;
+    min-height:54px!important;
+    height:auto!important;
+    padding:8px!important;
+  }
+  #propertyEditor.active #editPropertyImageUrl{
+    width:100%!important;
+    min-height:52px!important;
+  }
+}
+@media(max-width:390px){
+  #propertyEditor.active .gd-property-editor-card{
+    width:100%!important;
+    padding:16px 12px 0!important;
+  }
+  #propertyEditor.active #propertyEditorForm{
+    padding-left:0!important;
+    padding-right:0!important;
+  }
+  #propertyEditor.active .gd-property-editor-head h3{
+    font-size:22px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #propertyEditor.active #propertyEditorForm{scroll-behavior:auto!important;}
+}
+</style>

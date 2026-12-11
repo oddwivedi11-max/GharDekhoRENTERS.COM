@@ -151,6 +151,8 @@ jobs:
           node --test tests/gdr-property-studio-voice.test.cjs
           node --check tests/gdr-property-studio-pincode.test.cjs
           node --test tests/gdr-property-studio-pincode.test.cjs
+          node --check tests/gdr-owner-workspace-functional.test.cjs
+          node --test tests/gdr-owner-workspace-functional.test.cjs
           node --test tests/gdr-renter-moveout-notice.test.cjs
           node --test tests/gdr-role-portal-switch.spec.cjs
           node --test tests/gdr-role-enablement.test.cjs

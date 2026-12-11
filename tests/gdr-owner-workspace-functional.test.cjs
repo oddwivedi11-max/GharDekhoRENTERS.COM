@@ -4,6 +4,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const root=path.join(__dirname,"..");
 const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const indexHtml=read("index.html");
 const payments=read("assets/gdr-owner-payments.js");
 const paymentsCss=read("assets/gdr-owner-payments.css");
 const renter=read("assets/gdr-owner-renter-page.js");
@@ -138,4 +139,30 @@ test("Mobile payment workspace keeps header, property cards, tabs and Add Charge
   "#gdrPaymentsPage .gdr-pay-charge-actions{"
  ])assert.ok(responsive.includes(token),token);
  assert.doesNotMatch(payments,/id="gdrPayAddCharge"[^>]*disabled/);
+});
+
+
+test("Mobile Edit Property keeps the form scrollable and actions after the photo fields",()=>{
+ const marker='<style id="gdr-property-editor-mobile-flow-v1">';
+ const markerAt=indexHtml.lastIndexOf(marker);
+ assert.ok(markerAt>=0,"latest mobile editor override must be present");
+ assert.ok(markerAt>indexHtml.lastIndexOf("ghardekho-property-editor-interaction-fix-v23"),"the final mobile flow override must win over older sticky rules");
+ const mobileFlow=indexHtml.slice(markerAt);
+ for(const token of [
+  "#propertyEditor.active .gd-property-editor-card{",
+  "display:flex!important;",
+  "flex-direction:column!important;",
+  "#propertyEditor.active #propertyEditorForm{",
+  "overflow-y:auto!important;",
+  "#propertyEditor.active .gd-editor-actions{",
+  "position:static!important;",
+  "#propertyEditor.active .gd-editor-actions button{",
+  "#propertyEditor.active #editPropertyImageName{"
+ ])assert.ok(mobileFlow.includes(token),token);
+ const actionsAt=mobileFlow.indexOf("#propertyEditor.active .gd-editor-actions{");
+ const actionsEnd=mobileFlow.indexOf("}",actionsAt);
+ const actionsBlock=mobileFlow.slice(actionsAt,actionsEnd);
+ assert.match(actionsBlock,/position:static!important;/);
+ assert.doesNotMatch(actionsBlock,/position:sticky!important/);
+ assert.match(mobileFlow,/overscroll-behavior:contain!important;/);
 });
