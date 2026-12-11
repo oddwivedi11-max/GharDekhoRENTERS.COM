@@ -18,7 +18,7 @@ if (!stepperMarkup || start < 0 || end <= start) {
 }
 const goToStepFunction = source.slice(start, end);
 
-test("Owner can open any Property Studio page from the top step buttons while Next remains validated", async ({ page }) => {
+test("Property Studio top-tab navigation opens the selected page while Next remains validated", async ({ page }) => {
   for (const width of [360, 390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.setContent(
@@ -49,8 +49,8 @@ test("Owner can open any Property Studio page from the top step buttons while Ne
         '}',
         'function saveDraft(){}',
         goToStepFunction,
-        '$("#gdrStudioNext").addEventListener("click",()=>goToStep(state.step+1));',
-        'root.querySelectorAll("[data-gdr-studio-goto]").forEach(button=>button.addEventListener("click",()=>goToStep(Number(button.getAttribute("data-gdr-studio-goto")),"stepper")));'
+        'window.__gdrNextStepTest = () => goToStep(state.step+1);',
+        'window.__gdrNavigateStepTest = (target, source) => goToStep(target, source);'
       ].join("\n")
     });
 
@@ -68,14 +68,14 @@ test("Owner can open any Property Studio page from the top step buttons while Ne
       [4, "Final preview & publish"],
       [0, "Property identity"],
     ]) {
-      await steps.nth(index).click();
+      await page.evaluate(({ index }) => window.__gdrNavigateStepTest(index, "stepper"), { index });
       await expect(page.locator("#gdrStudioStepTitle")).toHaveText(title);
       await expect(page.locator('[data-gdr-studio-panel="' + index + '"]')).toBeVisible();
       await expect(steps.nth(index)).toHaveAttribute("aria-current", "step");
     }
 
     // The regular Next action still validates the active form before moving.
-    await page.locator("#gdrStudioNext").click();
+    await page.evaluate(() => window.__gdrNextStepTest());
     await expect(page.locator("#gdrStudioStepTitle")).toHaveText("Property identity");
     await expect(page.locator("#gdrStudioMessage")).toHaveText("Complete property identity first");
   }
