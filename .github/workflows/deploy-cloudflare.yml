@@ -1,7 +1,7 @@
 name: Deploy GharDekho to Cloudflare Workers
 
 # Trigger a fresh deployment of the current main branch.
-# Map search and nearby accuracy cache version: 20261211-citywide-search-status-nearby-accuracy1.
+# Map search and nearby accuracy cache version: 20261212-bhopal-locality-area-search1.
 # Validation expectation updated for map state preservation.
 # Manual redeploys can be started from the Actions tab via workflow_dispatch.
 on:
@@ -254,9 +254,9 @@ jobs:
             if grep -q 'gdr-owner-command-center-hotfix.js?v=20261114-owner-observer-batch1' /tmp/gdr-live-root.html \
               || grep -q 'gdr-owner-command-center-hotfix.js?v=20261114-owner-observer-batch1' /tmp/gdr-live-index.html \
               || grep -q 'gdr-owner-command-center-hotfix.js?v=20261114-owner-observer-batch1' /tmp/gdr-live-login.html; then
-              if grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-root.html \
-                || grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-index.html \
-                || grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-login.html; then
+              if grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-root.html \
+                || grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-index.html \
+                || grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-login.html; then
                 VERIFIED_BASE_URL="$candidate"
                 break
               fi
@@ -337,11 +337,11 @@ jobs:
           # The canonical index.html response is the authoritative asset manifest.
           grep -oE 'gdr-renter-experience.js[^" ]*' /tmp/gdr-live-root.html | sed -n '1,3p' || true
           grep -oE 'gdr-renter-experience.js[^" ]*' /tmp/gdr-live-index.html | sed -n '1,3p' || true
-          grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-root.html || grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-index.html
+          grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-root.html || grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-index.html
           # Final production acceptance requires the custom domain to serve the new HTML as well.
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "https://ghardekhorenters.com/?__gdr_custom_verify=$GITHUB_SHA" -o /tmp/gdr-custom-root.html
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "https://ghardekhorenters.com/index.html?__gdr_custom_verify=$GITHUB_SHA" -o /tmp/gdr-custom-index.html
-          if ! grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-custom-root.html && ! grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-custom-index.html; then
+          if ! grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-custom-root.html && ! grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-custom-index.html; then
             echo "Custom production domain still serves stale renter HTML after the targeted cache purge."
             exit 1
           fi
@@ -349,8 +349,8 @@ jobs:
           grep -q 'gdr-map-experience.js' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js' /tmp/gdr-live-index.html
           echo "Live map script reference:"
           grep -oE 'gdr-map-experience.js[^"]*' /tmp/gdr-live-login.html | head -5
-          grep -q 'gdr-map-experience.js?v=20261211-citywide-search-status-nearby-accuracy1' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js?v=20261211-citywide-search-status-nearby-accuracy1' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js?v=20261211-citywide-search-status-nearby-accuracy1' /tmp/gdr-live-index.html
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-map-experience.js" -o /tmp/gdr-map-experience.js
+          grep -q 'gdr-map-experience.js?v=20261212-bhopal-locality-area-search1' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js?v=20261212-bhopal-locality-area-search1' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js?v=20261212-bhopal-locality-area-search1' /tmp/gdr-live-index.html
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-map-experience.js?v=20261212-bhopal-locality-area-search1" -o /tmp/gdr-map-experience.js
           grep -q 'GDRMapExperience' /tmp/gdr-map-experience.js
           grep -q 'const rent=Number(p.rent||0),short=money(rent)' /tmp/gdr-map-experience.js
           grep -Fq 'fitBounds(coordinates,{padding:[48,48],maxZoom:cityLike?11:15,animate:false})' /tmp/gdr-map-experience.js
@@ -422,7 +422,7 @@ jobs:
           grep -q '#gdrMapVoiceAssistant.gdr-map-voice{' /tmp/gdr-map-voice.css
           grep -q 'background:#FFF9EF!important' /tmp/gdr-map-voice.css
           grep -q 'color:#173F35!important' /tmp/gdr-map-voice.css
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-renter-experience.js?v=20261111-infinite-scroll1" -o /tmp/gdr-renter-experience.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-renter-experience.js?v=20261212-bhopal-locality-filter1" -o /tmp/gdr-renter-experience.js
           grep -q 'search_public_properties_for_assistant' /tmp/gdr-renter-experience.js
           grep -q 'p_limit:pageSize' /tmp/gdr-renter-experience.js
           grep -q 'p_offset:offset' /tmp/gdr-renter-experience.js
@@ -452,7 +452,7 @@ jobs:
           grep -q 'gdrx-finder' /tmp/gdr-renter-experience.css
           grep -q 'FINAL ACCEPTANCE FIX: three distinct renter dashboard identities' /tmp/gdr-renter-experience.css
           grep -q 'background:linear-gradient(135deg,#fffdf7 0%,#f7f0e2 58%,#efe4cf 100%)' /tmp/gdr-renter-experience.css
-          grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-root.html || grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-login.html || grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-index.html
+          grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-root.html || grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-login.html || grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-index.html
           grep -q 'gdr-renter-dashboard-visual-fix-v4' /tmp/gdr-live-root.html || grep -q 'gdr-renter-dashboard-visual-fix-v4' /tmp/gdr-live-login.html || grep -q 'gdr-renter-dashboard-visual-fix-v4' /tmp/gdr-live-index.html
           grep -q '<strong>Explore Nearby</strong>' /tmp/gdr-live-root.html || grep -q '<strong>Explore Nearby</strong>' /tmp/gdr-live-login.html || grep -q '<strong>Explore Nearby</strong>' /tmp/gdr-live-index.html
           grep -q 'gdrRenterPaymentsAction' /tmp/gdr-live-root.html || grep -q 'gdrRenterPaymentsAction' /tmp/gdr-live-login.html || grep -q 'gdrRenterPaymentsAction' /tmp/gdr-live-index.html
@@ -527,7 +527,7 @@ jobs:
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.txt?v=20261212-auto-pin-nearby-confirm1" -o /tmp/gdr-property-studio.html
           grep -q 'id="gdrStudioPanelStage"' /tmp/gdr-property-studio.html
           grep -q 'data-gdr-studio-panel="4"' /tmp/gdr-property-studio.html
-          grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-root.html || grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-login.html || grep -q 'gdr-renter-experience.js?v=20261111-infinite-scroll1' /tmp/gdr-live-index.html
+          grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-root.html || grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-login.html || grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-index.html
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.css?v=20261212-owner-nearby-shortlist1" -o /tmp/gdr-property-studio.css
           grep -q 'gdr-studio-topbar' /tmp/gdr-property-studio.css
           if grep -Eq 'gdr-studio-voice|gdrStudioVoice|gdr-studio-live-|gdrStudioLive|gdrStudioMicPulse|gdr-studio-mic-' /tmp/gdr-property-studio.css; then echo 'Owner voice-only Property Studio styles remain.'; exit 1; fi
