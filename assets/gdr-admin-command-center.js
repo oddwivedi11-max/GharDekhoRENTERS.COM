@@ -395,7 +395,9 @@
         ? rows.length + " listing(s) need location review. No property verification status has been changed."
         : "No missing-coordinate or known city-to-GPS mismatch records were found.";
       body.innerHTML = rows.length ? rows.map(row => {
-        const hasPoint = Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude));
+        const hasPoint = row.latitude !== null && row.latitude !== undefined && row.longitude !== null && row.longitude !== undefined &&
+          String(row.latitude).trim() !== "" && String(row.longitude).trim() !== "" &&
+          Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude));
         const gps = hasPoint ? Number(row.latitude).toFixed(6) + ", " + Number(row.longitude).toFixed(6) : "Not saved";
         const mapUrl = hasPoint
           ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(Number(row.latitude) + "," + Number(row.longitude))

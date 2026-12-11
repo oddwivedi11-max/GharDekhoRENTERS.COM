@@ -47,6 +47,7 @@ test('admin command center includes a protected property location review queue',
   assert.match(source, /data-admin-tab="locations"/);
   assert.match(source, /adminPanelLocations/);
   assert.match(source, /admin_get_property_location_review/);
+  assert.match(source, /row\.latitude !== null && row\.latitude !== undefined/);
   assert.match(source, /No property verification status has been changed/);
   const sql = read('supabase/migrations/20261211165000_admin_property_location_review_queue.sql');
   assert.match(sql, /public\.is_ghardekho_admin\(\)/i);
