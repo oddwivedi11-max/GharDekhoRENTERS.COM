@@ -7316,6 +7316,7 @@ function updateStayTypeFields() {
                 hashParams.get("reset") === "1";
 
             if (!hasRecoveryTokens) return false;
+            window.__gdPasswordRecovery = true;
 
             const resetMessage = document.getElementById("passwordResetMessage");
             const resetSection = document.getElementById("passwordResetSection");
