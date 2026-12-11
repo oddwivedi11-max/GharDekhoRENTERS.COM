@@ -896,55 +896,169 @@ async function saveActiveAccountRole(role) {
     return true;
 }
 
+function collectGoogleSignupDetails() {
+    if (window.__gdGoogleSignupSetupPromise) return window.__gdGoogleSignupSetupPromise;
+
+    window.__gdGoogleSignupSetupPromise = new Promise(resolve => {
+        const modal = document.createElement("div");
+        modal.id = "gdGoogleSignupSetupModal";
+        modal.style.cssText = "position:fixed;inset:0;z-index:1000000;display:grid;place-items:center;padding:18px;background:rgba(8,25,23,.72);backdrop-filter:blur(8px);";
+        modal.innerHTML = '<section role="dialog" aria-modal="true" aria-labelledby="gdGoogleSignupSetupTitle" style="width:min(100%,460px);max-height:92vh;overflow:auto;background:#fff;border:1px solid #dfe8e4;border-radius:22px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.28);color:#18201f;font-family:Inter,system-ui,sans-serif"><div style="width:42px;height:4px;border-radius:9px;background:#1f5f5b;margin-bottom:18px"></div><p style="margin:0 0 6px;color:#1f5f5b;font-size:11px;font-weight:900;letter-spacing:.14em">ONE-TIME ACCOUNT SETUP</p><h2 id="gdGoogleSignupSetupTitle" style="margin:0 0 8px;font-size:24px;line-height:1.2">Complete your GharDekho account</h2><p style="margin:0 0 20px;color:#65716d;font-size:14px">Add your mobile number and create a password once. You will not be asked again on future Google logins.</p><form id="gdGoogleSignupSetupForm" novalidate><label id="gdGoogleSignupNameRow" style="display:grid;gap:7px;margin:0 0 13px;font-size:13px;font-weight:750">Full name<input id="gdGoogleSignupName" type="text" maxlength="80" autocomplete="name" style="width:100%;min-height:48px;padding:12px;border:1px solid #d7e0dc;border-radius:11px;font:inherit"></label><label style="display:grid;gap:7px;margin:0 0 13px;font-size:13px;font-weight:750">Mobile number<span style="display:flex;align-items:center;border:1px solid #d7e0dc;border-radius:11px;overflow:hidden"><span style="padding:0 13px;background:#f2f6f4;min-height:48px;display:flex;align-items:center;color:#53615c">+91</span><input id="gdGoogleSignupPhone" type="tel" inputmode="numeric" maxlength="10" minlength="10" autocomplete="tel-national" placeholder="10-digit mobile number" required style="flex:1;min-width:0;min-height:48px;padding:12px;border:0;font:inherit"></span></label><label style="display:grid;gap:7px;margin:0 0 13px;font-size:13px;font-weight:750">Create password<input id="gdGoogleSignupPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required style="width:100%;min-height:48px;padding:12px;border:1px solid #d7e0dc;border-radius:11px;font:inherit"></label><label style="display:grid;gap:7px;margin:0 0 14px;font-size:13px;font-weight:750">Confirm password<input id="gdGoogleSignupConfirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required style="width:100%;min-height:48px;padding:12px;border:1px solid #d7e0dc;border-radius:11px;font:inherit"></label><p id="gdGoogleSignupSetupError" role="alert" aria-live="polite" style="min-height:20px;margin:0 0 10px;color:#b43b3b;font-size:13px"></p><button id="gdGoogleSignupSetupSubmit" type="submit" style="width:100%;min-height:50px;border:0;border-radius:12px;background:#155b52;color:#fff;font-weight:850;cursor:pointer">Complete account setup</button><p style="margin:12px 0 0;color:#7b8582;font-size:11px;text-align:center">Your password is securely handled by Supabase Authentication.</p></form></section>';
+        document.body.appendChild(modal);
+
+        const form = modal.querySelector("#gdGoogleSignupSetupForm");
+        const nameRow = modal.querySelector("#gdGoogleSignupNameRow");
+        const nameInput = modal.querySelector("#gdGoogleSignupName");
+        const phoneInput = modal.querySelector("#gdGoogleSignupPhone");
+        const passwordInput = modal.querySelector("#gdGoogleSignupPassword");
+        const confirmInput = modal.querySelector("#gdGoogleSignupConfirmPassword");
+        const errorNode = modal.querySelector("#gdGoogleSignupSetupError");
+        const submit = modal.querySelector("#gdGoogleSignupSetupSubmit");
+        const existingName = String(currentProfile?.name || "").trim();
+        const missingName = !existingName || existingName.toLowerCase() === String(currentUser?.email || "").toLowerCase();
+        nameRow.hidden = !missingName;
+        nameInput.required = missingName;
+        nameInput.value = missingName ? "" : existingName;
+        phoneInput.value = String(currentProfile?.phone || "").replace(/^\+91/, "").replace(/\D/g, "").slice(-10);
+
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            const name = String(nameInput.value || "").trim();
+            const phone = normalizePhone(phoneInput.value);
+            const password = String(passwordInput.value || "");
+            const confirmation = String(confirmInput.value || "");
+
+            if (missingName && (name.length < 2 || name.length > 80)) {
+                errorNode.textContent = "Enter your full name (2–80 characters).";
+                nameInput.focus();
+                return;
+            }
+            const phoneError = gharDekhoPhoneError(phone);
+            if (phoneError) {
+                errorNode.textContent = phoneError;
+                phoneInput.focus();
+                return;
+            }
+            if (password.length < 8) {
+                errorNode.textContent = "Password must be at least 8 characters.";
+                passwordInput.focus();
+                return;
+            }
+            if (password !== confirmation) {
+                errorNode.textContent = "Passwords do not match.";
+                confirmInput.focus();
+                return;
+            }
+
+            submit.disabled = true;
+            submit.textContent = "Saving securely...";
+            errorNode.textContent = "";
+            try {
+                const profileUpdate = { phone };
+                if (missingName) profileUpdate.name = name;
+                const { data: updatedProfile, error: profileError } = await withAuthTimeout(
+                    supabaseClient.from("users")
+                        .update(profileUpdate)
+                        .eq("id", currentUser.id)
+                        .select("id,name,email,phone,role,roles")
+                        .maybeSingle(),
+                    "Google signup profile setup",
+                    12000
+                );
+                if (profileError || !updatedProfile) {
+                    const message = String(profileError?.message || "");
+                    errorNode.textContent = /duplicate|unique|already registered/i.test(message)
+                        ? "This mobile number is already linked to another GharDekho account."
+                        : "Your mobile number could not be saved. Please check it and try again.";
+                    return;
+                }
+
+                currentProfile = updatedProfile;
+                const { data: updatedAuth, error: passwordError } = await withAuthTimeout(
+                    supabaseClient.auth.updateUser({
+                        password,
+                        data: { gdr_google_password_setup_complete: true }
+                    }),
+                    "Google signup password setup",
+                    12000
+                );
+                if (passwordError) {
+                    console.error("Google signup password setup failed:", passwordError);
+                    errorNode.textContent = getFriendlyAuthError(passwordError);
+                    return;
+                }
+
+                currentUser = updatedAuth?.user || currentUser;
+                modal.remove();
+                resolve(true);
+            } catch (error) {
+                console.error("Google signup details could not be saved:", error);
+                errorNode.textContent = "Setup could not be completed. Your Google session is safe; please try again.";
+            } finally {
+                if (modal.isConnected) {
+                    submit.disabled = false;
+                    submit.textContent = "Complete account setup";
+                }
+            }
+        });
+        phoneInput.focus();
+    });
+
+    return window.__gdGoogleSignupSetupPromise.finally(() => {
+        window.__gdGoogleSignupSetupPromise = null;
+    });
+}
+
 async function completePendingOAuthSignup() {
     if (sessionStorage.getItem("gd_pending_oauth_signup") !== "true") return true;
+    if (!currentUser || !currentProfile) {
+        showMessage("backendMessage", "Google sign-in succeeded, but your GharDekho profile is still loading. Please refresh to retry account setup.", "error");
+        return false;
+    }
+
     const selectedRole = sessionStorage.getItem("gd_pending_oauth_signup_role") === "owner" ? "owner" : "renter";
-    const phone = normalizePhone(sessionStorage.getItem("gd_pending_oauth_phone") || "");
-    const clearPending = () => {
-        sessionStorage.removeItem("gd_pending_oauth_signup");
-        sessionStorage.removeItem("gd_pending_oauth_signup_role");
-        sessionStorage.removeItem("gd_pending_oauth_phone");
-    };
+    const existingRoles = getAccountRoles(currentProfile);
+    const hadExistingProfile = existingRoles.length > 0 && isValidGharDekhoPhone(currentProfile.phone);
+    const providers = Array.isArray(currentUser.app_metadata?.providers) ? currentUser.app_metadata.providers : [];
+    const isGoogleOnlyAccount = providers.includes("google") && !providers.includes("email");
+    const passwordSetupComplete = currentUser.user_metadata?.gdr_google_password_setup_complete === true;
+    const needsPhone = !isValidGharDekhoPhone(currentProfile.phone);
+    const needsPassword = isGoogleOnlyAccount && !passwordSetupComplete;
 
-    if (!currentUser || !currentProfile || gharDekhoPhoneError(phone)) {
-        clearPending();
-        showMessage("backendMessage", "Google sign-in succeeded, but the signup phone details could not be verified. Please edit your profile and try again.", "error");
+    if (sessionStorage.getItem("gd_pending_oauth_setup_complete") !== "true" && (needsPhone || needsPassword)) {
+        const completed = await collectGoogleSignupDetails();
+        if (!completed) return false;
+        sessionStorage.setItem("gd_pending_oauth_setup_complete", "true");
+    }
+
+    let roleToActivate = selectedRole;
+    if (
+        hadExistingProfile &&
+        selectedRole === "owner" &&
+        existingRoles.includes("renter") &&
+        !existingRoles.includes("owner")
+    ) {
+        const consent = window.confirm(
+            "You already have a GharDekho Renter account. Would you also like to activate Owner access using this same account? Your Renter access will remain available."
+        );
+        if (!consent) roleToActivate = "renter";
+    }
+
+    const roleReady = await saveActiveAccountRole(roleToActivate);
+    if (!roleReady) {
+        showMessage("backendMessage", "Your Google account details are saved, but the selected dashboard access could not be verified. Please refresh and try again. No existing role was removed.", "error");
         return false;
     }
 
-    const { data: updatedProfile, error } = await supabaseClient
-        .from("users")
-        .update({ phone })
-        .eq("id", currentUser.id)
-        .select("id,name,email,phone,role,roles")
-        .maybeSingle();
-
-    if (error || !updatedProfile) {
-        clearPending();
-        showMessage("backendMessage", error?.message || "Your phone number could not be saved. Please use a different registered mobile number or edit your profile.", "error");
-        return false;
-    }
-
-    currentProfile = updatedProfile;
-    if (selectedRole === "owner") {
-        const ownerReady = await saveActiveAccountRole("owner");
-        if (!ownerReady) {
-            clearPending();
-            activeRole = "renter";
-            pendingLoginRole = "renter";
-            sessionStorage.setItem("gd_active_role", "renter");
-            sessionStorage.setItem("gd_pending_login_role", "renter");
-            showMessage("backendMessage", "Your Google account is ready as a Renter. Owner access could not be enabled yet; use List a Property → Enable Owner access from your Renter dashboard.", "error");
-            return false;
-        }
-    }
-
-    clearPending();
-    activeRole = selectedRole;
-    pendingLoginRole = selectedRole;
-    sessionStorage.setItem("gd_active_role", selectedRole);
-    sessionStorage.setItem("gd_pending_login_role", selectedRole);
-    sessionStorage.setItem("gd_login_destination", selectedRole);
+    sessionStorage.removeItem("gd_pending_oauth_signup");
+    sessionStorage.removeItem("gd_pending_oauth_signup_role");
+    sessionStorage.removeItem("gd_pending_oauth_phone");
+    sessionStorage.removeItem("gd_pending_oauth_setup_complete");
+    activeRole = roleToActivate;
+    pendingLoginRole = roleToActivate;
+    sessionStorage.setItem("gd_active_role", roleToActivate);
+    sessionStorage.setItem("gd_pending_login_role", roleToActivate);
+    sessionStorage.setItem("gd_login_destination", roleToActivate);
     return true;
 }
 
