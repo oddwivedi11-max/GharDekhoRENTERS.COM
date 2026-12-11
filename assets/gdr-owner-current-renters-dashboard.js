@@ -123,6 +123,293 @@
         .gdr-ocr-building{min-height:85px}
         .gdr-ocr-footer{font-size:8px;letter-spacing:.07em}
       }
+
+      /* Premium Current Renters workspace — warm ivory, forest green and quiet brass. */
+      #gdrOwnerCurrentRentersPage{
+        padding:clamp(13px,2.2vw,30px)!important;
+        background:
+          radial-gradient(circle at 96% 0%,rgba(34,104,77,.09),transparent 28rem),
+          linear-gradient(180deg,#f6f8f3 0%,#eef3ed 100%)!important;
+        color:#1c332a!important;
+        overscroll-behavior:contain;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-shell{
+        width:min(1260px,100%)!important;
+        min-height:calc(100vh - 60px)!important;
+        gap:19px!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-brandbar{
+        display:flex!important;align-items:center!important;justify-content:space-between!important;
+        gap:16px!important;padding:2px 2px 14px!important;
+        border-bottom:1px solid #dbe6dc!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-brandbar .gdr-ocr-brand{display:flex!important}
+      #gdrOwnerCurrentRentersPage .gdr-ocr-brandmark{
+        width:46px!important;height:46px!important;flex:0 0 46px!important;
+        border:1px solid #c5d8c8!important;border-radius:15px!important;
+        background:linear-gradient(145deg,#1e5943,#103b2c)!important;color:#f5f8ee!important;
+        font:950 13px/1 "Arial Black",sans-serif!important;letter-spacing:.02em!important;
+        box-shadow:0 5px 0 #0b2c20,0 10px 18px rgba(18,60,42,.16)!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-brandname{
+        margin:0!important;color:#153e30!important;font-family:inherit!important;
+        font-size:16px!important;font-weight:950!important;letter-spacing:.12em!important;
+        text-shadow:none!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-brandtag{
+        margin:5px 0 0!important;color:#7d8e7c!important;font-family:inherit!important;
+        font-size:9px!important;font-weight:850!important;letter-spacing:.13em!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-home{
+        display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;
+        width:auto!important;min-width:0!important;min-height:44px!important;padding:0 16px!important;
+        border:1px solid #bfd4c3!important;border-radius:13px!important;
+        background:linear-gradient(180deg,#fff,#f5f8f2)!important;color:#1b5b41!important;
+        font:850 12px/1 inherit!important;white-space:nowrap!important;
+        box-shadow:0 3px 0 #e0e9df,0 8px 18px rgba(24,70,47,.07)!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-home-icon{font-size:18px!important}
+      #gdrOwnerCurrentRentersPage .gdr-ocr-head{
+        display:flex!important;align-items:flex-end!important;justify-content:space-between!important;
+        gap:18px!important;margin:0!important;padding:3px 2px 0!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-kicker{
+        margin:0 0 8px!important;color:#9b7741!important;font-size:10px!important;
+        font-weight:950!important;letter-spacing:.19em!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-title{
+        margin:0!important;color:#153f30!important;font-size:clamp(29px,4.2vw,42px)!important;
+        font-weight:950!important;letter-spacing:-.055em!important;line-height:1.02!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-subtitle{
+        max-width:680px!important;margin:9px 0 0!important;color:#687b70!important;
+        font-size:14px!important;line-height:1.6!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-head-status{
+        display:inline-flex!important;align-items:center!important;gap:8px!important;flex:0 0 auto!important;
+        min-height:34px!important;padding:0 12px!important;border:1px solid #c9decf!important;
+        border-radius:999px!important;background:#eff7ef!important;color:#286246!important;
+        font-size:9px!important;font-weight:950!important;letter-spacing:.12em!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-head-status i{
+        width:7px!important;height:7px!important;border-radius:50%!important;background:#3c9b63!important;
+        box-shadow:0 0 0 4px rgba(60,155,99,.12)!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-stats{
+        display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+        gap:13px!important;margin:0!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-stat{
+        min-width:0!important;padding:17px 18px 16px!important;
+        border:1px solid #dce7dc!important;border-radius:19px!important;
+        background:linear-gradient(150deg,#fff 0%,#f8faf5 100%)!important;
+        box-shadow:0 8px 22px rgba(24,62,43,.055),inset 0 1px 0 #fff!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-stat-top{
+        display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-stat small{
+        color:#829183!important;font-size:9px!important;font-weight:950!important;
+        letter-spacing:.13em!important;line-height:1.35!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-stat-icon{
+        display:grid!important;place-items:center!important;width:31px!important;height:31px!important;flex:0 0 31px!important;
+        border:1px solid #d3e2d4!important;border-radius:11px!important;
+        background:#edf5ec!important;color:#286348!important;font-size:17px!important;font-weight:900!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-stat strong{
+        display:block!important;margin:10px 0 0!important;color:#183f30!important;
+        font-size:clamp(23px,2.6vw,31px)!important;font-weight:950!important;
+        letter-spacing:-.045em!important;line-height:1.08!important;overflow-wrap:anywhere!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-stat em{
+        display:block!important;margin:6px 0 0!important;color:#819083!important;
+        font-size:10px!important;font-style:normal!important;line-height:1.45!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-content{
+        display:grid!important;grid-template-columns:minmax(0,1.55fr) minmax(290px,.82fr)!important;
+        gap:17px!important;align-items:start!important;flex:1 0 auto!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-list{
+        min-width:0!important;padding:clamp(16px,2.2vw,23px)!important;
+        border:1px solid #dce6dc!important;border-radius:22px!important;
+        background:linear-gradient(180deg,#fff 0%,#fcfdf9 100%)!important;
+        box-shadow:0 12px 30px rgba(26,65,44,.06)!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-list .premium-section-heading{margin-bottom:14px!important}
+      #gdrOwnerCurrentRentersPage .gdr-ocr-list #ownerOccupancyContainer{margin-top:14px!important}
+      #gdrOwnerCurrentRentersPage .gdr-ocr-list .gd-current-renter-card,
+      #gdrOwnerCurrentRentersPage .gdr-ocr-list .gd-current-renter-card-v2{
+        border-color:#e0e9e0!important;border-radius:16px!important;
+        box-shadow:0 5px 15px rgba(22,61,40,.045)!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-list .gd-renter-empty{
+        position:relative!important;display:grid!important;justify-items:center!important;
+        gap:11px!important;min-height:230px!important;margin:0!important;padding:30px 20px!important;
+        overflow:hidden!important;text-align:center!important;
+        border:1px dashed #bcd2c0!important;border-radius:19px!important;
+        background:
+          radial-gradient(circle at 50% 0%,rgba(59,133,87,.09),transparent 68%),
+          linear-gradient(180deg,#f8fbf6 0%,#f1f7ef 100%)!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-list .gd-renter-empty:before{
+        content:"OCCUPANCY STATUS"!important;display:block!important;
+        color:#77917a!important;font-size:9px!important;font-weight:950!important;letter-spacing:.18em!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-list .gd-renter-empty-icon{
+        display:grid!important;place-items:center!important;width:62px!important;height:62px!important;
+        margin:0!important;border:1px solid #c7ddca!important;border-radius:20px!important;
+        background:linear-gradient(145deg,#e5f1e3,#f8fbf4)!important;color:#2b6948!important;
+        font-size:29px!important;box-shadow:0 7px 18px rgba(34,93,57,.10)!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-list .gd-renter-empty strong{
+        display:block!important;margin:0!important;color:#1c4b35!important;
+        font-size:21px!important;font-weight:950!important;letter-spacing:-.025em!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-list .gd-renter-empty p{
+        max-width:500px!important;margin:0!important;color:#728477!important;
+        font-size:13px!important;line-height:1.7!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-side{display:flex!important;flex-direction:column!important;gap:14px!important;min-width:0!important}
+      #gdrOwnerCurrentRentersPage .gdr-ocr-sidecard{
+        min-width:0!important;padding:19px!important;border:1px solid #dce7dc!important;
+        border-radius:20px!important;background:linear-gradient(155deg,#fff 0%,#f8faf5 100%)!important;
+        box-shadow:0 10px 25px rgba(24,62,43,.05)!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-side-kicker{
+        margin:0 0 7px!important;color:#9a7847!important;font-size:9px!important;
+        font-weight:950!important;letter-spacing:.17em!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-sidecard h2{
+        margin:0!important;color:#1c4432!important;font-size:18px!important;
+        font-weight:900!important;letter-spacing:-.035em!important;line-height:1.2!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-side-desc{
+        margin:7px 0 0!important;color:#7a897c!important;font-size:11px!important;line-height:1.55!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-side-metrics{
+        display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+        gap:9px!important;margin:15px 0 0!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-side-metric{
+        min-width:0!important;padding:13px!important;border:1px solid #e0e9df!important;
+        border-radius:14px!important;background:#f4f8f1!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-side-metric small{
+        display:block!important;color:#879586!important;font-size:8px!important;
+        font-weight:950!important;letter-spacing:.10em!important;line-height:1.4!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-side-number{
+        display:block!important;margin:8px 0 3px!important;color:#1a5036!important;
+        font-size:clamp(19px,2vw,25px)!important;font-weight:950!important;
+        letter-spacing:-.045em!important;overflow-wrap:anywhere!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-side-metric span{
+        display:block!important;color:#89978a!important;font-size:9px!important;line-height:1.4!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-side-footnote{
+        display:flex!important;align-items:flex-start!important;gap:8px!important;
+        margin:12px 0 0!important;color:#718273!important;font-size:10px!important;line-height:1.55!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-side-footnote span{
+        display:grid!important;place-items:center!important;flex:0 0 16px!important;width:16px!important;height:16px!important;
+        border-radius:50%!important;background:#e5f0e3!important;color:#39704b!important;
+        font-size:10px!important;font-weight:950!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-guide-list{
+        display:grid!important;gap:0!important;margin:13px 0 0!important;padding:0!important;list-style:none!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-guide-item{
+        display:grid!important;grid-template-columns:31px minmax(0,1fr)!important;
+        gap:10px!important;align-items:start!important;padding:12px 0!important;
+        border-top:1px solid #e8eee6!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-guide-index{
+        display:grid!important;place-items:center!important;width:29px!important;height:29px!important;
+        border:1px solid #d2e2d1!important;border-radius:10px!important;background:#eef5eb!important;
+        color:#34704c!important;font-size:9px!important;font-weight:950!important;letter-spacing:.04em!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-guide-item strong{
+        display:block!important;margin:1px 0 4px!important;color:#294d38!important;
+        font-size:11px!important;font-weight:900!important;line-height:1.35!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-guide-item small{
+        display:block!important;color:#829083!important;font-size:10px!important;line-height:1.55!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-note-card{
+        display:flex!important;align-items:flex-start!important;gap:11px!important;
+        padding:15px!important;border:1px solid #244e3c!important;border-radius:17px!important;
+        background:linear-gradient(145deg,#194a35,#103827)!important;
+        box-shadow:0 8px 18px rgba(16,56,39,.13)!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-note-icon{
+        display:grid!important;place-items:center!important;flex:0 0 29px!important;width:29px!important;height:29px!important;
+        border-radius:10px!important;background:rgba(218,239,207,.14)!important;color:#d9edc9!important;font-size:15px!important;font-weight:950!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-note-card strong{
+        display:block!important;color:#f5f9ef!important;font-size:11px!important;font-weight:900!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-note-card p{
+        margin:4px 0 0!important;color:#c6d8c9!important;font-size:10px!important;line-height:1.55!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-footer{
+        display:flex!important;align-items:center!important;justify-content:space-between!important;
+        gap:12px!important;padding:12px 3px 3px!important;border-top:1px solid #dbe6dc!important;
+        color:#8b998b!important;font-size:9px!important;font-weight:850!important;letter-spacing:.13em!important;
+      }
+      #gdrOwnerCurrentRentersPage .gdr-ocr-footer i{color:#b39a69!important;font-style:normal!important}
+      @media(max-width:850px){
+        #gdrOwnerCurrentRentersPage .gdr-ocr-content{grid-template-columns:1fr!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-side{display:grid!important;grid-template-columns:1fr 1fr!important;align-items:start!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-note-card{grid-column:1/-1!important}
+      }
+      @media(max-width:700px){
+        #gdrOwnerCurrentRentersPage{padding:max(12px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom))!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-shell{min-height:0!important;gap:14px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-brandbar{align-items:center!important;flex-wrap:nowrap!important;padding:0 0 12px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-brand{gap:9px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-brandmark{width:40px!important;height:40px!important;flex-basis:40px!important;border-radius:13px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-brandname{font-size:13px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-brandtag{max-width:180px!important;font-size:7px!important;letter-spacing:.10em!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-brandbar>.gdr-ocr-home{width:auto!important;min-height:39px!important;padding:0 10px!important;font-size:10px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-head{align-items:flex-start!important;flex-direction:column!important;gap:9px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-title{font-size:30px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-subtitle{max-width:100%!important;margin-top:7px!important;font-size:12px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-head-status{min-height:29px!important;font-size:8px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-stats{grid-template-columns:1fr 1fr!important;gap:8px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-stat{padding:12px!important;border-radius:16px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-stat:last-child{grid-column:1/-1!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-stat small{font-size:8px!important;letter-spacing:.08em!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-stat-icon{width:27px!important;height:27px!important;flex-basis:27px!important;border-radius:9px!important;font-size:14px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-stat strong{font-size:21px!important;margin-top:8px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-stat em{font-size:9px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-content{grid-template-columns:1fr!important;gap:11px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-list{padding:13px!important;border-radius:18px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-list .gd-renter-empty{min-height:195px!important;padding:22px 14px!important;gap:9px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-list .gd-renter-empty-icon{width:54px!important;height:54px!important;border-radius:17px!important;font-size:25px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-list .gd-renter-empty strong{font-size:18px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-list .gd-renter-empty p{font-size:11px!important;line-height:1.6!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-side{display:grid!important;grid-template-columns:1fr!important;gap:11px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-sidecard{padding:16px!important;border-radius:18px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-side-metrics{gap:8px!important;margin-top:12px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-side-metric{padding:11px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-side-number{font-size:21px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-note-card{grid-column:auto!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-footer{font-size:8px!important;letter-spacing:.08em!important}
+      }
+      @media(max-width:380px){
+        #gdrOwnerCurrentRentersPage .gdr-ocr-brandtag{max-width:132px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-home{gap:5px!important;padding:0 8px!important;font-size:9px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-title{font-size:27px!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-side-metrics{grid-template-columns:1fr!important}
+        #gdrOwnerCurrentRentersPage .gdr-ocr-stat strong{font-size:19px!important}
+      }
+      @media(prefers-reduced-motion:reduce){
+        #gdrOwnerCurrentRentersPage *,#gdrOwnerCurrentRentersPage *::before,#gdrOwnerCurrentRentersPage *::after{
+          scroll-behavior:auto!important;transition:none!important;animation:none!important;
+        }
+      }
+
     `;
     document.head.appendChild(style);
   }
@@ -192,7 +479,7 @@
         page = document.createElement("section");
         page.id = "gdrOwnerCurrentRentersPage";
         page.setAttribute("aria-label", "Current Renters dashboard");
-        page.innerHTML = '<div class="gdr-ocr-shell"><div class="gdr-ocr-brandbar"><div class="gdr-ocr-brand"><span class="gdr-ocr-brandmark">GDR</span><div><p class="gdr-ocr-brandname">GDR RENTERS</p><p class="gdr-ocr-brandtag">Rental operations / owner console</p></div></div><button type="button" class="gdr-ocr-home" id="gdrOcrHome"><span class="gdr-ocr-home-icon" aria-hidden="true">⌂</span><span>Back to Home</span></button></div><header class="gdr-ocr-head"><div><p class="gdr-ocr-kicker">OWNER WORKSPACE / TENANCY</p><h1 class="gdr-ocr-title">Current Renters</h1><p class="gdr-ocr-subtitle">Your active tenants, rental details and monthly rent overview.</p></div></header><div class="gdr-ocr-stats" id="gdrOcrStats"><article class="gdr-ocr-stat"><small>ACTIVE RENTERS</small><strong>—</strong><em>Loading live records</em></article><article class="gdr-ocr-stat"><small>MONTHLY RENT EXPECTED</small><strong>—</strong><em>Based on active tenancies</em></article><article class="gdr-ocr-stat"><small>RENT RECEIVED THIS MONTH</small><strong>—</strong><em>Owner-recorded receipts only</em></article></div><div class="gdr-ocr-content"><div class="gdr-ocr-list" id="gdrOcrList"></div><aside class="gdr-ocr-side"><section class="gdr-ocr-sidecard"><p class="gdr-ocr-side-kicker">TENANCY SNAPSHOT</p><h2>Portfolio at a glance</h2><strong class="gdr-ocr-side-number" id="gdrOcrSideRenters">—</strong><p>Active rental relationships linked to your owner account.</p><strong class="gdr-ocr-side-number" id="gdrOcrSideExpected">—</strong><p>Combined monthly base rent from active properties.</p></section><section class="gdr-ocr-sidecard"><p class="gdr-ocr-side-kicker">QUICK GUIDE</p><h2>Manage with clarity</h2><p>Open any renter card to view their profile, update contact details, manage additional charges, record partial or full rent receipts, and configure due dates and late-fee rules.</p></section><div class="gdr-ocr-building" aria-hidden="true"></div></aside></div><footer class="gdr-ocr-footer"><span>GDR RENTERS · GHARDEKHO</span><span>OWNER MANAGEMENT SPACE</span></footer></div>';
+        page.innerHTML = '<div class="gdr-ocr-shell"> <div class="gdr-ocr-brandbar"> <div class="gdr-ocr-brand"> <span class="gdr-ocr-brandmark">GDR</span> <div> <p class="gdr-ocr-brandname">GHARDEKHO</p> <p class="gdr-ocr-brandtag">OWNER CONSOLE · RENTAL OPERATIONS</p> </div> </div> <button type="button" class="gdr-ocr-home" id="gdrOcrHome"> <span class="gdr-ocr-home-icon" aria-hidden="true">←</span> <span>Owner Dashboard</span> </button> </div> <header class="gdr-ocr-head"> <div class="gdr-ocr-head-copy"> <p class="gdr-ocr-kicker">OWNER WORKSPACE <span aria-hidden="true">/</span> TENANCY</p> <h1 class="gdr-ocr-title">Current Renters</h1> <p class="gdr-ocr-subtitle">Your active tenants, monthly rent and recorded receipts — organised in one clear workspace.</p> </div> <div class="gdr-ocr-head-status"><i aria-hidden="true"></i><span>LIVE ACCOUNT SUMMARY</span></div> </header> <div class="gdr-ocr-stats" id="gdrOcrStats"> <article class="gdr-ocr-stat"> <div class="gdr-ocr-stat-top"><small>ACTIVE RENTERS</small><span class="gdr-ocr-stat-icon" aria-hidden="true">⌂</span></div> <strong>—</strong><em>Current occupancy records</em> </article> <article class="gdr-ocr-stat"> <div class="gdr-ocr-stat-top"><small>MONTHLY RENT EXPECTED</small><span class="gdr-ocr-stat-icon" aria-hidden="true">₹</span></div> <strong>—</strong><em>Combined base rent for active tenancies</em> </article> <article class="gdr-ocr-stat"> <div class="gdr-ocr-stat-top"><small>RENT RECEIVED THIS MONTH</small><span class="gdr-ocr-stat-icon" aria-hidden="true">↗</span></div> <strong>—</strong><em>Owner-recorded receipts</em> </article> </div> <div class="gdr-ocr-content"> <div class="gdr-ocr-list" id="gdrOcrList"></div> <aside class="gdr-ocr-side"> <section class="gdr-ocr-sidecard gdr-ocr-snapshot-card"> <div class="gdr-ocr-card-heading"> <p class="gdr-ocr-side-kicker">PORTFOLIO SNAPSHOT</p> <h2>Tenancy at a glance</h2> <p class="gdr-ocr-side-desc">A quick view of the active rental relationships linked to your owner account.</p> </div> <div class="gdr-ocr-side-metrics"> <div class="gdr-ocr-side-metric"> <small>ACTIVE RENTERS</small> <strong class="gdr-ocr-side-number" id="gdrOcrSideRenters">—</strong> <span>Current records</span> </div> <div class="gdr-ocr-side-metric"> <small>MONTHLY BASE RENT</small> <strong class="gdr-ocr-side-number" id="gdrOcrSideExpected">—</strong> <span>Expected from active tenancies</span> </div> </div> <p class="gdr-ocr-side-footnote"><span aria-hidden="true">i</span> Only properties with an active rental record are counted as occupied.</p> </section> <section class="gdr-ocr-sidecard gdr-ocr-guide-card"> <p class="gdr-ocr-side-kicker">OWNER QUICK GUIDE</p> <h2>Manage every tenancy with confidence</h2> <p class="gdr-ocr-side-desc">Use each renter record to keep essential rental tasks organised.</p> <ol class="gdr-ocr-guide-list"> <li class="gdr-ocr-guide-item"> <span class="gdr-ocr-guide-index">01</span> <div><strong>Review renter details</strong><small>Open a renter card to view the profile and update contact information.</small></div> </li> <li class="gdr-ocr-guide-item"> <span class="gdr-ocr-guide-index">02</span> <div><strong>Record rent received</strong><small>Capture partial or full receipts and review monthly collections.</small></div> </li> <li class="gdr-ocr-guide-item"> <span class="gdr-ocr-guide-index">03</span> <div><strong>Manage charges and due dates</strong><small>Update additional charges, rent due dates and late-fee rules.</small></div> </li> </ol> </section> <section class="gdr-ocr-note-card"> <span class="gdr-ocr-note-icon" aria-hidden="true">✓</span> <div><strong>Clear occupancy records</strong><p>A property is treated as occupied only while an active rental record exists.</p></div> </section> </aside> </div> <footer class="gdr-ocr-footer"> <span>GDR RENTERS <i aria-hidden="true">·</i> GHARDEKHO</span> <span>OWNER MANAGEMENT</span> </footer> </div>';
         document.body.appendChild(page);
         $("gdrOcrHome").addEventListener("click", function(event){event.preventDefault();event.stopPropagation();close();});
       }
@@ -209,9 +496,9 @@
       const data = await stats();
       if ($("gdrOcrStats")) {
         $("gdrOcrStats").innerHTML =
-          '<article class="gdr-ocr-stat"><small>ACTIVE RENTERS</small><strong>' + data.renters + '</strong><em>Live occupancy records</em></article>' +
-          '<article class="gdr-ocr-stat"><small>MONTHLY RENT EXPECTED</small><strong>' + money(data.expected) + '</strong><em>Combined base rent for active renters</em></article>' +
-          '<article class="gdr-ocr-stat"><small>RENT RECEIVED THIS MONTH</small><strong>' + (data.received === null ? "—" : money(data.received)) + '</strong><em>' + (data.received === null ? "Receipt summary unavailable" : "Owner-recorded ledger receipts") + '</em></article>';
+          '<article class="gdr-ocr-stat"><div class="gdr-ocr-stat-top"><small>ACTIVE RENTERS</small><span class="gdr-ocr-stat-icon" aria-hidden="true">⌂</span></div><strong>' + data.renters + '</strong><em>Live occupancy records</em></article>' +
+          '<article class="gdr-ocr-stat"><div class="gdr-ocr-stat-top"><small>MONTHLY RENT EXPECTED</small><span class="gdr-ocr-stat-icon" aria-hidden="true">₹</span></div><strong>' + money(data.expected) + '</strong><em>Combined base rent for active renters</em></article>' +
+          '<article class="gdr-ocr-stat"><div class="gdr-ocr-stat-top"><small>RENT RECEIVED THIS MONTH</small><span class="gdr-ocr-stat-icon" aria-hidden="true">↗</span></div><strong>' + (data.received === null ? "—" : money(data.received)) + '</strong><em>' + (data.received === null ? "Receipt summary unavailable" : "Owner-recorded ledger receipts") + '</em></article>'
         $("gdrOcrSideRenters").textContent = data.renters;
         $("gdrOcrSideExpected").textContent = money(data.expected);
       }
