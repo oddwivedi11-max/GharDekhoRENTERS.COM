@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
 const root = path.join(__dirname, "..");
@@ -113,13 +114,31 @@ test("Property Studio drafts never persist address, PIN or precise coordinates",
  
 test("Studio layout is loaded from a separately deployed text fragment asset", () => {
   assert.match(studio, /gdr-property-studio\.txt\?v=\"\+VERSION/);
-  assert.match(studio, /const VERSION="20261211-owner-stepper-tabs-clickable1"/);
+  assert.match(studio, /const VERSION="20261211-hostel-beds-auto-normalize1"/);
   assert.ok(read("assets/gdr-property-studio.txt").includes('<section class="gdr-studio-panel" data-gdr-studio-panel="4" hidden>'));
   assert.doesNotMatch(read("assets/gdr-property-studio.txt"), /^\s*data-gdr-studio-panel="4" hidden>/m);
   assert.match(read("assets/gdr-property-studio.txt"), /gdrStudioPhotoFiles/);
   assert.match(read("assets/gdr-property-studio.txt"), /gdrStudioFurnishing/);
   assert.match(studioMarkup, /For the most accurate property location, use the “Current Location” feature while you are at the property\./);
   assert.match(studioCss, /\.gdr-studio-location-guidance/);
+});
+
+test("PG and Hostel bed counts are normalized and invalid counts identify the exact field",()=>{
+  const helperStart=studio.indexOf("function normalizeStayBedCounts(");
+  const helperEnd=studio.indexOf("\nfunction validateStep",helperStart);
+  assert.ok(helperStart>=0&&helperEnd>helperStart);
+  const normalize=vm.runInNewContext(studio.slice(helperStart,helperEnd)+"\nnormalizeStayBedCounts");
+  assert.equal(JSON.stringify(normalize("2","3")),JSON.stringify({valid:true,total:3,available:3,adjusted:true}));
+  assert.equal(JSON.stringify(normalize("4","2")),JSON.stringify({valid:true,total:4,available:2,adjusted:false}));
+  assert.equal(normalize("","2").field,"total");
+  assert.equal(normalize("2","").field,"available");
+  assert.equal(normalize("1001","1").field,"total");
+  assert.equal(normalize("2","1001").field,"available");
+  assert.match(studio,/Choose a room type before continuing/);
+  assert.match(studio,/Choose who can stay before continuing/);
+  assert.match(studio,/state\.totalBeds=String\(bedCounts\.total\)/);
+  assert.match(studio,/if\(bedCounts\.adjusted\)/);
+  assert.match(studioMarkup,/Available beds cannot exceed total beds; total beds will adjust automatically when needed\./);
 });
 
 test("renter preview shows actual nearby place names, categories and distances", () => {
@@ -234,7 +253,7 @@ test("Owner Property Studio assets are loaded once and deployment patcher keeps 
  assert.ok(html.includes("gdr-property-studio.css") || patcher.includes("css_ref_v6"));
  assert.match(patcher,/if css_ref_v6 not in source:/);
  assert.match(patcher,/Normalized Property Studio controller include to exactly one script tag/);
- assert.match(patcher,/gdr-property-studio\.js\?v=20261211-owner-stepper-tabs-clickable1/);
+ assert.match(patcher,/gdr-property-studio\.js\?v=20261211-hostel-beds-auto-normalize1/);
  assert.match(patcher,/gdr-property-studio\.css\?v=20261211-owner-stepper-tabs1/);
  assert.match(patcher,/20261109-start-listing-resetfix2/);
  assert.match(patcher,/20261109-start-listing-clickfix1/);

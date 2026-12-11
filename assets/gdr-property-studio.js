@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="20261211-owner-stepper-tabs-clickable1";
+const VERSION="20261211-hostel-beds-auto-normalize1";
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const state={
@@ -871,6 +871,17 @@ function renderPropertyIdentityPreview(){
  const price=rent&&Number(rent)>0?formatINR(rent)+" / month":"Add monthly rent";
  box.innerHTML='<article class="gdr-studio-identity-card"><div class="gdr-studio-identity-image"><img src="'+escapeHtml(cover)+'" alt="Property cover preview"></div><div class="gdr-studio-identity-card-body"><span class="gdr-studio-preview-kicker">YOUR GHARDEKHO LISTING</span><span class="gdr-studio-identity-badge">'+escapeHtml(category)+'</span><h3>'+escapeHtml(name||"Your property name will appear here")+'</h3><p class="gdr-studio-identity-location">'+escapeHtml(locality||"Your property locality will appear here")+'</p><strong class="gdr-studio-preview-rent">'+escapeHtml(price)+'</strong><div class="gdr-studio-identity-meta"><span>'+escapeHtml(configuration)+'</span><span>'+escapeHtml(furnishing)+'</span></div></div></article>';
 }
+function normalizeStayBedCounts(totalValue,availableValue){
+ const totalText=String(totalValue??"").trim();
+ const availableText=String(availableValue??"").trim();
+ if(!/^\d+$/.test(totalText))return {valid:false,field:"total"};
+ const total=Number(totalText);
+ if(total<1||total>1000)return {valid:false,field:"total"};
+ if(!/^\d+$/.test(availableText))return {valid:false,field:"available"};
+ const available=Number(availableText);
+ if(available>1000)return {valid:false,field:"available"};
+ return {valid:true,total:Math.max(total,available),available,adjusted:available>total};
+}
 function validateStep(step,options){
  const strictLocation=!!(options&&options.strictLocation===true);
  if(step===0){
@@ -888,9 +899,26 @@ function validateStep(step,options){
    state.roomType=room&&room.value||"";state.gender=gender&&gender.value||"";
    state.totalBeds=total&&total.value||"";state.availableBeds=available&&available.value||"";
    state.foodIncluded=$("#gdrStudioFoodIncluded")?.value||"";
-   if(!state.roomType||!state.gender||!state.totalBeds||!state.availableBeds||Number(state.availableBeds)>Number(state.totalBeds)){
-    message("Please complete the room type, preference and bed details.","error");return false;
+   if(!state.roomType){
+    if(room){room.setAttribute("aria-invalid","true");room.focus();}
+    message("Choose a room type before continuing.","error");return false;
    }
+   if(!state.gender){
+    if(gender){gender.setAttribute("aria-invalid","true");gender.focus();}
+    message("Choose who can stay before continuing.","error");return false;
+   }
+   const bedCounts=normalizeStayBedCounts(total&&total.value,available&&available.value);
+   if(!bedCounts.valid){
+    const invalidField=bedCounts.field==="total"?total:available;
+    if(invalidField){invalidField.setAttribute("aria-invalid","true");invalidField.focus();}
+    message(bedCounts.field==="total"?"Enter a whole-number total bed count from 1 to 1000.":"Enter a whole-number available bed count from 0 to 1000.","error");
+    return false;
+   }
+   if(total){total.value=String(bedCounts.total);total.removeAttribute("aria-invalid");}
+   if(available){available.value=String(bedCounts.available);available.removeAttribute("aria-invalid");}
+   state.totalBeds=String(bedCounts.total);
+   state.availableBeds=String(bedCounts.available);
+   if(bedCounts.adjusted)renderPropertyIdentityPreview();
   }
  }
  if(step===1){

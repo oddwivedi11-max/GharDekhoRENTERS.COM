@@ -51,7 +51,7 @@
           <label class="gdr-studio-field"><span>Room type</span><select id="gdrStudioRoomType" autocomplete="off"><option value="">Choose room type</option><option value="Single">Single</option><option value="Double">Double sharing</option><option value="Triple">Triple sharing</option><option value="Shared">Shared room</option></select></label>
           <label class="gdr-studio-field"><span>Who can stay?</span><select id="gdrStudioGender" autocomplete="off"><option value="">Choose preference</option><option value="Any">Anyone</option><option value="Male">Male</option><option value="Female">Female</option></select></label>
           <label class="gdr-studio-field"><span>Total beds</span><input id="gdrStudioTotalBeds" type="number" autocomplete="off" min="1" max="1000" inputmode="numeric" placeholder="e.g. 10"></label>
-          <label class="gdr-studio-field"><span>Available beds</span><input id="gdrStudioAvailableBeds" type="number" autocomplete="off" min="0" max="1000" inputmode="numeric" placeholder="e.g. 7"></label>
+          <label class="gdr-studio-field"><span>Available beds</span><input id="gdrStudioAvailableBeds" type="number" autocomplete="off" min="0" max="1000" inputmode="numeric" placeholder="e.g. 7"><small>Available beds cannot exceed total beds; total beds will adjust automatically when needed.</small></label>
           <label class="gdr-studio-field"><span>Meals</span><select id="gdrStudioFoodIncluded" autocomplete="off"><option value="">Not specified</option><option value="yes">Meals included</option><option value="no">No meals</option></select></label>
         </div>
       </div>
