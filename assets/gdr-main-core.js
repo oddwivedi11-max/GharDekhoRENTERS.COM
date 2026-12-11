@@ -1056,7 +1056,7 @@ async function completePendingOAuthSignupInternal() {
     const signupStartedAt = Number(sessionStorage.getItem("gd_pending_oauth_signup_started_at") || 0);
     const authCreatedAt = Date.parse(currentUser.created_at || "");
     const accountCreatedDuringThisSignup = !!signupStartedAt && Number.isFinite(authCreatedAt) &&
-        Math.abs(authCreatedAt - signupStartedAt) <= 5 * 60 * 1000;
+        authCreatedAt >= signupStartedAt - 2 * 60 * 1000 && authCreatedAt <= signupStartedAt + 60 * 60 * 1000;
     const hadExistingProfile = !accountCreatedDuringThisSignup && existingRoles.length > 0;
     const providers = Array.isArray(currentUser.app_metadata?.providers) ? currentUser.app_metadata.providers : [];
     const isGoogleOnlyAccount = (providers.includes("google") || currentUser.app_metadata?.provider === "google") && !providers.includes("email");
