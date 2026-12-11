@@ -644,7 +644,7 @@
   }
 
   function removeDashboardSupportLaunchers() {
-    // The dashboard-level Report a problem card is retired for both roles.
+    // Remove retired dashboard-level support shortcuts for both roles.
     // Keep the support centre, ticket history and admin support controls intact.
     const launcherSelector = "[data-gdr-user-support-launch],.gdr-cc-support-launch,#gdrxSupport,[data-renter-report-problem]";
     ["#ownerDashboard", "#renterDashboard"].forEach(dashboardSelector => {
