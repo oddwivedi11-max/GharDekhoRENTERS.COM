@@ -12,7 +12,7 @@ const stepperMarkup = stepperStart >= 0 && stepperEnd >= 6
   ? markup.slice(stepperStart, stepperEnd)
   : "";
 const start = source.indexOf("function goToStep(");
-const end = source.indexOf("\\nfunction initStepSwipe", start);
+const end = source.indexOf("\nfunction initStepSwipe, start);
 if (!stepperMarkup || start < 0 || end <= start) {
   throw new Error("Could not extract the real Property Studio stepper or navigation function.");
 }
@@ -50,7 +50,7 @@ test("Owner can open each Property Studio page from the top step buttons without
         'function saveDraft(){}',
         goToStepFunction,
         'root.addEventListener("click",event=>{const step=event.target.closest("[data-gdr-studio-goto]");if(step)goToStep(Number(step.dataset.gdrStudioGoto));});'
-      ].join("\\n")
+      ].join("\n")
     });
 
     const steps = page.locator("#gdrPropertyStudio [data-gdr-studio-goto]");
