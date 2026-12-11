@@ -45,7 +45,11 @@ test("existing Google users are not forced through first-time signup setup", () 
   assert.ok(start >= 0 && end > start);
   const fn = auth.slice(start, end);
   assert.match(fn, /currentUser\?\.created_at/);
-  assert.match(fn, /createdAt < startedAt - 120000/);
+  assert.match(fn, /googleOnlyAccount/);
+  assert.match(fn, /hasValidSavedPhone/);
+  assert.match(fn, /gdr_password_setup_complete === true/);
+  assert.match(fn, /createdDuringAttempt/);
+  assert.match(fn, /if \(!requiresSetup\)/);
   assert.match(fn, /clearPending\(\);\s*return true/);
 });
 
@@ -59,8 +63,11 @@ test("Google password setup is separate from password-recovery state", () => {
   const googleLoginEnd = auth.indexOf("async function forgotPassword()", googleLoginStart);
   const googleLogin = auth.slice(googleLoginStart, googleLoginEnd);
   assert.match(googleLogin, /provider:\s*"google"/);
+  assert.match(googleLogin, /sessionStorage\.setItem\("gd_pending_oauth_signup", "true"\)/);
   assert.match(googleLogin, /gd_pending_oauth_started_at/);
+  assert.match(googleLogin, /New or unfinished accounts will complete phone and password setup/);
   assert.doesNotMatch(googleLogin, /password\s*:\s*password/);
+  assert.match(fn, /gdr_password_setup_complete: true/);
 });
 
 test("Forgot Password updates the password and restores the authenticated dashboard without signing out", () => {
