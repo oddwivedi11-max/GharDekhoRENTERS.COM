@@ -110,3 +110,32 @@ test("Mobile owner payment header keeps Back to Dashboard clear of the payment t
   "position:relative!important;"
  ])assert.ok(mobileHeaderPatch.includes(token),token);
 });
+
+
+test("Saving UPI settings exits the form and shows a submitted state on the overview",()=>{
+ const start=payments.indexOf("async function saveSettings(e){");
+ const end=payments.indexOf("async function verify(id,decision){",start);
+ const save=payments.slice(start,end);
+ assert.ok(start>=0&&end>start,"saveSettings must be present");
+ assert.match(save,/valid UPI ID or upload a working UPI QR code/);
+ assert.match(save,/tab="overview"/);
+ assert.match(save,/await load\(\)/);
+ assert.match(save,/Payment details submitted successfully/);
+ assert.match(save,/settings=\[\.\.\.settings\.filter/);
+});
+
+test("Mobile payment workspace keeps header, property cards, tabs and Add Charge in separate visible rows",()=>{
+ const responsive=paymentsCss.slice(paymentsCss.lastIndexOf("/* Responsive payment workspace redesign:"));
+ assert.ok(responsive.length>0,"responsive payment workspace overrides must exist");
+ for(const token of [
+  "flex-direction:column!important;",
+  "position:static!important;",
+  "grid-template-columns:repeat(3,minmax(0,1fr))!important;",
+  "#gdrPaymentsPage #gdrPayAddCharge{",
+  "width:100%!important;",
+  "#gdrPaymentsPage .gdr-pay-property{",
+  "grid-template-columns:40px minmax(0,1fr)!important;",
+  "#gdrPaymentsPage .gdr-pay-charge-actions{"
+ ])assert.ok(responsive.includes(token),token);
+ assert.doesNotMatch(payments,/id="gdrPayAddCharge"[^>]*disabled/);
+});
