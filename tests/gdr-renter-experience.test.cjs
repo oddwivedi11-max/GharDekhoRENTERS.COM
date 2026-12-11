@@ -207,7 +207,15 @@ test('Bhopal area-only search matches only locality-labelled listings inside Bho
   assert.ok(bhopalLocalityAreaSearchMigration.includes('v_bhopal_locality'));
   assert.equal((bhopalLocalityAreaSearchMigration.match(/v_has_bhopal and v_bhopal_locality <> ''/g)||[]).length,2);
   assert.ok(bhopalLocalityAreaSearchMigration.includes('coalesce(p.area'));
-  assert.ok(bhopalLocalityAreaSearchMigration.includes("coalesce(p.pincode,'') ~ '^462[0-9]{3}
+  assert.ok(bhopalLocalityAreaSearchMigration.includes("coalesce(p.pincode,'') ~ '^462"));
+  assert.ok(bhopalLocalityAreaSearchMigration.includes('p.latitude between 22.7 and 23.8'));
+  assert.ok(bhopalLocalityAreaSearchMigration.includes('p.longitude between 76.8 and 78.2'));
+  assert.equal((bhopalLocalityAreaSearchMigration.match(/p.status = 'verified'/g)||[]).length,2);
+  assert.equal((bhopalLocalityAreaSearchMigration.match(/p.verification_status = 'verified'/g)||[]).length,2);
+  assert.equal((bhopalLocalityAreaSearchMigration.match(/o.verification_status = 'verified'/g)||[]).length,2);
+  assert.equal((bhopalLocalityAreaSearchMigration.match(/po.released_at is null/g)||[]).length,2);
+});
+
 test('Bhopal map locality resolution anchors Patel Nagar and Indrapuri to Bhopal', () => {
   const start = map.indexOf('function normalizedText(value){');
   const end = map.indexOf('function isIndiaPhotonFeature(', start);
