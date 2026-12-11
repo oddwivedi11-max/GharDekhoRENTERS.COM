@@ -58,7 +58,7 @@ function normalizeSearchText(value){
  const aliases={"सिंगरौली":"singrauli","इंदौर":"indore","रीवा":"rewa","भोपाल":"bhopal","जबलपुर":"jabalpur","ग्वालियर":"gwalior","उज्जैन":"ujjain","सतना":"satna","देवास":"dewas","सीधी":"sidhi","बड़े":"bade","बड़ा":"bada","बड़ा":"bada","नगर":"nagar","पटेल":"patel","वैढ़न":"waidhan","विंध्यनगर":"vindhyanagar","इंद्रपुरी":"indrapuri","इन्द्रपुरी":"indrapuri","मध्य":"madhya","प्रदेश":"pradesh"};
  const latin=raw.replace(/[\u0900-\u097F]+/gu,word=>aliases[word]||transliterateWord(word));
  const normalized=latin.replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim();
- return normalized;
+ return normalized.replace(/\bindripuri\b/g,"indrapuri");
 }
 
 function ensureBhopalLocalityContext(value){
