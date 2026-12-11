@@ -392,7 +392,7 @@ test("Property Studio's five green progress steps are real buttons linked to the
 
 test("Top step tabs open the exact selected page while Next and Publish retain validation",()=>{
   const start=studio.indexOf("function goToStep(");
-  const end=studio.indexOf("\\nfunction initStepSwipe",start);
+  const end=studio.indexOf("\nfunction initStepSwipe",start);
   assert.ok(start>=0&&end>start);
   const navigation=studio.slice(start,end);
   assert.match(navigation,/target>fromStep&&source!=="stepper"&&!validateStep\(fromStep\)/);
