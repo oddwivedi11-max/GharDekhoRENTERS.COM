@@ -403,30 +403,30 @@ replace_function(
     const authMessage = document.getElementById("authMessage");
     const isSignupMode = window.__gdAuthMode === "signup";
     const selectedGoogleRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
-    const googlePhoneInput = document.getElementById("userPhone");
-    const googlePhone = normalizePhone(googlePhoneInput?.value || "");
-    const mustCollectPhone = isSignupMode;
+    const phoneField = document.getElementById("userPhone")?.closest(".gd-v4-field");
 
-    if (mustCollectPhone) {
-        const googlePhoneError = gharDekhoPhoneError(googlePhone);
-        if (googlePhoneError) {
-            if (authMessage) authMessage.textContent = googlePhoneError;
-            googlePhoneInput?.focus();
-            return;
-        }
+    if (isSignupMode && !document.getElementById("signupTermsAccepted")?.checked) {
+        if (authMessage) authMessage.textContent = "Please accept the Terms of Use and Privacy Policy to create an account.";
+        document.getElementById("signupTermsAccepted")?.focus();
+        return;
     }
 
     if (isSignupMode) {
+        if (phoneField) phoneField.style.display = "none";
+        // The phone and password are collected only after Google confirms
+        // the identity. Never keep a password in browser storage.
         sessionStorage.setItem("gd_pending_oauth_signup", "true");
         sessionStorage.setItem("gd_pending_oauth_signup_role", selectedGoogleRole);
-        sessionStorage.setItem("gd_pending_oauth_phone", googlePhone);
+        sessionStorage.setItem("gd_pending_oauth_signup_started_at", String(Date.now()));
+        sessionStorage.removeItem("gd_pending_oauth_phone");
+        sessionStorage.removeItem("gd_pending_oauth_setup_complete");
         sessionStorage.removeItem("gd_pending_google_owner_phone");
     } else {
-        // Existing Google accounts already have a saved profile. Do not ask
-        // for a phone number or rewrite it on every Owner sign-in.
+        // Existing Google logins are one-click and never repeat signup setup.
         sessionStorage.removeItem("gd_pending_oauth_signup");
         sessionStorage.removeItem("gd_pending_oauth_signup_role");
         sessionStorage.removeItem("gd_pending_oauth_phone");
+        sessionStorage.removeItem("gd_pending_oauth_setup_complete");
         sessionStorage.removeItem("gd_pending_google_owner_phone");
     }
 
@@ -450,17 +450,22 @@ replace_function(
         if (error) {
             console.error("Google login error:", error);
             if (authMessage) authMessage.textContent = getFriendlyAuthError(error);
+            if (isSignupMode && phoneField) phoneField.style.display = "grid";
             sessionStorage.removeItem("gd_pending_oauth_signup");
             sessionStorage.removeItem("gd_pending_oauth_signup_role");
             sessionStorage.removeItem("gd_pending_oauth_phone");
+            sessionStorage.removeItem("gd_pending_oauth_setup_complete");
+            sessionStorage.removeItem("gd_pending_oauth_signup_started_at");
             sessionStorage.removeItem("gd_pending_google_owner_phone");
         }
     } catch (error) {
         console.error("Google login error:", error);
         if (authMessage) authMessage.textContent = "Google sign-in could not be started. Please try again.";
+        if (isSignupMode && phoneField) phoneField.style.display = "grid";
         sessionStorage.removeItem("gd_pending_oauth_signup");
         sessionStorage.removeItem("gd_pending_oauth_signup_role");
         sessionStorage.removeItem("gd_pending_oauth_phone");
+        sessionStorage.removeItem("gd_pending_oauth_setup_complete");
         sessionStorage.removeItem("gd_pending_google_owner_phone");
     } finally {
         if (button) {
@@ -469,7 +474,7 @@ replace_function(
         }
     }
 }''',
-    "make Google login optional-phone and preserve explicit signup role"
+    "collect Google signup terms before OAuth and phone after OAuth"
 )
 
 # Complete an explicit Google signup after Supabase has restored the session.
@@ -527,7 +532,7 @@ complete_oauth = '''async function completePendingOAuthSignup() {
 }
 
 '''
-if "async function completePendingOAuthSignup()" not in source:
+if "function completePendingOAuthSignup()" not in source:
     marker = "async function switchAccountRole(role) {"
     pos = source.find(marker)
     if pos < 0:
@@ -555,7 +560,7 @@ oauth_call_existing = '''    const signupPhoneReady = await completePendingOAuth
 # Rehydrated main-core already contains this exact normal-profile branch. Treat
 # either completed form as applied so this transform never inserts duplicate
 # const declarations during a production build.
-if oauth_call_new in source or oauth_call_existing in source:
+if "const signupPhoneReady = await completePendingOAuthSignup();" in source:
     print("Already applied: complete pending Google signup after profile load")
 else:
     replace_once(oauth_call, oauth_call_new, "complete pending Google signup after profile load")
