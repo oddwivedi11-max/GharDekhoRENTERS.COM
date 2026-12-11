@@ -85,4 +85,26 @@ test.describe("GharDekho Owner/Renter authentication", () => {
     await expect.poll(() => requestedOAuthUrl).toContain("provider=google");
     expect(requestedOAuthUrl).not.toContain("prompt=select_account");
   });
+
+  test("Email/password Sign Up requires a matching confirmation before sending the signup request", async ({ page }) => {
+    let signupRequests = 0;
+    await page.route("**/auth/v1/signup**", async route => {
+      signupRequests += 1;
+      await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ msg: "blocked by regression test" }) });
+    });
+
+    await openAuth(page, "renter");
+    await page.locator("#authSignUpTab").click();
+    await expect(page.locator("#gdSignupConfirmPasswordField")).toBeVisible();
+    await page.locator("#userName").fill("Regression Test");
+    await page.locator("#userEmail").fill("auth-regression@example.test");
+    await page.locator("#userPhone").fill("9876543210");
+    await page.locator("#userPassword").fill("StrongPassword123");
+    await page.locator("#userPasswordConfirm").fill("DifferentPassword123");
+    await page.locator("#signupTermsAccepted").check();
+    await page.locator("#signupBtn").click();
+
+    await expect(page.locator("#authMessage")).toHaveText("Passwords do not match.");
+    expect(signupRequests).toBe(0);
+  });
 });
