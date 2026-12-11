@@ -6,6 +6,8 @@ const root=path.join(__dirname,"..");
 const controller=fs.readFileSync(path.join(root,"assets/gdr-owner-command-center-hotfix.js"),"utf8");
 const styles=fs.readFileSync(path.join(root,"assets/gdr-owner-command-center.css"),"utf8");
 const rental=fs.readFileSync(path.join(root,"assets/gdr-rental-suite.js"),"utf8");
+const appHtml=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const mainCore=fs.readFileSync(path.join(root,"assets/gdr-main-core.js"),"utf8");
 
 test("Back to Dashboard is directly bound to restore the owner home view",()=>{
  assert.match(controller,/back\.addEventListener\("click",[\s\S]*?setMode\(dash,"home"\)/);
@@ -91,4 +93,25 @@ test("top summary cards have touch-friendly hover, pressed and keyboard focus st
  assert.match(styles,/touch-action:manipulation/);
  assert.match(styles,/focus-visible/);
  assert.match(styles,/prefers-reduced-motion:reduce/);
+});
+
+test("Owner profile editor has a visible close control that returns to the dashboard",()=>{
+ const start=appHtml.indexOf('<div id="ownerProfileEditor"');
+ const end=appHtml.indexOf('<div id="renterProfileEditor"',start);
+ assert.ok(start>=0&&end>start,"Owner profile editor markup must exist");
+ const editor=appHtml.slice(start,end);
+ assert.ok(editor.includes('class="gd-profile-editor-heading"'));
+ assert.ok(editor.includes('button type="button" class="gd-profile-editor-close"'));
+ assert.ok(editor.includes('aria-label="Close owner details"'));
+ assert.ok(editor.includes('title="Back to Owner Dashboard"'));
+ assert.ok(editor.includes('onclick="closeOwnerProfileEditor()"'));
+ assert.ok(editor.includes(">×</button>"));
+ assert.match(appHtml,/#ownerProfileEditor \.gd-profile-editor-heading\{/);
+ assert.match(appHtml,/#ownerProfileEditor \.gd-profile-editor-close\{/);
+ assert.match(appHtml,/position:sticky;top:0;z-index:8/);
+ assert.match(appHtml,/min-height:44px/);
+ assert.ok(mainCore.includes("function closeOwnerProfileEditor(){"));
+ assert.ok(mainCore.includes('e?.classList.remove("active")'));
+ assert.ok(mainCore.includes('document.body.classList.remove("gd-profile-editor-lock")'));
+ assert.ok(mainCore.includes('if(e?.dataset.requiredPhone==="1"){ logoutUser(); return; }'));
 });
