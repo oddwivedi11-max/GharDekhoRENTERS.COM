@@ -643,26 +643,15 @@
     }
   }
 
-  function addSupportLaunchers() {
-    // The Owner Dashboard must not expose the retired Report a Problem action.
-    // Remove any already-rendered copy before handling renter support.
-    const ownerDashboard = $("#ownerDashboard");
-    if (ownerDashboard) {
-      ownerDashboard.querySelectorAll("[data-gdr-user-support-launch],.gdr-cc-support-launch").forEach(button => button.remove());
-    }
-
-    // Keep the dedicated support entry point for renters only.
-    const dash = $("#renterDashboard");
-    if (!dash || $("[data-gdr-user-support-launch]", dash)) return;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "gdr-cc-support-launch";
-    button.setAttribute("data-gdr-user-support-launch", "1");
-    button.innerHTML = '<span aria-hidden="true">?</span><span><strong>Report a problem</strong><small>Contact GharDekho support</small></span>';
-    button.addEventListener("click", openUserSupport);
-    const heading = $(".dashboard-heading", dash) || dash.firstElementChild;
-    if (heading) heading.insertAdjacentElement("afterend", button);
-    else dash.prepend(button);
+  function removeDashboardSupportLaunchers() {
+    // Remove retired dashboard-level support shortcuts for both roles.
+    // Keep the support centre, ticket history and admin support controls intact.
+    const launcherSelector = "[data-gdr-user-support-launch],.gdr-cc-support-launch,#gdrxSupport,[data-renter-report-problem]";
+    ["#ownerDashboard", "#renterDashboard"].forEach(dashboardSelector => {
+      const dashboard = $(dashboardSelector);
+      if (!dashboard) return;
+      dashboard.querySelectorAll(launcherSelector).forEach(launcher => launcher.remove());
+    });
   }
 
   function sanitizeError(value) {
@@ -718,12 +707,12 @@
     const result = supabase.auth.onAuthStateChange((event, session) => {
       userSession = session?.user || null;
       userRoleCache = null;
-      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") addSupportLaunchers();
+      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") removeDashboardSupportLaunchers();
     });
     authSubscription = result.data?.subscription || true;
     supabase.auth.getUser().then(result => {
       userSession = result.data?.user || null;
-      if (userSession) addSupportLaunchers();
+      if (userSession) removeDashboardSupportLaunchers();
     }).catch(() => {});
   }
 
@@ -735,7 +724,7 @@
   function init() {
     bindAuth();
     bindClientDiagnostics();
-    addSupportLaunchers();
+    removeDashboardSupportLaunchers();
     observeAdminDashboard();
   }
 

@@ -946,9 +946,17 @@
       state.searchUsesRadius=false;
       setRadiusControlMode(true);
       showVoiceSearchResults(rows,point,label);
+      const databaseCount=Number(result.data&&result.data.total_count);
+      const matchCount=Number.isInteger(databaseCount)&&databaseCount>=0?databaseCount:rows.length;
+      const citySummary=matchCount
+        ?matchCount+(matchCount===1?" verified and available home found in ":" verified and available homes found in ")+label+"."
+        :"No verified and available homes found in "+label+".";
+      const eligibilityNote=" Pending listings remain hidden until owner and property verification are complete; occupied homes are excluded.";
       if(point.coordinateSource==="offline-city"){
-        setStatus((rows.length?rows.length+" matching homes found in "+label+".":"No verified and available homes found in "+label+".")+" Map centred on an approximate saved city centre because live location lookup was unavailable.");
-      }else if(!rows.length)setStatus("No verified and available homes found in "+label+". Try a nearby locality or PIN code.");
+        setStatus(citySummary+" Map centred on an approximate saved city centre because live location lookup was unavailable."+eligibilityNote);
+      }else{
+        setStatus(citySummary+eligibilityNote);
+      }
       return rows;
     }
 

@@ -6340,6 +6340,8 @@ async function loadRenterNearbyHomes() {
                 const lat = Number(property.latitude);
                 const lon = Number(property.longitude);
                 if (listingType && (property.listing_type || "home") !== listingType) return null;
+                const status = String(property.status || "").trim().toLowerCase();
+                if (["occupied", "rejected", "removed", "deleted", "unavailable"].includes(status)) return null;
                 if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
                 const distanceKm = calculateDistanceKm(userLatitude,userLongitude,lat,lon);
                 // Defense in depth: never render a property outside the selected radius.
