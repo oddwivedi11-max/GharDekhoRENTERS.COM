@@ -590,7 +590,7 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
 })();
 </script>
 '''
-phone_pattern = re.compile(r'<style id="gdr-login-phone-force-v1">.*?<script id="gdr-login-phone-force-v1-js">.*?</script>', re.S)
+phone_pattern = re.compile(r'<style id="gdr-login-phone-(?:force-v1|mode-v2)">.*?<script id="gdr-login-phone-(?:force-v1|mode-v2)-js">.*?</script>', re.S)
 source, phone_count = phone_pattern.subn(phone_mode_block, source, count=1)
 if phone_count != 1:
     if 'id="gdr-login-phone-mode-v2"' not in source:
