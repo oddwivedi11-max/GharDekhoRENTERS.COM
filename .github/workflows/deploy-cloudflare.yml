@@ -72,6 +72,7 @@ jobs:
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
               ("gdr-map-experience.js", "20261211-citywide-search-status-nearby-accuracy1"),
               ("gdr-main-core.js", main_core_version),
+              ("gdr-auth-unified.js", "20261211-auth-unified1"),
               ("gdr-property-studio.js", "20261211-location-integrity-review1"),
               ("gdr-property-studio.css", "20261211-owner-stepper-tabs1"),
               ("gdr-owner-property-archive.js", "20261109-soft-archive1"),
@@ -109,6 +110,8 @@ jobs:
         run: |
           python3 scripts/rehydrate-gdr-main-core.py
           PYTHONPYCACHEPREFIX=/tmp/gdr-pycache python3 -m py_compile scripts/rehydrate-gdr-main-core.py scripts/extract-gdr-main-core.py scripts/patch-owner-dashboard-refresh.py scripts/patch-property-studio.py scripts/patch-auth-login-flow.py
+          node --check assets/gdr-auth-unified.js
+          node --test tests/gdr-auth-unified.test.cjs
           node --check assets/gdr-property-studio.js
           node --test tests/gdr-property-studio-voice.test.cjs
           node --check assets/gdr-rental-suite.js
