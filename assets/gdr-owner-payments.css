@@ -292,3 +292,55 @@ body.gdr-pay-lock :is(
 @media(max-width:560px){
  #gdrPaymentsPage .gdr-pay-header--minimal .gdr-pay-close{min-width:0!important;min-height:44px!important;padding:0 12px!important}
 }
+
+
+/* Mobile payment header layout fix: keep Back to Dashboard in normal flow. */
+@media(max-width:560px){
+  #gdrPaymentsPage .gdr-pay-header--minimal{
+    position:relative!important;
+    inset:auto!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    gap:12px!important;
+    width:100%!important;
+    min-height:0!important;
+    height:auto!important;
+    margin:0 0 20px!important;
+    padding:0 0 4px!important;
+    overflow:visible!important;
+  }
+  #gdrPaymentsPage .gdr-pay-brand-title{
+    display:grid!important;
+    flex:none!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+  }
+  #gdrPaymentsPage .gdr-pay-header--minimal .gdr-pay-close{
+    position:static!important;
+    inset:auto!important;
+    display:inline-flex!important;
+    align-self:flex-start!important;
+    flex:none!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:100%!important;
+    min-height:46px!important;
+    margin:0!important;
+    padding:0 16px!important;
+    white-space:nowrap!important;
+    z-index:auto!important;
+  }
+  #gdrPaymentsPage .gdr-pay-header--minimal .gdr-pay-close span{
+    display:inline!important;
+    font-size:11px!important;
+  }
+  #gdrPaymentsPage .gdr-pay-tabs{
+    position:relative!important;
+    clear:both!important;
+    z-index:1!important;
+    margin-top:0!important;
+  }
+}

@@ -94,3 +94,19 @@ test("Owner Payments returns to the dashboard and uses the blue 3D return contro
  assert.match(paymentsCss,/#gdrPaymentsPage \.gdr-pay-header--minimal \.gdr-pay-close\{[\s\S]*?background:linear-gradient/);
  assert.match(paymentsCss,/gdr-pay-header--minimal \.gdr-pay-close:active/);
 });
+
+
+test("Mobile owner payment header keeps Back to Dashboard clear of the payment tabs",()=>{
+ const mobileHeaderPatch=paymentsCss.slice(paymentsCss.lastIndexOf("/* Mobile payment header layout fix: keep Back to Dashboard in normal flow. */"));
+ assert.ok(mobileHeaderPatch.length>0,"mobile header override must exist");
+ for(const token of [
+  "flex-direction:column!important;",
+  "min-height:0!important;",
+  "height:auto!important;",
+  "position:static!important;",
+  "max-width:100%!important;",
+  "display:inline!important;",
+  "#gdrPaymentsPage .gdr-pay-tabs{",
+  "position:relative!important;"
+ ])assert.ok(mobileHeaderPatch.includes(token),token);
+});
