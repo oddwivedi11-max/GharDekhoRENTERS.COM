@@ -116,6 +116,32 @@ test("legacy QA patch preserves the post-OAuth one-time Google signup flow", () 
   assert.match(patch, /if "function completePendingOAuthSignup\(\)" not in source/);
 });
 
+test("Google OAuth access tokens and authorization codes are not mistaken for password recovery", () => {
+  assert.match(appSource, /recoveryHashParams\.get\("type"\) === "recovery"/);
+  assert.match(appSource, /recoveryType === "recovery"/);
+  assert.doesNotMatch(appSource, /hashParams\.has\("access_token"\)/);
+  assert.doesNotMatch(appSource, /search\.has\("code"\)/);
+  assert.doesNotMatch(appSource, /recoverySearchParams\.has\("code"\)/);
+});
+
+test("successful password reset preserves the session and restores the intended dashboard", () => {
+  const reset = functionSource("async function updatePassword()", "async function logoutUser()");
+  assert.match(reset, /auth\.updateUser\(\{ password: newPassword \}\)/);
+  assert.match(reset, /loadOwnProfileWithRetry/);
+  assert.match(reset, /getAccountRoles\(currentProfile\)/);
+  assert.match(reset, /updateAuthUI\(\)/);
+  assert.match(reset, /gd_password_reset_role/);
+  assert.match(reset, /gd_login_destination/);
+  assert.doesNotMatch(reset, /auth\.signOut|signOut\(/);
+  const forgot = functionSource("async function forgotPassword()", "function preparePasswordResetForm()");
+  assert.match(forgot, /gd_password_reset_role/);
+});
+
+test("password recovery mode does not reopen for ordinary USER_UPDATED events", () => {
+  assert.match(appSource, /if \(event === "PASSWORD_RECOVERY"\)/);
+  assert.match(appSource, /window\.__gdPasswordRecovery === true && event !== "SIGNED_OUT"/);
+});
+
 test("the phone field is required only during account creation, never during Owner or Renter sign-in", () => {
   const mode = functionSource("function setAuthLoginMode(isLoginMode)", "function showSignInPage()");
   assert.match(mode, /const phoneVisible = !isLoginMode/);
