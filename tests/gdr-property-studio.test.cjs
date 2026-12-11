@@ -39,17 +39,18 @@ test("dashboard role switch is removed while role choice remains at login", () =
   assert.match(html, /openLoginAs\("renter"\)/);
 });
 
-test("cross-role access requires sign-out and a fresh role-guarded login", () => {
+test("cross-role access stays in the authenticated session and remains role-guarded", () => {
   const start = html.indexOf("async function switchAccountRole(role)");
   const end = html.indexOf("\nfunction updateDashboardRoleSwitcher()", start);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const fn = html.slice(start, end);
   assert.match(fn, /await saveActiveAccountRole\(target\)/);
-  assert.match(fn, /await supabaseClient\.auth\.signOut\(\)/);
-  assert.match(fn, /window\.location\.reload\(\)/);
-  assert.doesNotMatch(fn, /activeRole\s*=\s*target/);
-  assert.doesNotMatch(fn, /renderActiveDashboard\(\)/);
+  assert.match(fn, /activeRole\s*=\s*target/);
+  assert.match(fn, /pendingLoginRole\s*=\s*target/);
+  assert.match(fn, /await updateAuthUI\(\)/);
+  assert.doesNotMatch(fn, /auth\.signOut/);
+  assert.doesNotMatch(fn, /location\.reload/);
   assert.match(html, /activeRole === "owner" && roles\.includes\("owner"\)/);
   assert.match(html, /activeRole === "renter" && roles\.includes\("renter"\)/);
 });
