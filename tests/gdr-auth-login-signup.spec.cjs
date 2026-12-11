@@ -10,14 +10,18 @@ async function openAuth(page, role) {
 }
 
 test.describe("GharDekho Owner/Renter authentication", () => {
-  test("Owner and Renter password login use email and password without a phone field", async ({ page }) => {
+  test("Renter password login hides phone; Owner sign-in exposes the phone field for Google", async ({ page }) => {
     for (const role of ["renter", "owner"]) {
       await openAuth(page, role);
       await expect(page.locator("#loginSubmitBtn")).toBeVisible();
       await expect(page.locator("#signupBtn")).toBeHidden();
       await expect(page.locator("#userEmail")).toBeVisible();
       await expect(page.locator("#userPassword")).toBeVisible();
-      await expect(page.locator("#gdLoginPhoneField")).toBeHidden();
+      if (role === "owner") {
+        await expect(page.locator("#gdLoginPhoneField")).toBeVisible();
+      } else {
+        await expect(page.locator("#gdLoginPhoneField")).toBeHidden();
+      }
       expect(await page.locator("#userPhone").evaluate(input => input.required)).toBe(false);
     }
   });
@@ -50,7 +54,7 @@ test.describe("GharDekho Owner/Renter authentication", () => {
     await expect(page.locator("#gdLoginPhoneField")).toBeVisible();
   });
 
-  test("switching from Sign Up back to Login hides phone and removes its requirement", async ({ page }) => {
+  test("switching Owner Sign Up back to Login keeps the Google phone field available", async ({ page }) => {
     await openAuth(page, "owner");
     await page.locator("#authSignUpTab").click();
     await page.locator("#authSignInTab").click();
@@ -58,7 +62,14 @@ test.describe("GharDekho Owner/Renter authentication", () => {
     await expect(page.locator("#signupBtn")).toBeHidden();
     await expect(page.locator("#userName")).toBeHidden();
     await expect(page.locator("#signupTermsField")).toBeHidden();
-    await expect(page.locator("#gdLoginPhoneField")).toBeHidden();
+    await expect(page.locator("#gdLoginPhoneField")).toBeVisible();
     expect(await page.locator("#userPhone").evaluate(input => input.required)).toBe(false);
+  });
+
+  test("Google Owner login refuses to redirect until a valid Indian mobile number is entered", async ({ page }) => {
+    await openAuth(page, "owner");
+    await page.locator("#googleLoginBtn").click();
+    await expect(page.locator("#authMessage")).toContainText("valid 10-digit Indian mobile number");
+    await expect(page).toHaveURL(/#login/);
   });
 });

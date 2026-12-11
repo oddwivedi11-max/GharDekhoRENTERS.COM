@@ -40,6 +40,8 @@ replace_function(
     "function showSignInPage()",
     '''function setAuthLoginMode(isLoginMode){
     const mode = isLoginMode ? "signin" : "signup";
+    const selectedRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
+    const ownerLoginNeedsPhone = isLoginMode && selectedRole === "owner";
     window.__gdAuthMode = mode;
     const phoneField = document.getElementById("userPhone")?.closest(".gd-v4-field");
     const phoneInput = document.getElementById("userPhone");
@@ -53,8 +55,8 @@ replace_function(
     const signUpTab = document.getElementById("authSignUpTab");
 
     if (phoneField) {
-        phoneField.dataset.gdAuthMode = mode;
-        phoneField.style.display = isLoginMode ? "none" : "grid";
+        phoneField.dataset.gdAuthMode = ownerLoginNeedsPhone ? "owner-signin" : mode;
+        phoneField.style.display = (isLoginMode && !ownerLoginNeedsPhone) ? "none" : "grid";
     }
     if (phoneInput) {
         phoneInput.required = !isLoginMode;
@@ -72,12 +74,11 @@ replace_function(
         signUpTab.style.background = isLoginMode ? "transparent" : "#0b3430";
         signUpTab.style.color = isLoginMode ? "#0b3430" : "#fff";
     }
-    const selectedRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
     if (title) title.textContent = isLoginMode
-        ? (pendingLoginRole === "owner" ? "Welcome back, Owner" : "Welcome back, Renter")
+        ? (selectedRole === "owner" ? "Welcome back, Owner" : "Welcome back, Renter")
         : (selectedRole === "owner" ? "Create your Owner account" : "Create your Renter account");
     if (intro) intro.textContent = isLoginMode
-        ? (pendingLoginRole === "owner"
+        ? (selectedRole === "owner"
             ? "Sign in to manage properties, listings and renter visits."
             : "Sign in to discover homes, save properties and manage visits.")
         : (selectedRole === "owner"
@@ -119,8 +120,8 @@ replace_function(
             ? "Sign in to manage properties, listings and renter visits."
             : "Sign in to discover homes, save properties and manage visits.";
         if (hint) hint.textContent = selectedRole === "owner"
-            ? "Use your registered email and password. An existing Renter account can enable Owner access from its dashboard."
-            : "Sign in with your registered email and password. No phone number is needed on this screen.";
+            ? "Owner sign-in: enter your mobile number before continuing with Google. Password sign-in uses your registered credentials; missing numbers are collected before Owner access."
+            : "Sign in with your registered email and password. No phone number is needed for Renter sign-in.";
     }
 
     if (brand) brand.textContent = selectedRole === "owner"
@@ -404,22 +405,32 @@ replace_function(
     const selectedGoogleRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
     const googlePhoneInput = document.getElementById("userPhone");
     const googlePhone = normalizePhone(googlePhoneInput?.value || "");
+    const mustCollectPhone = isSignupMode || selectedGoogleRole === "owner";
 
-    if (isSignupMode) {
+    if (mustCollectPhone) {
         const googlePhoneError = gharDekhoPhoneError(googlePhone);
         if (googlePhoneError) {
             if (authMessage) authMessage.textContent = googlePhoneError;
             googlePhoneInput?.focus();
             return;
         }
+    }
+
+    if (isSignupMode) {
         sessionStorage.setItem("gd_pending_oauth_signup", "true");
         sessionStorage.setItem("gd_pending_oauth_signup_role", selectedGoogleRole);
         sessionStorage.setItem("gd_pending_oauth_phone", googlePhone);
+        sessionStorage.removeItem("gd_pending_google_owner_phone");
+    } else if (selectedGoogleRole === "owner") {
+        sessionStorage.removeItem("gd_pending_oauth_signup");
+        sessionStorage.removeItem("gd_pending_oauth_signup_role");
+        sessionStorage.setItem("gd_pending_google_owner_phone", "true");
+        sessionStorage.setItem("gd_pending_oauth_phone", googlePhone);
     } else {
-        // Existing Google accounts can sign in without re-entering a phone.
         sessionStorage.removeItem("gd_pending_oauth_signup");
         sessionStorage.removeItem("gd_pending_oauth_signup_role");
         sessionStorage.removeItem("gd_pending_oauth_phone");
+        sessionStorage.removeItem("gd_pending_google_owner_phone");
     }
 
     pendingLoginRole = selectedGoogleRole;
@@ -448,6 +459,7 @@ replace_function(
             sessionStorage.removeItem("gd_pending_oauth_signup");
             sessionStorage.removeItem("gd_pending_oauth_signup_role");
             sessionStorage.removeItem("gd_pending_oauth_phone");
+            sessionStorage.removeItem("gd_pending_google_owner_phone");
         }
     } catch (error) {
         console.error("Google login error:", error);
@@ -455,6 +467,7 @@ replace_function(
         sessionStorage.removeItem("gd_pending_oauth_signup");
         sessionStorage.removeItem("gd_pending_oauth_signup_role");
         sessionStorage.removeItem("gd_pending_oauth_phone");
+        sessionStorage.removeItem("gd_pending_google_owner_phone");
     } finally {
         if (button) {
             button.disabled = false;
@@ -533,35 +546,26 @@ else:
 oauth_call = '''    if(await requireMandatoryPhoneProfile())return;
 
     const emailInput = document.getElementById("userEmail");'''
-oauth_call_new = '''    if(await requireMandatoryPhoneProfile())return;
-    await completePendingOAuthSignup();
-
-    const emailInput = document.getElementById("userEmail");'''
+oauth_call_new = '''    const signupPhoneReady = await completePendingOAuthSignup();
+    if (!signupPhoneReady) return;
+    const googlePhoneReady = await completePendingGoogleOwnerPhone();
+    if (!googlePhoneReady) return;
+    if (await requireMandatoryPhoneProfile()) return;'''
 replace_once(oauth_call, oauth_call_new, "complete pending Google signup after profile load")
 
 # Replace the legacy always-visible phone override with a mode-aware guard.
 phone_mode_block = '''<style id="gdr-login-phone-mode-v2">
-body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField[data-gd-auth-mode="signin"]{
-  display:none!important;
-}
+body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField[data-gd-auth-mode="signin"]{display:none!important}
+body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField[data-gd-auth-mode="owner-signin"],
 body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField[data-gd-auth-mode="signup"]{
-  display:grid!important;
-  visibility:visible!important;
-  opacity:1!important;
-  position:relative!important;
-  height:auto!important;
-  max-height:none!important;
-  overflow:visible!important;
-  grid-column:1/-1!important;
+  display:grid!important;visibility:visible!important;opacity:1!important;position:relative!important;
+  height:auto!important;max-height:none!important;overflow:visible!important;grid-column:1/-1!important;
 }
-body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-wrap{
-  display:flex!important;
-  width:100%!important;
-  min-height:50px!important;
-}
+body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-wrap{display:flex!important;width:100%!important;min-height:50px!important}
 body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:flex!important}
 @media(max-width:560px){
-  body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField[data-gd-auth-mode="signup"]{grid-column:auto!important}
+ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField[data-gd-auth-mode="signup"],
+ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField[data-gd-auth-mode="owner-signin"]{grid-column:auto!important}
 }
 </style>
 <script id="gdr-login-phone-mode-v2-js">
@@ -570,22 +574,23 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
     const field=document.getElementById("gdLoginPhoneField");
     if(!field)return;
     const signup=window.__gdAuthMode==="signup";
+    const role=document.querySelector('input[name="accountRole"]:checked')?.value;
+    const ownerLogin=!signup&&role==="owner";
+    const visible=signup||ownerLogin;
     const input=document.getElementById("userPhone");
-    field.dataset.gdAuthMode=signup?"signup":"signin";
-    field.style.setProperty("display",signup?"grid":"none","important");
-    field.style.setProperty("visibility",signup?"visible":"hidden","important");
-    if(input){
-      input.required=signup;
-      input.setAttribute("aria-required",signup?"true":"false");
-    }
+    field.dataset.gdAuthMode=signup?"signup":ownerLogin?"owner-signin":"signin";
+    field.style.setProperty("display",visible?"grid":"none","important");
+    field.style.setProperty("visibility",visible?"visible":"hidden","important");
+    if(input){input.required=signup;input.setAttribute("aria-required",signup?"true":"false");}
   }
   window.__gdSyncAuthPhoneMode=syncPhoneMode;
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",syncPhoneMode,{once:true});
   else syncPhoneMode();
   window.addEventListener("load",syncPhoneMode);
 })();
-</script>'''
-phone_pattern = re.compile(r'<style id="gdr-login-phone-force-v1">.*?<script id="gdr-login-phone-force-v1-js">.*?</script>', re.S)
+</script>
+'''
+phone_pattern = re.compile(r'<style id="gdr-login-phone-(?:force-v1|mode-v2)">.*?<script id="gdr-login-phone-(?:force-v1|mode-v2)-js">.*?</script>', re.S)
 source, phone_count = phone_pattern.subn(phone_mode_block, source, count=1)
 if phone_count != 1:
     if 'id="gdr-login-phone-mode-v2"' not in source:

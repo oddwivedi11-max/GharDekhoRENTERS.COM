@@ -199,6 +199,8 @@
         
 function setAuthLoginMode(isLoginMode){
     const mode = isLoginMode ? "signin" : "signup";
+    const selectedRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
+    const ownerLoginNeedsPhone = isLoginMode && selectedRole === "owner";
     window.__gdAuthMode = mode;
     const phoneField = document.getElementById("userPhone")?.closest(".gd-v4-field");
     const phoneInput = document.getElementById("userPhone");
@@ -212,8 +214,8 @@ function setAuthLoginMode(isLoginMode){
     const signUpTab = document.getElementById("authSignUpTab");
 
     if (phoneField) {
-        phoneField.dataset.gdAuthMode = mode;
-        phoneField.style.display = isLoginMode ? "none" : "grid";
+        phoneField.dataset.gdAuthMode = ownerLoginNeedsPhone ? "owner-signin" : mode;
+        phoneField.style.display = (isLoginMode && !ownerLoginNeedsPhone) ? "none" : "grid";
     }
     if (phoneInput) {
         phoneInput.required = !isLoginMode;
@@ -231,12 +233,11 @@ function setAuthLoginMode(isLoginMode){
         signUpTab.style.background = isLoginMode ? "transparent" : "#0b3430";
         signUpTab.style.color = isLoginMode ? "#0b3430" : "#fff";
     }
-    const selectedRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
     if (title) title.textContent = isLoginMode
-        ? (pendingLoginRole === "owner" ? "Welcome back, Owner" : "Welcome back, Renter")
+        ? (selectedRole === "owner" ? "Welcome back, Owner" : "Welcome back, Renter")
         : (selectedRole === "owner" ? "Create your Owner account" : "Create your Renter account");
     if (intro) intro.textContent = isLoginMode
-        ? (pendingLoginRole === "owner"
+        ? (selectedRole === "owner"
             ? "Sign in to manage properties, listings and renter visits."
             : "Sign in to discover homes, save properties and manage visits.")
         : (selectedRole === "owner"
@@ -290,8 +291,8 @@ function applyLoginRolePresentation(role){
             ? "Sign in to manage properties, listings and renter visits."
             : "Sign in to discover homes, save properties and manage visits.";
         if (hint) hint.textContent = selectedRole === "owner"
-            ? "Use your registered email and password. An existing Renter account can enable Owner access from its dashboard."
-            : "Sign in with your registered email and password. No phone number is needed on this screen.";
+            ? "Owner sign-in: enter your mobile number before continuing with Google. Password sign-in uses your registered credentials; missing numbers are collected before Owner access."
+            : "Sign in with your registered email and password. No phone number is needed for Renter sign-in.";
     }
 
     if (brand) brand.textContent = selectedRole === "owner"
@@ -947,6 +948,41 @@ async function completePendingOAuthSignup() {
     return true;
 }
 
+async function completePendingGoogleOwnerPhone() {
+    if (sessionStorage.getItem("gd_pending_google_owner_phone") !== "true") return true;
+
+    const phone = normalizePhone(sessionStorage.getItem("gd_pending_oauth_phone") || "");
+    const clearPending = () => {
+        sessionStorage.removeItem("gd_pending_google_owner_phone");
+        sessionStorage.removeItem("gd_pending_oauth_phone");
+    };
+
+    if (!currentUser || !currentProfile || gharDekhoPhoneError(phone)) {
+        showMessage("backendMessage", "Google sign-in completed, but the Owner mobile number could not be validated. Please return to Owner login and try again.", "error");
+        return false;
+    }
+
+    // Save the number submitted before every Google Owner sign-in, including
+    // when the account already has a number on file.
+    const { data: updatedProfile, error } = await supabaseClient
+        .from("users")
+        .update({ phone })
+        .eq("id", currentUser.id)
+        .select("id,name,email,phone,role,roles")
+        .maybeSingle();
+
+    if (error || !updatedProfile) {
+        console.error("Google Owner phone save failed:", error);
+        showMessage("backendMessage", error?.message || "Your mobile number could not be saved. Please try another valid number or contact support.", "error");
+        return false;
+    }
+
+    currentProfile = updatedProfile;
+    if (currentOwnerProfile) currentOwnerProfile = { ...currentOwnerProfile, ...updatedProfile };
+    clearPending();
+    return true;
+}
+
 async function switchAccountRole(role) {
     const target = role === "owner" ? "owner" : "renter";
     if (!currentUser || !currentProfile) {
@@ -1115,14 +1151,64 @@ function resetRoleSpecificUI() {
 }
 
 async function requireMandatoryPhoneProfile(){
-    /*
-     * Do not block login or paint the profile editor over the public homepage.
-     * Users can edit renter/owner contact details from their dashboard after
-     * login. The former mandatory gate repeatedly opened when profile reads
-     * were stale or the phone value was not available in Auth metadata.
-     */
-    return false;
+    if (!currentUser || isAdminAccount()) return false;
+
+    const ownerDestination =
+        pendingLoginRole === "owner" ||
+        activeRole === "owner" ||
+        sessionStorage.getItem("gd_login_destination") === "owner";
+    if (!ownerDestination) return false;
+
+    const savedPhone = normalizePhone(currentProfile?.phone || "");
+    if (!gharDekhoPhoneError(savedPhone)) return false;
+
+    activeRole = "owner";
+    pendingLoginRole = "owner";
+    sessionStorage.setItem("gd_active_role", "owner");
+    sessionStorage.setItem("gd_pending_login_role", "owner");
+    sessionStorage.setItem("gd_login_destination", "owner");
+
+    const dashboard = document.getElementById("dashboardSection");
+    const loginSection = document.getElementById("loginSection");
+    const landing = document.getElementById("loggedOutLanding");
+    const ownerDashboard = document.getElementById("ownerDashboard");
+    if (dashboard) {
+        dashboard.style.display = "none";
+        dashboard.setAttribute("aria-hidden", "true");
+    }
+    if (ownerDashboard) {
+        ownerDashboard.classList.remove("active");
+        ownerDashboard.style.display = "none";
+    }
+    if (loginSection) loginSection.style.display = "none";
+    if (landing) landing.style.display = "none";
+
+    const editor = document.getElementById("ownerProfileEditor");
+    if (!editor) {
+        showMessage("backendMessage", "A mobile number is required before Owner access. Please refresh and try again.", "error");
+        return true;
+    }
+
+    editor.dataset.requiredPhone = "1";
+    document.body.classList.add("gd-auth-page", "gd-profile-editor-lock");
+    openOwnerProfileEditor();
+
+    const cancel = editor.querySelector(".gd-editor-actions button.secondary-button");
+    if (cancel) cancel.textContent = "Logout";
+    const phoneInput = document.getElementById("ownerProfileEditPhone");
+    const phoneMessage = document.getElementById("ownerProfileMessage");
+    if (phoneMessage) {
+        phoneMessage.hidden = false;
+        phoneMessage.textContent = "A valid 10-digit Indian mobile number is mandatory before you can enter the Owner dashboard.";
+    }
+    if (phoneInput) {
+        phoneInput.required = true;
+        phoneInput.setAttribute("aria-required", "true");
+        phoneInput.focus();
+    }
+    return true;
 }
+
 async function updateAuthUI() {
     if (window.__gdPasswordRecovery === true) {
         const landing = document.getElementById("loggedOutLanding");
@@ -1259,7 +1345,11 @@ async function updateAuthUI() {
         sessionStorage.setItem("gd_active_role", requestedRole);
         sessionStorage.setItem("gd_pending_login_role", requestedRole);
 
-        if(await requireMandatoryPhoneProfile())return;
+        const signupPhoneReady = await completePendingOAuthSignup();
+        if (!signupPhoneReady) return;
+        const googlePhoneReady = await completePendingGoogleOwnerPhone();
+        if (!googlePhoneReady) return;
+        if (await requireMandatoryPhoneProfile()) return;
         setRoleSpecificUI(requestedRole);
         updateDashboardProfile();
         updateDashboardRoleSwitcher();
@@ -1273,11 +1363,14 @@ async function updateAuthUI() {
         return;
     }
 
-    /* Google OAuth does not require a phone-number authorization gate. */
     currentProfile = profile;
     updateDashboardProfile();
-    if(await requireMandatoryPhoneProfile())return;
-    await completePendingOAuthSignup();
+
+    const signupPhoneReady = await completePendingOAuthSignup();
+    if (!signupPhoneReady) return;
+    const googlePhoneReady = await completePendingGoogleOwnerPhone();
+    if (!googlePhoneReady) return;
+    if (await requireMandatoryPhoneProfile()) return;
 
     const emailInput = document.getElementById("userEmail");
     const nameInput = document.getElementById("userName");
@@ -1998,22 +2091,32 @@ async function loginWithGoogle() {
     const selectedGoogleRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
     const googlePhoneInput = document.getElementById("userPhone");
     const googlePhone = normalizePhone(googlePhoneInput?.value || "");
+    const mustCollectPhone = isSignupMode || selectedGoogleRole === "owner";
 
-    if (isSignupMode) {
+    if (mustCollectPhone) {
         const googlePhoneError = gharDekhoPhoneError(googlePhone);
         if (googlePhoneError) {
             if (authMessage) authMessage.textContent = googlePhoneError;
             googlePhoneInput?.focus();
             return;
         }
+    }
+
+    if (isSignupMode) {
         sessionStorage.setItem("gd_pending_oauth_signup", "true");
         sessionStorage.setItem("gd_pending_oauth_signup_role", selectedGoogleRole);
         sessionStorage.setItem("gd_pending_oauth_phone", googlePhone);
+        sessionStorage.removeItem("gd_pending_google_owner_phone");
+    } else if (selectedGoogleRole === "owner") {
+        sessionStorage.removeItem("gd_pending_oauth_signup");
+        sessionStorage.removeItem("gd_pending_oauth_signup_role");
+        sessionStorage.setItem("gd_pending_google_owner_phone", "true");
+        sessionStorage.setItem("gd_pending_oauth_phone", googlePhone);
     } else {
-        // Existing Google accounts can sign in without re-entering a phone.
         sessionStorage.removeItem("gd_pending_oauth_signup");
         sessionStorage.removeItem("gd_pending_oauth_signup_role");
         sessionStorage.removeItem("gd_pending_oauth_phone");
+        sessionStorage.removeItem("gd_pending_google_owner_phone");
     }
 
     pendingLoginRole = selectedGoogleRole;
@@ -2042,6 +2145,7 @@ async function loginWithGoogle() {
             sessionStorage.removeItem("gd_pending_oauth_signup");
             sessionStorage.removeItem("gd_pending_oauth_signup_role");
             sessionStorage.removeItem("gd_pending_oauth_phone");
+            sessionStorage.removeItem("gd_pending_google_owner_phone");
         }
     } catch (error) {
         console.error("Google login error:", error);
@@ -2049,6 +2153,7 @@ async function loginWithGoogle() {
         sessionStorage.removeItem("gd_pending_oauth_signup");
         sessionStorage.removeItem("gd_pending_oauth_signup_role");
         sessionStorage.removeItem("gd_pending_oauth_phone");
+        sessionStorage.removeItem("gd_pending_google_owner_phone");
     } finally {
         if (button) {
             button.disabled = false;
@@ -2541,6 +2646,47 @@ async function saveOwnerProfile(e){
     const email=document.getElementById("ownerProfileEditEmail").value.trim().toLowerCase();
     const phone=normalizePhone(document.getElementById("ownerProfileEditPhone").value);
     const saveButton=document.querySelector("#ownerProfileForm button[type='submit']");
+    const requiredPhoneEditor=document.getElementById("ownerProfileEditor");
+
+    if(requiredPhoneEditor?.dataset.requiredPhone==="1"){
+        const phoneError=gharDekhoPhoneError(phone);
+        if(phoneError){
+            showMessage("backendMessage",phoneError,"error");
+            document.getElementById("ownerProfileEditPhone")?.focus();
+            return;
+        }
+        if(saveButton){saveButton.disabled=true;saveButton.textContent="Saving phone...";}
+        try{
+            const {data,error}=await supabaseClient
+                .from("users")
+                .update({phone})
+                .eq("id",currentUser.id)
+                .select("id,name,email,phone,role,roles")
+                .maybeSingle();
+            if(error||!data){
+                console.error("Mandatory Owner phone save failed:",error);
+                showMessage("backendMessage",error?.message||"Your mobile number could not be saved. Please try again.", "error");
+                return;
+            }
+            currentProfile={...(currentProfile||{}),...data,phone};
+            currentOwnerProfile={...(currentOwnerProfile||{}),...data,phone};
+            requiredPhoneEditor.dataset.requiredPhone="0";
+            sessionStorage.removeItem("gd_pending_google_owner_phone");
+            sessionStorage.removeItem("gd_pending_oauth_phone");
+            const phoneMessage=document.getElementById("ownerProfileMessage");
+            if(phoneMessage){phoneMessage.hidden=false;phoneMessage.textContent="Mobile number saved successfully.";}
+            showMessage("backendMessage","Mobile number saved successfully. ✓","success");
+            closeOwnerProfileEditor();
+            window.__gdAuthRequested=false;
+            await updateAuthUI();
+        }catch(error){
+            console.error("Mandatory Owner phone save exception:",error);
+            showMessage("backendMessage","Could not save your mobile number. Please try again.", "error");
+        }finally{
+            if(saveButton){saveButton.disabled=false;saveButton.textContent="Save details";}
+        }
+        return;
+    }
 
     if(!name||!email){showMessage("backendMessage","Please enter your name and contact email.","error");return;}
     const phoneError=gharDekhoPhoneError(phone);
