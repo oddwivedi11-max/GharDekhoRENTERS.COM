@@ -6,7 +6,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const auth = fs.readFileSync("assets/gdr-auth-unified.js", "utf8");
 
 test("unified auth overlay loads immediately after the Supabase core bundle", () => {
-  const coreTag = html.indexOf('/assets/gdr-main-core.js');
+  const coreTag = html.indexOf('<script src="/assets/gdr-main-core.js');
   const authTag = html.indexOf('/assets/gdr-auth-unified.js');
   assert.ok(coreTag >= 0, "main Supabase app bundle is included");
   assert.ok(authTag > coreTag, "auth overlay loads after the core bundle");
