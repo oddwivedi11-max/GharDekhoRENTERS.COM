@@ -1514,11 +1514,11 @@ async function updateAuthUI() {
     if (emailInput && currentUser.email && !emailInput.value) {
         emailInput.value = currentUser.email;
     }
-    if (nameInput && profile.name && !nameInput.value) {
-        nameInput.value = profile.name;
+    if (nameInput && currentProfile?.name && !nameInput.value) {
+        nameInput.value = currentProfile.name;
     }
-    if (phoneInput && profile.phone && !phoneInput.value) {
-        phoneInput.value = profile.phone;
+    if (phoneInput && currentProfile?.phone && !phoneInput.value) {
+        phoneInput.value = currentProfile.phone;
     }
 
     const roles = getAccountRoles(currentProfile);
