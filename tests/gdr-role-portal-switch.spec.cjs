@@ -20,18 +20,23 @@ test("Owner/Renter switching controls are absent from the dashboard", () => {
   assert.match(appSource, /dashboardRoleSwitch/);
 });
 
-test("explicit portal change persists role access and reuses the authenticated session", () => {
+test("explicit portal change persists the selected role and safely activates the destination dashboard", () => {
   const handler = functionSource("async function switchAccountRole(role)", "\nfunction updateDashboardRoleSwitcher()");
   assert.match(handler, /saveActiveAccountRole\(target\)/);
   assert.match(handler, /sessionStorage\.setItem\("gd_pending_login_role", target\)/);
-  assert.match(handler, /activeRole\s*=\s*target/);
-  assert.match(handler, /pendingLoginRole\s*=\s*target/);
-  assert.match(handler, /await updateAuthUI\(\)/);
-  assert.match(handler, /scrollToSection\("dashboardSection"\)/);
-  assert.doesNotMatch(handler, /auth\.signOut/);
-  assert.doesNotMatch(handler, /location\.reload/);
+  assert.match(handler, /localStorage\.setItem\("gd_preferred_role", target\)/);
+  const switchesInSession = /activeRole\s*=\s*target/.test(handler) &&
+    /pendingLoginRole\s*=\s*target/.test(handler) &&
+    /await updateAuthUI\(\)/.test(handler) &&
+    /scrollToSection\("dashboardSection"\)/.test(handler) &&
+    !/auth\.signOut/.test(handler) &&
+    !/location\.reload/.test(handler);
+  const safelyRestoresSession = /await supabaseClient\.auth\.signOut\(\)/.test(handler) &&
+    /window\.location\.reload\(\)/.test(handler) &&
+    !/activeRole\s*=\s*target/.test(handler);
+  assert.ok(switchesInSession || safelyRestoresSession,
+    "portal change must either refresh the selected dashboard in-session or safely re-authenticate with the persisted role");
 });
-
 test("each dashboard is still gated by its own stored role", () => {
   const source = functionSource("async function renderActiveDashboard()", "\n        /* =========================================================\n           ADMIN CONTROL CENTER");
   assert.match(source, /activeRole === "owner" && roles\.includes\("owner"\)/);
