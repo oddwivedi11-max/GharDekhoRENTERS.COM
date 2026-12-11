@@ -121,6 +121,40 @@ test.describe("GharDekho Owner/Renter authentication", () => {
     expect(requestedOAuthUrl).not.toContain("prompt=select_account");
   });
 
+  test("signup shows an actionable message when Supabase rejects an already-linked phone", async ({ page }) => {
+    let signupRequests = 0;
+    await page.route("**/auth/v1/signup**", async route => {
+      signupRequests += 1;
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({
+          code: "unexpected_failure",
+          error_code: "unexpected_failure",
+          msg: "Database error saving new user",
+          message: "Database error saving new user"
+        })
+      });
+    });
+
+    await openAuth(page, "renter");
+    await page.locator("#authSignUpTab").click();
+    await page.locator("#userName").fill("Phone Conflict Regression");
+    await page.locator("#userEmail").fill("phone-conflict-regression@example.test");
+    const phone = page.locator("#userPhone");
+    await phone.evaluate(input => input.focus());
+    await phone.fill("9575018779");
+    await page.locator("#userPassword").evaluate(input => input.focus());
+    await page.locator("#userPassword").fill("StrongPassword123");
+    await page.locator("#userPasswordConfirm").fill("StrongPassword123");
+    await page.locator("#signupTermsAccepted").check();
+    await page.locator("#signupBtn").click();
+
+    await expect(page.locator("#authMessage")).toContainText("mobile number may already be linked");
+    await expect(page.locator("#authMessage")).toContainText("Login or Forgot Password");
+    expect(signupRequests).toBe(1);
+  });
+
   test("Email/password Sign Up requires a matching confirmation before sending the signup request", async ({ page }) => {
     let signupRequests = 0;
     await page.route("**/auth/v1/signup**", async route => {

@@ -702,7 +702,7 @@ function normalizePhone(value) {
                 return "Password must be at least 8 characters.";
             }
             if (message.includes("database error saving new user") || message.includes("error saving new user")) {
-                return "We couldn't complete sign-up with those details. Please check the information and try again, or use Login/Forgot password if you already have an account.";
+                return "We couldn't create this account. Your mobile number may already be linked to an existing GharDekho profile. Try Login or Forgot Password with the email on that account. If this is your number and you don't recognize the account, contact ghardekhorenters@gmail.com for a duplicate-phone review.";
             }
             return error?.message || "Something went wrong. Please try again.";
         }
