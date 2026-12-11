@@ -10,16 +10,14 @@ test('existing Admin Login and dashboard are preserved on both page entry files'
     assert.match(html, /id="adminDashboard"/, file + ': existing admin dashboard remains');
     assert.match(html, /function openAdminArea\(\)/, file + ': existing admin entry remains');
     assert.match(html, /SUPABASE_PUBLISHABLE_KEY/, file + ': current Supabase client wiring remains');
-    const expectedCommandCenterVersion = file === 'index.html'
-      ? '20261113-owner-report-launcher-remove1'
-      : '20261110-commandcenter1';
+    const expectedCommandCenterVersion = '20261211-disable-renter-report-launcher1';
     assert.match(html, new RegExp('gdr-admin-command-center\\.js\\?v=' + expectedCommandCenterVersion), file + ': command center script loaded');
     assert.match(html, /gdr-admin-command-center\.css\?v=20261110-commandcenter1/, file + ': command center styles loaded');
     assert.match(html, /(?:async )?function loginUser\(\)/, file + ': existing login handler remains');
   }
 });
 
-test('command center calls real admin-guarded RPCs and adds support entry points', () => {
+test('command center keeps support RPCs but never injects dashboard-level report launchers', () => {
   const source = read('assets/gdr-admin-command-center.js');
   for (const rpc of [
     'admin_get_command_center_stats','admin_health_check','admin_global_search',
@@ -27,15 +25,15 @@ test('command center calls real admin-guarded RPCs and adds support entry points
     'admin_get_audit_logs','admin_get_client_errors','create_support_ticket',
     'my_support_tickets','my_support_ticket_events','report_client_error'
   ]) assert.ok(source.includes(rpc), 'missing RPC integration: ' + rpc);
-  const launcherStart = source.indexOf('function addSupportLaunchers()');
+  const launcherStart = source.indexOf('function removeDashboardSupportLaunchers()');
   const launcherEnd = source.indexOf('function sanitizeError', launcherStart);
-  assert.ok(launcherStart >= 0 && launcherEnd > launcherStart, 'support launcher function exists');
+  assert.ok(launcherStart >= 0 && launcherEnd > launcherStart, 'dashboard launcher cleanup exists');
   const launcher = source.slice(launcherStart, launcherEnd);
-  assert.match(launcher, /const ownerDashboard = \$\("#ownerDashboard"\)/);
-  assert.match(launcher, /querySelectorAll\("\[data-gdr-user-support-launch\],\.gdr-cc-support-launch"\)/);
-  assert.match(launcher, /const dash = \$\("#renterDashboard"\)/);
-  assert.doesNotMatch(launcher, /\["ownerDashboard",\s*"renterDashboard"\]/);
-  assert.match(launcher, /Report a problem/, 'renter support action remains available');
+  assert.match(launcher, /\["#ownerDashboard",\s*"#renterDashboard"\]/);
+  assert.match(launcher, /querySelectorAll\(launcherSelector\)\.forEach\(launcher => launcher\.remove\(\)\)/);
+  assert.doesNotMatch(launcher, /createElement\("button"\)|insertAdjacentElement|\.prepend\(/);
+  assert.doesNotMatch(launcher, /Report a problem/);
+  assert.match(source, /removeDashboardSupportLaunchers\(\);/);
   assert.match(source, /ownerDashboard/);
   assert.match(source, /renterDashboard/);
   assert.match(source, /createSignedUrl/);
