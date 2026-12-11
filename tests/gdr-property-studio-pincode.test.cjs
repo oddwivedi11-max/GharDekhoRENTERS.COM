@@ -46,7 +46,7 @@ test("approximate PIN and address coordinates cannot publish before exact entran
   assert.match(studio,/target\.dataset\.gdSelectedLat=String\(latitude\)/);
   assert.match(studio,/target\.dataset\.gdSelectedLng=String\(longitude\)/);
   assert.match(studio,/if\(!state\.locationConfirmed\)/);
-  assert.match(studio,/approximate area/);
+  assert.match(studio,/The property pin is not confirmed yet/);
 });
 
 test("owner map clears old marker and no longer defaults the owner picker to Bhopal",()=>{
