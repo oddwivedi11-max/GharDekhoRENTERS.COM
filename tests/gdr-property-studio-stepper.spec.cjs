@@ -12,7 +12,7 @@ const stepperMarkup = stepperStart >= 0 && stepperEnd >= 6
   ? markup.slice(stepperStart, stepperEnd)
   : "";
 const start = source.indexOf("function goToStep(");
-const end = source.indexOf("\nfunction initStepSwipe, start);
+const end = source.indexOf("\nfunction initStepSwipe", start);
 if (!stepperMarkup || start < 0 || end <= start) {
   throw new Error("Could not extract the real Property Studio stepper or navigation function.");
 }
