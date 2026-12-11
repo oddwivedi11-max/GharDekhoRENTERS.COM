@@ -1,0 +1,42 @@
+name: GDR Authentication Regression
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["fix/google-first-signup-password"]
+
+permissions:
+  contents: read
+
+jobs:
+  auth-static-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check assets/gdr-main-core.js
+      - name: Run authentication and role regression tests
+        run: node --test tests/gdr-auth-flow-regression.test.cjs tests/gdr-role-enablement.test.cjs
+
+  auth-browser-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+      - name: Run authentication browser regressions
+        run: npx playwright test --config=playwright.auth.config.cjs
