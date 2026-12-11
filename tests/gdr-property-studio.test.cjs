@@ -354,7 +354,7 @@ test("Remote Property Studio address search ranks locality matches and keeps the
   assert.match(studio,/function showSuggestions\(items,query\)/);
   assert.match(studio,/tokenHits\*8/);
   assert.match(studio,/centerOwnerMapPicker\(lat,lng,label\)/);
-  assert.match(studio,/You can change this address even after the map opens/);
+  assert.match(studio,/state\.address=e\.target\.value/);
   for (const source of [studioMarkup,read("assets/gdr-property-studio.html")]) {
     assert.match(source,/e\.g\. Devi Road, Prayagraj or a landmark/);
     assert.match(source,/aria-autocomplete="list"/);
