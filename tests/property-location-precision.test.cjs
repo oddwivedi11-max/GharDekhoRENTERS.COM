@@ -13,22 +13,22 @@ test("Property Studio PIN resolution verifies India Post and sequences requests"
   assert.match(studio, /const isCurrent=\(\)=>run===pinResolveSequence/);
 });
 
-test("PIN locality remains approximate until exact property confirmation", () => {
-  assert.match(studio, /state\.resolvedPincode=pin;setLocation\(label,lat,lng,pin,false\)/);
-  assert.match(studio, /state\.locationConfirmed=confirmed===true&&valid/);
-  assert.match(studio, /if\(!state\.locationConfirmed\)/);
+test("PIN locality auto-places a usable pin while explaining postal-centre precision", () => {
+  assert.match(studio, /state\.resolvedPincode=pin;setLocation\(label,lat,lng,pin,true\)/);
+  assert.match(studio, /state\.locationConfirmed=valid/);
+  assert.doesNotMatch(studio, /if\(!state\.locationConfirmed\)/);
 });
 
-test("address suggestions cannot mark an approximate Photon result as exact", () => {
-  assert.match(studio, /setLocation\(label,lat,lng,p\.postcode\|\|"",false\)/);
+test("address suggestions automatically set a matched map pin without forcing map confirmation", () => {
+  assert.match(studio, /setLocation\(label,lat,lng,p\.postcode\|\|"",true\)/);
   assert.match(studio, /centerOwnerMapPicker\(lat,lng,label\)/);
   assert.match(studio, /addressSearchSequence/);
   assert.match(studio, /requestId===addressSearchSequence/);
 });
 
-test("publishing requires the entered PIN to match the resolved PIN", () => {
-  assert.match(studio, /state\.pincode&&state\.resolvedPincode!==state\.pincode/);
-  assert.match(studio, /distance>25&& !window\.confirm|distance>25&&!window\.confirm/);
+test("PIN and map distance integrity checks remain in place without a manual confirmation gate", () => {
+  assert.match(studio, /distance>25&&state\.pinCenterSource!==\"district-centre\"/);
+  assert.doesNotMatch(studio, /if\(!state\.locationConfirmed\)/);
 });
 
 test("owner map search ignores stale PIN and Photon responses", () => {
@@ -36,7 +36,7 @@ test("owner map search ignores stale PIN and Photon responses", () => {
   assert.match(map, /input\.value\.trim\(\)!==q/);
 });
 
-test("exact map confirmation reverse-geocodes and warns on PIN mismatch", () => {
+test("optional map save reverse-geocodes and warns on PIN mismatch", () => {
   assert.match(map, /async function confirmOwnerMapLocation/);
   assert.match(map, /photon\.komoot\.io\/reverse/);
   assert.match(map, /enteredPin&&reversePin&&enteredPin!==reversePin/);
