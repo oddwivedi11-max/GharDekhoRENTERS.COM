@@ -403,30 +403,22 @@ replace_function(
     const authMessage = document.getElementById("authMessage");
     const isSignupMode = window.__gdAuthMode === "signup";
     const selectedGoogleRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
-    const googlePhoneInput = document.getElementById("userPhone");
-    const googlePhone = normalizePhone(googlePhoneInput?.value || "");
-    const mustCollectPhone = isSignupMode;
-
-    if (mustCollectPhone) {
-        const googlePhoneError = gharDekhoPhoneError(googlePhone);
-        if (googlePhoneError) {
-            if (authMessage) authMessage.textContent = googlePhoneError;
-            googlePhoneInput?.focus();
-            return;
-        }
-    }
 
     if (isSignupMode) {
+        // Collect phone and password only after Google authenticates the user.
         sessionStorage.setItem("gd_pending_oauth_signup", "true");
         sessionStorage.setItem("gd_pending_oauth_signup_role", selectedGoogleRole);
-        sessionStorage.setItem("gd_pending_oauth_phone", googlePhone);
+        sessionStorage.setItem("gd_pending_oauth_signup_started_at", String(Date.now()));
+        sessionStorage.removeItem("gd_pending_oauth_phone");
+        sessionStorage.removeItem("gd_pending_oauth_setup_complete");
         sessionStorage.removeItem("gd_pending_google_owner_phone");
     } else {
-        // Existing Google accounts already have a saved profile. Do not ask
-        // for a phone number or rewrite it on every Owner sign-in.
+        // Existing Google logins are one-click and never repeat signup setup.
         sessionStorage.removeItem("gd_pending_oauth_signup");
         sessionStorage.removeItem("gd_pending_oauth_signup_role");
         sessionStorage.removeItem("gd_pending_oauth_phone");
+        sessionStorage.removeItem("gd_pending_oauth_setup_complete");
+        sessionStorage.removeItem("gd_pending_oauth_signup_started_at");
         sessionStorage.removeItem("gd_pending_google_owner_phone");
     }
 
@@ -453,6 +445,8 @@ replace_function(
             sessionStorage.removeItem("gd_pending_oauth_signup");
             sessionStorage.removeItem("gd_pending_oauth_signup_role");
             sessionStorage.removeItem("gd_pending_oauth_phone");
+            sessionStorage.removeItem("gd_pending_oauth_setup_complete");
+            sessionStorage.removeItem("gd_pending_oauth_signup_started_at");
             sessionStorage.removeItem("gd_pending_google_owner_phone");
         }
     } catch (error) {
@@ -461,6 +455,8 @@ replace_function(
         sessionStorage.removeItem("gd_pending_oauth_signup");
         sessionStorage.removeItem("gd_pending_oauth_signup_role");
         sessionStorage.removeItem("gd_pending_oauth_phone");
+        sessionStorage.removeItem("gd_pending_oauth_setup_complete");
+        sessionStorage.removeItem("gd_pending_oauth_signup_started_at");
         sessionStorage.removeItem("gd_pending_google_owner_phone");
     } finally {
         if (button) {
@@ -469,7 +465,7 @@ replace_function(
         }
     }
 }''',
-    "make Google login optional-phone and preserve explicit signup role"
+    "collect Google signup details after OAuth and keep later Google logins one-click"
 )
 
 # Complete an explicit Google signup after Supabase has restored the session.
@@ -527,7 +523,7 @@ complete_oauth = '''async function completePendingOAuthSignup() {
 }
 
 '''
-if "async function completePendingOAuthSignup()" not in source:
+if "function completePendingOAuthSignup()" not in source:
     marker = "async function switchAccountRole(role) {"
     pos = source.find(marker)
     if pos < 0:
