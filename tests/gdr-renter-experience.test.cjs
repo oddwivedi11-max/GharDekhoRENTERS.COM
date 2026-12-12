@@ -297,8 +297,8 @@ test('assistant RPC response normalization preserves all valid records and toler
 });
 
 test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search fixes', () => {
-  assert.match(workflow, /gdr-map-experience\.js", "20261212-bhopal-pin-label-fallback1"/);
-  assert.match(workflow, /gdr-map-experience\.js\?v=20261212-bhopal-pin-label-fallback1/);
+  assert.match(workflow, /gdr-map-experience\.js", "20261212-verified-area-coming-soon1"/);
+  assert.match(workflow, /gdr-map-experience\.js\?v=20261212-verified-area-coming-soon1/);
   assert.match(workflow, /gdr-renter-experience\.js", "20261212-bhopal-locality-filter1"/);
   assert.match(workflow, /gdr-renter-experience\.js\?v=20261212-bhopal-locality-filter1/);
 });
@@ -869,8 +869,8 @@ test('assistant RPC response normalization preserves all valid records and toler
 });
 
 test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search fixes', () => {
-  assert.match(workflow, /gdr-map-experience\.js", "20261212-bhopal-pin-label-fallback1"/);
-  assert.match(workflow, /gdr-map-experience\.js\?v=20261212-bhopal-pin-label-fallback1/);
+  assert.match(workflow, /gdr-map-experience\.js", "20261212-verified-area-coming-soon1"/);
+  assert.match(workflow, /gdr-map-experience\.js\?v=20261212-verified-area-coming-soon1/);
   assert.match(workflow, /gdr-renter-experience\.js", "20261212-bhopal-locality-filter1"/);
   assert.match(workflow, /gdr-renter-experience\.js\?v=20261212-bhopal-locality-filter1/);
 });
