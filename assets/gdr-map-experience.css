@@ -928,3 +928,19 @@ body.gdr-owner-nearby-open> :not(#gdrOwnerNearbyExperience){display:none!importa
   .gdr-map-explore-status{font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){.gdr-map-explore-control *{transition:none!important}}
+
+/* Owner property editor map picker: show the shared free OSM picker above the edit sheet. */
+#gdrOwnerMapPicker.gdr-owner-map-picker--edit-modal{
+ position:fixed!important;z-index:1000200!important;top:50%!important;left:50%!important;
+ transform:translate(-50%,-50%)!important;width:min(920px,calc(100vw - 24px))!important;
+ max-height:calc(100dvh - 24px)!important;overflow:auto!important;margin:0!important;
+ background:#f7fbf9!important;border:1px solid #d3e3de!important;border-radius:18px!important;
+ box-shadow:0 0 0 100vmax rgba(8,22,20,.72),0 28px 90px rgba(0,0,0,.32)!important;padding:14px!important;
+}
+#gdrOwnerMapPicker.gdr-owner-map-picker--edit-modal .gdr-owner-map-canvas{height:min(52dvh,480px)!important;min-height:260px!important}
+#gdrOwnerMapPicker.gdr-owner-map-picker--edit-modal .gdr-owner-map-footer{position:sticky;bottom:0;padding:9px 0 2px;background:#f7fbf9}
+.gd-owner-edit-location{display:grid;gap:8px;padding:12px;border:1px solid #d6e5df;border-radius:12px;background:#f7fbf9}
+.gd-owner-edit-location .gd-editor-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.gd-owner-edit-location small{display:block;color:#61756c;font-size:11px;line-height:1.45}
+.gd-owner-edit-location button{justify-self:start;min-height:40px}
+@media(max-width:620px){.gd-owner-edit-location .gd-editor-grid{grid-template-columns:1fr 1fr}#gdrOwnerMapPicker.gdr-owner-map-picker--edit-modal{padding:10px!important;border-radius:14px!important}.gd-owner-edit-location button{width:100%}}
