@@ -3483,13 +3483,64 @@ async function renderActiveDashboard() {
             }).join(", ");
         }
 
+
+        function showGdrVerifiedInventoryComingSoon(areaLabel) {
+            const existing = document.getElementById("gdrVerifiedInventoryComingSoon");
+            if (existing) return;
+            const styleId = "gdrVerifiedInventoryComingSoonStyles";
+            if (!document.getElementById(styleId)) {
+                const style = document.createElement("style");
+                style.id = styleId;
+                style.textContent =
+                    ".gdr-verified-inventory-overlay{position:fixed;inset:0;z-index:100500;background:rgba(12,25,21,.58);display:grid;place-items:center;padding:18px;backdrop-filter:blur(5px)}" +
+                    ".gdr-verified-inventory-dialog{width:min(460px,100%);background:#fffdf8;border:1px solid #dce8e1;border-radius:22px;padding:28px 24px 22px;box-shadow:0 24px 80px rgba(7,25,18,.28);text-align:center;color:#183b31}" +
+                    ".gdr-verified-inventory-mark{width:54px;height:54px;margin:0 auto 14px;border-radius:17px;display:grid;place-items:center;background:#e7f2ec;color:#17634b;font-size:26px}" +
+                    ".gdr-verified-inventory-dialog h3{margin:0 0 10px;font-size:21px;line-height:1.25;font-weight:800}" +
+                    ".gdr-verified-inventory-dialog p{margin:0;color:#63756e;font-size:14px;line-height:1.65}" +
+                    ".gdr-verified-inventory-dialog button{margin-top:20px;min-height:44px;min-width:120px;padding:0 22px;border:0;border-radius:12px;background:#17634b;color:#fff;font-weight:750;cursor:pointer}" +
+                    ".gdr-verified-inventory-dialog button:focus-visible{outline:3px solid #93c8ad;outline-offset:3px}" +
+                    "@media(max-width:480px){.gdr-verified-inventory-dialog{padding:24px 18px 18px;border-radius:18px}.gdr-verified-inventory-dialog h3{font-size:19px}}";
+                document.head.appendChild(style);
+            }
+            const overlay = document.createElement("div");
+            overlay.id = "gdrVerifiedInventoryComingSoon";
+            overlay.className = "gdr-verified-inventory-overlay";
+            overlay.setAttribute("role", "presentation");
+            const dialog = document.createElement("section");
+            dialog.className = "gdr-verified-inventory-dialog";
+            dialog.setAttribute("role", "dialog");
+            dialog.setAttribute("aria-modal", "true");
+            dialog.setAttribute("aria-labelledby", "gdrVerifiedInventoryTitle");
+            const mark = document.createElement("div");
+            mark.className = "gdr-verified-inventory-mark";
+            mark.setAttribute("aria-hidden", "true");
+            mark.textContent = "⌂";
+            const heading = document.createElement("h3");
+            heading.id = "gdrVerifiedInventoryTitle";
+            heading.textContent = "Verified homes are coming soon";
+            const paragraph = document.createElement("p");
+            const area = String(areaLabel || "").trim();
+            paragraph.textContent = (area ? "There are no verified homes or PGs listed in " + area + " yet. " : "There are no verified homes or PGs listed in this area yet. ") + "The GDR team is working on it. Very soon, you will have all verified homes and PGs here.";
+            const close = document.createElement("button");
+            close.type = "button";
+            close.textContent = "Got it";
+            close.addEventListener("click", () => overlay.remove(), { once: true });
+            overlay.addEventListener("click", event => { if (event.target === overlay) overlay.remove(); });
+            dialog.append(mark, heading, paragraph, close);
+            overlay.appendChild(dialog);
+            document.body.appendChild(overlay);
+            close.focus();
+        }
+        window.showGdrVerifiedInventoryComingSoon = showGdrVerifiedInventoryComingSoon;
+
         function renderProperties(properties, targetContainerId = "propertiesContainer", targetPaginationId = "propertyPagination", showPagination = true) {
             const container = document.getElementById(targetContainerId);
             const pagination = document.getElementById(targetPaginationId);
             if (!container) return;
 
             if (!properties || !properties.length) {
-                container.innerHTML = '<div class="empty-state"><h3>No property found</h3><p>Try another location, budget or filter.</p></div>';
+                container.innerHTML = '<div class="empty-state"><h3>No verified homes here yet</h3><p>The GDR team is working on this area. Very soon, you will have all verified homes and PGs here.</p></div>';
+                if (typeof window.showGdrVerifiedInventoryComingSoon === "function") window.showGdrVerifiedInventoryComingSoon();
                 if (pagination) pagination.innerHTML = "";
                 return;
             }
