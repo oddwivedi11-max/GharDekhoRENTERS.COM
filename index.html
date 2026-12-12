@@ -15618,6 +15618,7 @@ body.gd-auth-page.gd-password-recovery #passwordResetSection #updatePasswordBtn{
     const container=byId("renterLiveNearbyContainer");
     if(!container) return;
     const atMaximum=Number(radiusKm)>=10;
+    if(typeof window.showGdrVerifiedInventoryComingSoon==="function")window.showGdrVerifiedInventoryComingSoon("your selected location");
     container.innerHTML='<div class="renter-live-empty-state gdr-live-empty-state" role="status" aria-live="polite"><span aria-hidden="true">⌖</span><strong>No properties found within '+radiusKm+' km.</strong><p>No eligible, location-verified homes are available within this search radius.'+(atMaximum?' You have reached the maximum search radius.':' Try expanding your search radius to discover more homes.')+'</p>'+(atMaximum?'<button type="button" class="gdr-increase-radius-btn" disabled aria-disabled="true">Maximum Radius Reached</button>':'<button type="button" class="gdr-increase-radius-btn" id="gdrIncreaseNearbyRadius">Increase Radius</button>')+'</div>';
     if(atMaximum) return;
     byId("gdrIncreaseNearbyRadius")?.addEventListener("click",()=>{
