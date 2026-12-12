@@ -274,8 +274,7 @@ test.describe('Map location search uses the requested place, not a stale invento
 
   test('Property Studio uses shared owner-aware autocomplete instead of a global-only Photon query', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
-    const source = await page.locator('script[src*="gdr-property-studio.js"]').getAttribute('src');
-    const script = await page.evaluate(async src => await (await fetch(src)).text(), source);
+    const script = await page.evaluate(async () => await (await fetch('/assets/gdr-property-studio.js')).text());
     expect(script).toContain('searchPlaceSuggestions(query,"owner",12,controller.signal)');
   });
 
