@@ -13,7 +13,7 @@ const migration = read("supabase/migrations/20261212143000_owner_edit_property_e
 
 test("Owner editor exposes editable address, PIN and exact coordinates with a shared map picker", () => {
   for (const id of ["editPropertyLocation", "editPropertyPincode", "editPropertyLatitude", "editPropertyLongitude", "editPropertySelectMapBtn", "editPropertyLocationStatus"]) {
-    assert.ok(html.includes('id="' + id + '""), id + " is present");
+    assert.ok(html.includes('id="' + id + '"'), id + " is present");
   }
   assert.ok(html.includes("Owner-entered address is saved exactly as written"));
 });
