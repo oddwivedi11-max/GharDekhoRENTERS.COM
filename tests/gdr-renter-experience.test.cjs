@@ -800,7 +800,9 @@ test('Bhopal map locality resolution anchors Patel Nagar and Indrapuri to Bhopal
   const start = map.indexOf('function normalizedText(value){');
   const end = map.indexOf('function isIndiaPhotonFeature(', start);
   assert.ok(start >= 0 && end > start, 'map location normalizer and Bhopal locality resolver are present');
-  const resolve = vm.runInNewContext(map.slice(start, end) + '; resolveBhopalAreaQuery');
+  const resolve = vm.runInNewContext(map.slice(start, end) + '; resolveBhopalAreaQuery', {
+    OFFLINE_INDIA_CITY_CENTRES: [{ name: 'Bhopal' }, { name: 'Indore' }]
+  });
   const patel = resolve('Patel Nagar');
   assert.equal(patel.area, 'patel nagar');
   assert.equal(patel.searchText, 'patel nagar Bhopal');
