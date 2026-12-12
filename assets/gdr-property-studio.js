@@ -486,15 +486,26 @@ async function searchAddress(query){
  if(box){box.innerHTML="";box.hidden=false;}
  if(status)status.textContent="Searching Indian addresses…";
  try{
-  const url="https://photon.komoot.io/api/?limit=12&lang=en&q="+encodeURIComponent(query);
-  const res=await fetch(url,{headers:{Accept:"application/json"},signal:controller.signal});
+  let india=[];
+  if(window.GDRMapExperience&&typeof window.GDRMapExperience.searchPlaceSuggestions==="function"){
+   india=await window.GDRMapExperience.searchPlaceSuggestions(query,"owner",12,controller.signal);
+  }else{
+   const pin=String($("#gdrStudioPincode")?.value||"").replace(/\D/g,"").slice(0,6);
+   const candidates=pin?[query+", "+pin+", India",query+", India"]:[query+", India"];
+   for(const candidate of candidates){
+    const url="https://photon.komoot.io/api/?limit=12&lang=en&q="+encodeURIComponent(candidate);
+    const res=await fetch(url,{headers:{Accept:"application/json"},signal:controller.signal});
+    if(!isCurrent())return;
+    if(!res.ok)continue;
+    const data=await res.json();if(!isCurrent())return;
+    const features=(Array.isArray(data.features)?data.features:[]).filter(f=>f&&f.geometry&&Array.isArray(f.geometry.coordinates)&&Number.isFinite(Number(f.geometry.coordinates[0]))&&Number.isFinite(Number(f.geometry.coordinates[1]))&&validIndiaPoint(Number(f.geometry.coordinates[1]),Number(f.geometry.coordinates[0]))&&String(f.properties&&f.properties.countrycode||"").toLowerCase()==="in");
+    india.push(...features);
+    if(india.length>=12)break;
+   }
+  }
   if(!isCurrent())return;
-  if(!res.ok)throw new Error("Location search is temporarily unavailable.");
-  const data=await res.json();if(!isCurrent())return;
-  const features=(Array.isArray(data.features)?data.features:[]).filter(f=>f&&f.geometry&&Array.isArray(f.geometry.coordinates)&&Number.isFinite(Number(f.geometry.coordinates[0]))&&Number.isFinite(Number(f.geometry.coordinates[1]))&&validIndiaPoint(Number(f.geometry.coordinates[1]),Number(f.geometry.coordinates[0])));
-  const india=features.filter(f=>String(f.properties&&f.properties.countrycode||"").toLowerCase()==="in");
   showSuggestions(india,query);
-  if(status)status.textContent=india.length?"Choose the matching locality, district and state. Its map pin will be placed automatically.":"No matching Indian address found. Try adding the city, district or six-digit PIN code.";
+  if(status)status.textContent=india.length?"Choose the matching locality, district, building or PIN suggestion. Its map pin will be placed automatically.":"No matching Indian address found. Try adding the city, district or six-digit PIN code.";
  }catch(e){
   if(e.name==="AbortError"||!isCurrent())return;
   if(status)status.textContent="Address suggestions are unavailable. You can still use GPS or the map pin.";

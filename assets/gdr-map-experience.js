@@ -13,7 +13,7 @@
   };
   const INDIA_CENTER=[22.9734,78.6569];
   const PHOTON="https://photon.komoot.io/api/";
-  const MAP_PIN_VERSION="20261210-citywide-location-match3";
+  const MAP_PIN_VERSION="20261212-zero-cost-location-search1";
   const asNumber=v=>v===null||v===undefined||String(v).trim()===""?null:(Number.isFinite(Number(v))?Number(v):null);
   const validPoint=(lat,lng)=>asNumber(lat)!==null&&asNumber(lng)!==null&&asNumber(lat)>=-90&&asNumber(lat)<=90&&asNumber(lng)>=-180&&asNumber(lng)<=180;
   const validIndiaPoint=(lat,lng)=>validPoint(lat,lng)&&Number(lat)>=5&&Number(lat)<=38.8&&Number(lng)>=67&&Number(lng)<=98.2;
@@ -714,16 +714,30 @@
     {area:"patel nagar",names:["patel nagar"]},
     {area:"indrapuri",names:["indrapuri","indripuri"]},
     {area:"chhatrasal nagar",names:["chhatrasal nagar"]},
-    {area:"minal residency",names:["minal residency"]},
+    {area:"minal residency",names:["minal residency","minal"]},
     {area:"huzur tahsil",names:["huzur tahsil","huzur tehsil"]},
     {area:"manak vihar",names:["manak vihar"]},
     {area:"gopal nagar",names:["gopal nagar"]},
     {area:"sonagiri",names:["sonagiri"]},
-    {area:"mp nagar",names:["mp nagar","m p nagar"]},
-    {area:"arera colony",names:["arera colony"]},
+    {area:"mp nagar",names:["mp nagar","m p nagar","maharana pratap nagar"]},
+    {area:"arera colony",names:["arera colony","arera hills"]},
     {area:"shivaji nagar",names:["shivaji nagar"]},
-    {area:"tt nagar",names:["tt nagar","t t nagar"]},
-    {area:"kolar road",names:["kolar road"]}
+    {area:"tt nagar",names:["tt nagar","t t nagar","tulsi nagar"]},
+    {area:"kolar road",names:["kolar road"]},
+    {area:"jamunia kalan",names:["jamunia kalan","jamunia kala"]},
+    {area:"bairagarh",names:["bairagarh","sant hirdaram nagar"]},
+    {area:"ayodhya bypass",names:["ayodhya bypass"]},
+    {area:"ayodhya nagar",names:["ayodhya nagar"]},
+    {area:"hoshangabad road",names:["hoshangabad road","narmadapuram road"]},
+    {area:"shahpura",names:["shahpura"]},
+    {area:"saket nagar",names:["saket nagar"]},
+    {area:"gulmohar colony",names:["gulmohar colony"]},
+    {area:"bawadia kalan",names:["bawadia kalan","bawadiya kalan"]},
+    {area:"nehru nagar",names:["nehru nagar"]},
+    {area:"chuna bhatti",names:["chuna bhatti"]},
+    {area:"ashoka garden",names:["ashoka garden"]},
+    {area:"karond",names:["karond"]},
+    {area:"kotra sultanabad",names:["kotra sultanabad"]}
   ];
   function resolveBhopalAreaQuery(value){
     let source=String(value||"").toLowerCase().normalize("NFKC");
@@ -741,8 +755,66 @@
     const residual=query.split(" ").filter(token=>token&&!/^\d{6}$/.test(token)&&!ignored.has(token));
     const area=known?known.area:residual.join(" ").trim();
     if(!area)return null;
+    // Do not force a Bhopal match when the person explicitly typed another
+    // known city (for example, "Patel Nagar, Indore").
+    const otherCity=OFFLINE_INDIA_CITY_CENTRES.find(item=>item.name!=="Bhopal"&&padded.includes(" "+normalizedText(item.name)+" "));
+    if(otherCity&&!hasBhopal)return null;
     const title=area.split(" ").map(word=>word?word[0].toUpperCase()+word.slice(1):word).join(" ");
     return {area,label:title+", Bhopal, Madhya Pradesh, India",searchText:area+" Bhopal",geocodeQuery:title+", Bhopal, Madhya Pradesh, India"};
+  }
+  function buildPlaceSearchQueries(query,kind,context){
+    const q=String(query||"").trim();
+    if(!q)return [];
+    const options=context||{};
+    const pin=String(options.pin||((kind==="owner"&&$("gdrStudioPincode")&&$("gdrStudioPincode").value)||"")).replace(/\D/g,"").slice(0,6);
+    const address=String(options.address||((kind==="owner"&&(($("gdrStudioLocation")&&$("gdrStudioLocation").value)||($("propertyLocation")&&$("propertyLocation").value)))||"")).trim();
+    const addressHasBhopal=/\bbhopal\b/i.test(address);
+    const bhopalArea=resolveBhopalAreaQuery(q);
+    const queries=[];
+    if(bhopalArea){
+      queries.push(bhopalArea.geocodeQuery,q+", India");
+    }else if(pin){
+      const isBhopalPin=/^462\d{3}$/.test(pin)||addressHasBhopal;
+      if(isBhopalPin){
+        queries.push([q,pin,"Bhopal","Madhya Pradesh","India"].join(", "));
+        queries.push([q,"Bhopal","Madhya Pradesh","India"].join(", "));
+      }else{
+        queries.push([q,pin,"India"].join(", "));
+      }
+      queries.push(q+", India");
+    }else if(addressHasBhopal){
+      queries.push([q,address,"India"].filter(Boolean).join(", "));
+      queries.push(q+", Bhopal, Madhya Pradesh, India");
+    }else{
+      queries.push(q+", India");
+      // Bhopal is a common GDR search origin, so try it as a secondary
+      // candidate without hiding the India-wide result from other cities.
+      if(kind==="owner")queries.push(q+", Bhopal, Madhya Pradesh, India");
+    }
+    return Array.from(new Set(queries.map(value=>value.replace(/\s+/g," ").trim()))).slice(0,3);
+  }
+  async function searchPlaceSuggestions(query,kind,limit,signal){
+    const q=String(query||"").trim(),max=Math.max(1,Math.min(12,Number(limit)||8));
+    if(q.length<3)return [];
+    const queries=buildPlaceSearchQueries(q,kind);
+    const combined=[];
+    for(const candidate of queries){
+      if(signal&&signal.aborted)throw new DOMException("Search cancelled","AbortError");
+      try{
+        const response=await fetch(PHOTON+"?limit="+max+"&lang=en&q="+encodeURIComponent(candidate),{
+          headers:{Accept:"application/json"},signal
+        });
+        if(!response.ok)continue;
+        const payload=await response.json();
+        const features=(Array.isArray(payload&&payload.features)?payload.features:[]).filter(isIndiaPhotonFeature);
+        combined.push(...features);
+        if(combined.length>=max*2)break;
+      }catch(error){
+        if(error&&error.name==="AbortError")throw error;
+        console.info("GDR place suggestion candidate unavailable:",candidate,error);
+      }
+    }
+    return rankPhotonFeatures(combined,q).slice(0,max);
   }
   function isIndiaPhotonFeature(feature){
     const props=feature&&feature.properties||{},coords=feature&&feature.geometry&&feature.geometry.coordinates||[];
@@ -1189,14 +1261,8 @@
       state[timerKey]=setTimeout(async()=>{
         const controller=new AbortController();state[controllerKey]=controller;
         try{
-          const bhopalArea=kind==="renter"?resolveBhopalAreaQuery(q):null;
-          const suggestionQuery=bhopalArea?bhopalArea.geocodeQuery:q+", India";
-          const response=await fetch(PHOTON+"?limit=8&lang=en&q="+encodeURIComponent(suggestionQuery),{headers:{Accept:"application/json"},signal:controller.signal});
+          const features=await searchPlaceSuggestions(q,kind,8,controller.signal);
           if(kind==="owner"&&(searchId!==state.ownerLocationSearchId||input.value.trim()!==q))return;
-          if(!response.ok)throw new Error("Location suggestions unavailable");
-          const payload=await response.json();
-          if(kind==="owner"&&(searchId!==state.ownerLocationSearchId||input.value.trim()!==q))return;
-          const features=rankPhotonFeatures(Array.isArray(payload.features)?payload.features:[],bhopalArea?bhopalArea.searchText:q);
           features.forEach(f=>{const c=f&&f.geometry&&f.geometry.coordinates;if(!Array.isArray(c)||!validIndiaPoint(c[1],c[0]))return;
             const props=f.properties||{},featureKind=String(props.type||props.osm_value||"").toLowerCase();
             const cityLike=["city","town","administrative","district","county"].includes(featureKind);
@@ -1574,5 +1640,5 @@ function closeOwnerMapPicker(){const p=$("gdrOwnerMapPicker");if(p)p.hidden=true
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{bind();loadOwnerRenterEditor();},{once:true});
   else {bind();loadOwnerRenterEditor();}
-  window.GDRMapExperience={openRenterMap,closeRenterMap,openOwnerMapPicker,centerOwnerMapPicker,clearOwnerMapSelectionForPinChange,searchRenterArea,searchTypedMapLocation,resolveMapQuery,setRenterPin,searchAtCoordinates,showVoiceSearchResults,usePreciseOwnerLocation,openOwnerNearbyMap,closeOwnerNearbyMap,applyRenterFilters,setRenterSearchPreferences,setRenterRadius,getRenterVisibleProperties:()=>state.visible.slice(),renderBrowseViewport,getRenterSearchPreferences:()=>Object.assign({},state.currentPrefs),filterVisibleByLocation:function(query){const term=normalizedText(query);if(!term)return state.visible.slice();const rows=state.visible.filter(p=>normalizedText([p.location,p.address].filter(Boolean).join(" ")).includes(term));state.boundsRows=rows;renderMarkers(rows,state.searchCenter);return rows;}};
+  window.GDRMapExperience={openRenterMap,closeRenterMap,openOwnerMapPicker,centerOwnerMapPicker,clearOwnerMapSelectionForPinChange,searchRenterArea,searchTypedMapLocation,resolveMapQuery,buildPlaceSearchQueries,searchPlaceSuggestions,setRenterPin,searchAtCoordinates,showVoiceSearchResults,usePreciseOwnerLocation,openOwnerNearbyMap,closeOwnerNearbyMap,applyRenterFilters,setRenterSearchPreferences,setRenterRadius,getRenterVisibleProperties:()=>state.visible.slice(),renderBrowseViewport,getRenterSearchPreferences:()=>Object.assign({},state.currentPrefs),filterVisibleByLocation:function(query){const term=normalizedText(query);if(!term)return state.visible.slice();const rows=state.visible.filter(p=>normalizedText([p.location,p.address].filter(Boolean).join(" ")).includes(term));state.boundsRows=rows;renderMarkers(rows,state.searchCenter);return rows;}};
 })();
