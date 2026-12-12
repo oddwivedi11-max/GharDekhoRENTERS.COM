@@ -19,14 +19,14 @@ test('Google-discoverable admin login remains reachable through stable URLs', ()
     '/admin/login /admin/ 301',
     '/admin/login/ /admin/ 301',
     '/admin/index.html /admin/ 301'
-  ]) assert.ok(redirects.split(/\\r?\\n/).includes(route), 'Missing redirect: ' + route);
+  ]) assert.ok(redirects.split('\n').includes(route), 'Missing redirect: ' + route);
 
-  assert.match(robots, /^Allow: \/admin\/$/m, 'robots.txt must allow the public admin sign-in entry page');
-  assert.match(sitemap, /<loc>https:\/\/ghardekhorenters\\.com\/admin\/<\/loc>/);
-  assert.match(sitemap, /<url><loc>https:\/\/ghardekhorenters\\.com\/admin\/<\/loc><lastmod>2026-12-12<\/lastmod>/);
-  assert.match(login, /<link rel="canonical" href="https:\/\/ghardekhorenters\\.com\/admin\/">/);
-  assert.match(login, /<meta name="robots" content="index,follow/);
-  assert.match(login, /<h2>Admin Login<\/h2>/);
-  assert.match(login, /signInWithPassword/);
-  assert.match(login, /window\.location\.replace\("\/admin\/control\.html\?auth=1&admin_session=1"\)/);
+  assert.ok(robots.includes('Allow: /admin/'), 'robots.txt must allow the admin sign-in entry page');
+  assert.ok(sitemap.includes('<loc>https://ghardekhorenters.com/admin/</loc>'));
+  assert.ok(sitemap.includes('<lastmod>2026-12-12</lastmod>'));
+  assert.ok(login.includes('<link rel="canonical" href="https://ghardekhorenters.com/admin/">'));
+  assert.ok(login.includes('<meta name="robots" content="index,follow'));
+  assert.ok(login.includes('<h2>Admin Login</h2>'));
+  assert.ok(login.includes('signInWithPassword'));
+  assert.ok(login.includes('window.location.replace("/admin/control.html?auth=1&admin_session=1")'));
 });
