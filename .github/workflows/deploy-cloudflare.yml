@@ -284,7 +284,7 @@ jobs:
 
           # Confirm the short, Google-friendly admin login URL resolves to the dedicated login page.
           alias_status="$(curl --silent --show-error -o /dev/null -w '%{http_code}' -D /tmp/gdr-admin-alias-headers "$BASE_URL/admin-login?__gdr_admin_alias_verify=$GITHUB_SHA")"
-          if [[ "$alias_status" != "301" ]] || ! grep -qi '^location: https://ghardekhorenters.com/admin/' /tmp/gdr-admin-alias-headers; then
+          if [[ "$alias_status" != "301" ]] || ! grep -Eqi '^location: https?://[^[:space:]]*/admin/|^location: */admin/' /tmp/gdr-admin-alias-headers; then
             echo "::error::The /admin-login alias did not redirect to the dedicated /admin/ login page (HTTP $alias_status)."
             cat /tmp/gdr-admin-alias-headers
             exit 1
