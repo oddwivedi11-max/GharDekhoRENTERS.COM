@@ -70,7 +70,7 @@ jobs:
               ("gdr-owner-command-center-hotfix.js", "20261114-owner-observer-batch1"),
               ("gdr-owner-renter-page.js", "20261114-renter-detail-route1"),
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
-              ("gdr-map-experience.js", "20261212-bhopal-pin-label-fallback1"),
+              ("gdr-map-experience.js", "20261212-verified-area-coming-soon1"),
               ("gdr-main-core.js", main_core_version),
               ("gdr-auth-unified.js", "20261211-auth-unified1"),
               ("gdr-property-studio.js", "20261212-auto-pin-nearby-confirm1"),
