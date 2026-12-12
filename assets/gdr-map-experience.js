@@ -766,16 +766,15 @@
     const q=String(query||"").trim();
     if(!q)return [];
     const options=context||{};
-    const pin=String(options.pin||((kind==="owner"&&$("gdrStudioPincode")&&$("gdrStudioPincode").value)||"")).replace(/\\D/g,"").slice(0,6);
+    const pin=String(options.pin||((kind==="owner"&&$("gdrStudioPincode")&&$("gdrStudioPincode").value)||"")).replace(/\D/g,"").slice(0,6);
     const address=String(options.address||((kind==="owner"&&(($("gdrStudioLocation")&&$("gdrStudioLocation").value)||($("propertyLocation")&&$("propertyLocation").value)))||"")).trim();
-    const lower=q.toLowerCase();
-    const addressHasBhopal=/\\bbhopal\\b/i.test(address);
+    const addressHasBhopal=/\bbhopal\b/i.test(address);
     const bhopalArea=resolveBhopalAreaQuery(q);
     const queries=[];
     if(bhopalArea){
       queries.push(bhopalArea.geocodeQuery,q+", India");
     }else if(pin){
-      const isBhopalPin=/^462\\d{3}$/.test(pin)||addressHasBhopal;
+      const isBhopalPin=/^462\d{3}$/.test(pin)||addressHasBhopal;
       if(isBhopalPin){
         queries.push([q,pin,"Bhopal","Madhya Pradesh","India"].join(", "));
         queries.push([q,"Bhopal","Madhya Pradesh","India"].join(", "));
@@ -792,7 +791,7 @@
       // candidate without hiding the India-wide result from other cities.
       if(kind==="owner")queries.push(q+", Bhopal, Madhya Pradesh, India");
     }
-    return Array.from(new Set(queries.map(value=>value.replace(/\\s+/g," ").trim()))).slice(0,3);
+    return Array.from(new Set(queries.map(value=>value.replace(/\s+/g," ").trim()))).slice(0,3);
   }
   async function searchPlaceSuggestions(query,kind,limit,signal){
     const q=String(query||"").trim(),max=Math.max(1,Math.min(12,Number(limit)||8));
