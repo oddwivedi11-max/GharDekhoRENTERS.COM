@@ -160,6 +160,7 @@ jobs:
           node --test tests/gdr-admin-layout.test.cjs
           node --check assets/gdr-admin-command-center.js
           node --test tests/gdr-admin-command-center.test.cjs
+          node --test tests/gdr-admin-google-entry.test.cjs
           node --check assets/gdr-main-core.js
           python3 scripts/extract-gdr-main-core.py
           node --test tests/gdr-performance-loading.test.cjs
@@ -219,7 +220,7 @@ jobs:
             exit 1
           fi
 
-          purge_payload='{"files":["https://ghardekhorenters.com/","https://ghardekhorenters.com/index.html","https://ghardekhorenters.com/login","https://ghardekhorenters.com/admin/","https://ghardekhorenters.com/admin/index.html"]}'
+          purge_payload='{"files":["https://ghardekhorenters.com/","https://ghardekhorenters.com/index.html","https://ghardekhorenters.com/login","https://ghardekhorenters.com/admin/","https://ghardekhorenters.com/admin/index.html","https://ghardekhorenters.com/admin-login","https://ghardekhorenters.com/admin-login/","https://ghardekhorenters.com/admin/login"]}'
           purge_response="$(curl --silent --show-error -w '\n%{http_code}' -X POST \
             "https://api.cloudflare.com/client/v4/zones/$zone_id/purge_cache" \
             -H "Authorization: Bearer $CF_API_TOKEN" \
@@ -280,6 +281,15 @@ jobs:
             exit 1
           fi
           echo "Verified the dedicated /admin/ login page renders with non-blocking authentication bootstrap."
+
+          # Confirm the short, Google-friendly admin login URL resolves to the dedicated login page.
+          alias_status="$(curl --silent --show-error -o /dev/null -w '%{http_code}' -D /tmp/gdr-admin-alias-headers "$BASE_URL/admin-login?__gdr_admin_alias_verify=$GITHUB_SHA")"
+          if [[ "$alias_status" != "301" ]] || ! grep -qi '^location: https://ghardekhorenters.com/admin/' /tmp/gdr-admin-alias-headers; then
+            echo "::error::The /admin-login alias did not redirect to the dedicated /admin/ login page (HTTP $alias_status)."
+            cat /tmp/gdr-admin-alias-headers
+            exit 1
+          fi
+          echo "Verified /admin-login redirects to the dedicated /admin/ login page."
 
           # Verify the new Admin Command Center bundles, not only legacy assets.
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher2" -o /tmp/gdr-admin-command-center.js
