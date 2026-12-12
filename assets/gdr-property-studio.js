@@ -490,7 +490,7 @@ async function searchAddress(query){
   if(window.GDRMapExperience&&typeof window.GDRMapExperience.searchPlaceSuggestions==="function"){
    india=await window.GDRMapExperience.searchPlaceSuggestions(query,"owner",12,controller.signal);
   }else{
-   const pin=String($("#gdrStudioPincode")?.value||"").replace(/\\D/g,"").slice(0,6);
+   const pin=String($("#gdrStudioPincode")?.value||"").replace(/\D/g,"").slice(0,6);
    const candidates=pin?[query+", "+pin+", India",query+", India"]:[query+", India"];
    for(const candidate of candidates){
     const url="https://photon.komoot.io/api/?limit=12&lang=en&q="+encodeURIComponent(candidate);
