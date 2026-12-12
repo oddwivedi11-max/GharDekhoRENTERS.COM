@@ -60,7 +60,6 @@ begin
   from public.properties p
   where p.id = p_property_id
     and p.owner_id = v_owner_id
-    and p.deleted_at is null
   for update;
 
   if not found then
