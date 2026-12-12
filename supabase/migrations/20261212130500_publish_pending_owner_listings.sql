@@ -3,11 +3,10 @@
 -- Owner verification is displayed separately and is not a publication gate.
 -- Admin verification remains an independent action via admin_set_property_verification.
 
--- Restore the agreed public-inventory rule: only verified properties
--- belonging to verified owners are publicly discoverable. Pending/rejected rows
--- remain available to the owner/admin but never appear in renter-facing RPCs.
--- Occupancy is also reflected in the returned status so a stale "verified"
--- property row cannot be presented as vacant when a whole-home tenancy is active.
+-- Keep the existing occupancy safeguards while publishing pending listings.
+-- Pending properties are visible to renters with an unverified status; rejected
+-- properties remain excluded. Owner verification is informational, not a gate.
+-- Occupancy is reflected in returned status so an active tenancy is not shown vacant.
 
 create or replace function public.get_public_properties()
 returns table (
