@@ -70,7 +70,8 @@ jobs:
               ("gdr-owner-command-center-hotfix.js", "20261114-owner-observer-batch1"),
               ("gdr-owner-renter-page.js", "20261114-renter-detail-route1"),
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
-              ("gdr-map-experience.js", "20261212-zero-cost-location-search1"),
+              ("gdr-map-experience.js", "20261212-owner-exact-location1"),
+              ("gdr-map-experience.css", "20261212-owner-exact-location1"),
               ("gdr-main-core.js", main_core_version),
               ("gdr-auth-unified.js", "20261211-auth-unified1"),
               ("gdr-property-studio.js", "20261212-auto-pin-nearby-confirm1"),
@@ -155,6 +156,8 @@ jobs:
           node --check assets/gdr-owner-property-archive.js
           node --test tests/gdr-property-studio-pincode.test.cjs
           node --test tests/gdr-owner-property-archive.test.cjs
+          node --check tests/gdr-owner-property-location-edit.test.cjs
+          node --test tests/gdr-owner-property-location-edit.test.cjs
           node --test tests/gdr-renter-promotional-banner.test.cjs
           node --test tests/gdr-pincode-search.test.cjs
           node --test tests/gdr-admin-layout.test.cjs
