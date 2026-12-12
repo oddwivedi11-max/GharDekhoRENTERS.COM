@@ -256,4 +256,28 @@ test.describe('Map location search uses the requested place, not a stale invento
     expect(typedSearch).toContain('A failed search must not throw the user back');
   });
 
+  test('owner place suggestions add Bhopal locality and PIN context without blocking India-wide PINs', async ({ page }) => {
+    await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.waitForFunction(() => window.GDRMapExperience && typeof window.GDRMapExperience.buildPlaceSearchQueries === 'function');
+    const queries = await page.evaluate(() => ({
+      patel: window.GDRMapExperience.buildPlaceSearchQueries('Patel Nagar', 'owner'),
+      jamunia: window.GDRMapExperience.buildPlaceSearchQueries('Jamunia Kalan', 'owner'),
+      hostel: window.GDRMapExperience.buildPlaceSearchQueries('Solitaire Boys Hostel', 'owner', { pin: '462022' }),
+      singrauli: window.GDRMapExperience.buildPlaceSearchQueries('Hostel', 'owner', { pin: '486886' })
+    }));
+    expect(queries.patel[0]).toBe('Patel Nagar, Bhopal, Madhya Pradesh, India');
+    expect(queries.jamunia[0]).toBe('Jamunia Kalan, Bhopal, Madhya Pradesh, India');
+    expect(queries.hostel[0]).toContain('462022, Bhopal, Madhya Pradesh, India');
+    expect(queries.singrauli[0]).toBe('Hostel, 486886, India');
+    expect(queries.singrauli.join(' ')).not.toContain('Bhopal');
+  });
+
+  test('Property Studio uses shared owner-aware autocomplete instead of a global-only Photon query', async ({ page }) => {
+    await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    const source = await page.locator('script[src*="gdr-property-studio.js"]').getAttribute('src');
+    const script = await page.evaluate(async src => await (await fetch(src)).text(), source);
+    expect(script).toContain('searchPlaceSuggestions(query,"owner",12,controller.signal)');
+  });
+
+
 });
