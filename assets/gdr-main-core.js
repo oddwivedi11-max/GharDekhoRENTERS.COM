@@ -5686,7 +5686,7 @@ async function savePropertyEdit(e){
             p_furnishing:furnishing||null,
             p_description:description||null,
             p_image_url:imageUrl||null,
-            p_address:locationChanged?location:(originalLocation.address||location),
+            p_address:location!==originalLocation.location?location:(originalLocation.address||location),
             p_pincode:pincode,
             p_latitude:validExactPoint?latitude:null,
             p_longitude:validExactPoint?longitude:null
