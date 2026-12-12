@@ -1385,7 +1385,8 @@ function closeOwnerMapPicker(){
     if(!validPoint(Number(state.ownerSelection.lat),Number(state.ownerSelection.lng))){updateOwnerStatus("Choose a valid location before saving.");return;}
     const selected={lat:Number(state.ownerSelection.lat),lng:Number(state.ownerSelection.lng)},sequence=++ownerConfirmSequence;
     if(!validIndiaPoint(selected.lat,selected.lng)){updateOwnerStatus("Select a property point within India before confirming.");return;}
-    const input=$("propertyLocation"),typed=String(input&&input.value||"").trim();
+    const editContext=window.__gdrOwnerPropertyLocationEdit||null;
+    const input=$(editContext?editContext.addressInputId:"propertyLocation"),typed=String(input&&input.value||"").trim();
     updateOwnerStatus("Checking the selected entrance and retrieving its address…");
     let reverseAddress="",reversePin="";
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
@@ -1399,7 +1400,6 @@ function closeOwnerMapPicker(){
     finally{clearTimeout(timer);}
     if(sequence!==ownerConfirmSequence)return;
     if(!state.ownerSelection||Math.abs(Number(state.ownerSelection.lat)-selected.lat)>0.000001||Math.abs(Number(state.ownerSelection.lng)-selected.lng)>0.000001){updateOwnerStatus("The map pin changed while its address was being checked. Confirm the latest marker again.");return;}
-    const editContext=window.__gdrOwnerPropertyLocationEdit||null;
     const pinInput=$(editContext?editContext.pincodeInputId:"gdrStudioPincode"),enteredPin=String(pinInput&&pinInput.value||"").replace(/\D/g,"").slice(0,6);
     if(enteredPin&&reversePin&&enteredPin!==reversePin&&!window.confirm("The selected map point appears to have PIN "+reversePin+", but the form contains "+enteredPin+". Check the address and PIN. Continue with this manually selected point?")){updateOwnerStatus("PIN and map location differ. Correct either the PIN or the selected property point before confirming.");return;}
     const address=editContext?(typed||reverseAddress||state.ownerSelection.label):(reverseAddress||typed||state.ownerSelection.label);
