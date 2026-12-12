@@ -220,7 +220,9 @@ test('Bhopal map locality resolution anchors Patel Nagar and Indrapuri to Bhopal
   const start = map.indexOf('function normalizedText(value){');
   const end = map.indexOf('function isIndiaPhotonFeature(', start);
   assert.ok(start >= 0 && end > start, 'map location normalizer and Bhopal locality resolver are present');
-  const resolve = vm.runInNewContext(map.slice(start, end) + '; resolveBhopalAreaQuery');
+  const resolve = vm.runInNewContext(map.slice(start, end) + '; resolveBhopalAreaQuery', {
+    OFFLINE_INDIA_CITY_CENTRES: [{ name: 'Bhopal' }, { name: 'Indore' }]
+  });
   const patel = resolve('Patel Nagar');
   assert.equal(patel.area, 'patel nagar');
   assert.equal(patel.searchText, 'patel nagar Bhopal');
@@ -244,7 +246,10 @@ test('Bhopal map locality search uses the citywide verified-inventory RPC instea
   assert.match(map, /const bhopalArea=resolveBhopalAreaQuery\(query\|\|point\.label\)/);
   assert.match(map, /const searchCityWide=cityLike\|\|!!bhopalArea/);
   assert.match(map, /p_search_text:citySearchText\.slice\(0,200\)/);
-  assert.match(map, /const suggestionQuery=bhopalArea\?bhopalArea\.geocodeQuery:q\+", India"/);
+  assert.match(map, /function buildPlaceSearchQueries\(query,kind,context\)/);
+  assert.match(map, /const bhopalArea=resolveBhopalAreaQuery\(q\)/);
+  assert.match(map, /async function searchPlaceSuggestions\(query,kind,limit,signal\)/);
+  assert.match(map, /searchPlaceSuggestions\(q,kind,8,controller\.signal\)/);
   assert.match(map, /searchResolvedMapLocation\(r,r\.searchQuery\|\|r\.label\|\|"Selected location",locationSearchId\)/);
 });
 
@@ -297,8 +302,10 @@ test('assistant RPC response normalization preserves all valid records and toler
 });
 
 test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search fixes', () => {
-  assert.match(workflow, /gdr-map-experience\.js", "20261212-verified-area-coming-soon1"/);
-  assert.match(workflow, /gdr-map-experience\.js\?v=20261212-verified-area-coming-soon1/);
+  assert.match(workflow, /gdr-map-experience\.js", "20261212-zero-cost-location-search1"/);
+  assert.match(workflow, /gdr-map-experience\.js\?v=20261212-zero-cost-location-search1/);
+  assert.match(workflow, /function buildPlaceSearchQueries\(query,kind,context\)/);
+  assert.match(workflow, /async function searchPlaceSuggestions\(query,kind,limit,signal\)/);
   assert.match(workflow, /gdr-renter-experience\.js", "20261212-bhopal-locality-filter1"/);
   assert.match(workflow, /gdr-renter-experience\.js\?v=20261212-bhopal-locality-filter1/);
 });
@@ -816,7 +823,10 @@ test('Bhopal map locality search uses the citywide verified-inventory RPC instea
   assert.match(map, /const bhopalArea=resolveBhopalAreaQuery\(query\|\|point\.label\)/);
   assert.match(map, /const searchCityWide=cityLike\|\|!!bhopalArea/);
   assert.match(map, /p_search_text:citySearchText\.slice\(0,200\)/);
-  assert.match(map, /const suggestionQuery=bhopalArea\?bhopalArea\.geocodeQuery:q\+", India"/);
+  assert.match(map, /function buildPlaceSearchQueries\(query,kind,context\)/);
+  assert.match(map, /const bhopalArea=resolveBhopalAreaQuery\(q\)/);
+  assert.match(map, /async function searchPlaceSuggestions\(query,kind,limit,signal\)/);
+  assert.match(map, /searchPlaceSuggestions\(q,kind,8,controller\.signal\)/);
   assert.match(map, /searchResolvedMapLocation\(r,r\.searchQuery\|\|r\.label\|\|"Selected location",locationSearchId\)/);
 });
 
@@ -869,8 +879,8 @@ test('assistant RPC response normalization preserves all valid records and toler
 });
 
 test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search fixes', () => {
-  assert.match(workflow, /gdr-map-experience\.js", "20261212-verified-area-coming-soon1"/);
-  assert.match(workflow, /gdr-map-experience\.js\?v=20261212-verified-area-coming-soon1/);
+  assert.match(workflow, /gdr-map-experience\.js", "20261212-zero-cost-location-search1"/);
+  assert.match(workflow, /gdr-map-experience\.js\?v=20261212-zero-cost-location-search1/);
   assert.match(workflow, /gdr-renter-experience\.js", "20261212-bhopal-locality-filter1"/);
   assert.match(workflow, /gdr-renter-experience\.js\?v=20261212-bhopal-locality-filter1/);
 });
