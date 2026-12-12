@@ -4389,11 +4389,15 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                   ).join("") + '</div>'
                 : "";
 
-            const mapsUrl =
-                (Number.isFinite(Number(property.latitude)) &&
-                 Number.isFinite(Number(property.longitude)))
-                    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(property.latitude + "," + property.longitude)}`
-                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(property.address || property.location || "")}`;
+            const propertyLatitude = property.latitude === null || property.latitude === undefined || String(property.latitude).trim() === "" ? NaN : Number(property.latitude);
+            const propertyLongitude = property.longitude === null || property.longitude === undefined || String(property.longitude).trim() === "" ? NaN : Number(property.longitude);
+            const hasExactPropertyPoint = Number.isFinite(propertyLatitude) && Number.isFinite(propertyLongitude)
+                && propertyLatitude >= 6 && propertyLatitude <= 38.5
+                && propertyLongitude >= 68 && propertyLongitude <= 98.5;
+            const mapDestination = hasExactPropertyPoint
+                ? propertyLatitude + "," + propertyLongitude
+                : String(property.address || property.location || "").trim();
+            const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapDestination)}&travelmode=driving`;
 
             const statusHtml =
                 property.status === "occupied"
@@ -5519,6 +5523,9 @@ function openPropertyEditor(id){
     set("editPropertyTitle",p.title||p.name||"");
     set("editPropertyRent",p.rent||"");
     set("editPropertyLocation",p.location||p.address||"");
+    set("editPropertyPincode",p.pincode||"");
+    set("editPropertyLatitude",p.latitude??"");
+    set("editPropertyLongitude",p.longitude??"");
     set("editPropertyBhk",p.bhk||"");
     set("editPropertyFurnishing",p.furnishing||"");
     set("editPropertyRoomType",p.room_type||"");
@@ -5533,6 +5540,70 @@ function openPropertyEditor(id){
     document.getElementById("propertyEditorMessage").textContent="";
     document.getElementById("propertyEditor").classList.add("active");
     const type=document.getElementById("editPropertyListingType");if(type){type.dispatchEvent(new Event("change"));syncEditStayDetails();}
+    const savedLocation=String(p.location||p.address||"").trim();
+    const savedPin=String(p.pincode||"").trim();
+    const savedLat=p.latitude==null?"":String(p.latitude);
+    const savedLng=p.longitude==null?"":String(p.longitude);
+    window.__gdrOwnerPropertyLocationEdit={
+        addressInputId:"editPropertyLocation",
+        pincodeInputId:"editPropertyPincode",
+        latitudeInputId:"editPropertyLatitude",
+        longitudeInputId:"editPropertyLongitude",
+        confirmed:false,
+        original:{location:savedLocation,address:String(p.address||savedLocation).trim(),pincode:savedPin,latitude:savedLat,longitude:savedLng}
+    };
+    const locationStatus=document.getElementById("editPropertyLocationStatus");
+    if(locationStatus)locationStatus.textContent="Saved point: "+(savedLat&&savedLng?(Number(savedLat).toFixed(6)+", "+Number(savedLng).toFixed(6)):"No exact map point saved")+". Your typed address is kept exactly as entered.";
+    const editMapButton=document.getElementById("editPropertySelectMapBtn");
+    if(editMapButton&&!editMapButton.dataset.gdrLocationBound){
+        editMapButton.dataset.gdrLocationBound="1";
+        editMapButton.addEventListener("click",()=>{
+            const status=document.getElementById("editPropertyLocationStatus");
+            if(!window.__gdrOwnerPropertyLocationEdit)return;
+            if(!window.GDRMapExperience||typeof window.GDRMapExperience.openOwnerMapPicker!=="function"){
+                if(status)status.textContent="The map is still loading. Please try again.";
+                return;
+            }
+            window.GDRMapExperience.openOwnerMapPicker().catch(error=>{
+                console.error("Owner property edit map failed:",error);
+                if(status)status.textContent="The map could not be opened. Enter latitude and longitude manually or retry.";
+            });
+        });
+    }
+    ["editPropertyLatitude","editPropertyLongitude"].forEach(id=>{
+        const field=document.getElementById(id);
+        if(field&&!field.dataset.gdrLocationBound){
+            field.dataset.gdrLocationBound="1";
+            field.addEventListener("input",()=>{
+                const context=window.__gdrOwnerPropertyLocationEdit;
+                if(!context)return;
+                const lat=Number(document.getElementById("editPropertyLatitude")?.value);
+                const lng=Number(document.getElementById("editPropertyLongitude")?.value);
+                const valid=Number.isFinite(lat)&&Number.isFinite(lng)&&lat>=6&&lat<=38.5&&lng>=68&&lng<=98.5;
+                context.confirmed=valid;
+                const status=document.getElementById("editPropertyLocationStatus");
+                if(status)status.textContent=valid?"Manual exact point entered: "+lat.toFixed(6)+", "+lng.toFixed(6)+". Save Changes to store this location.":"Enter valid latitude and longitude within India, or select the exact point on the map.";
+            });
+        }
+    });
+    window.__gdrApplyOwnerPropertyLocation=function(point){
+        const context=window.__gdrOwnerPropertyLocationEdit;
+        if(!context||!point)return false;
+        const lat=Number(point.lat),lng=Number(point.lng);
+        if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat<6||lat>38.5||lng<68||lng>98.5)return false;
+        const addressField=document.getElementById(context.addressInputId);
+        const pinField=document.getElementById(context.pincodeInputId);
+        const latField=document.getElementById(context.latitudeInputId);
+        const lngField=document.getElementById(context.longitudeInputId);
+        if(!addressField||!latField||!lngField)return false;
+        if(point.address)addressField.value=String(point.address).trim().slice(0,300);
+        if(pinField&&point.pincode)pinField.value=String(point.pincode).replace(/\D/g,"").slice(0,6);
+        latField.value=String(lat);lngField.value=String(lng);
+        context.confirmed=true;
+        const status=document.getElementById("editPropertyLocationStatus");
+        if(status)status.textContent="Exact map point selected: "+lat.toFixed(6)+", "+lng.toFixed(6)+". Your manually entered address has been preserved. Save Changes to store it.";
+        return true;
+    };
 }
 function syncEditStayDetails(){
     const type=document.getElementById("editPropertyListingType")?.value || "home";
@@ -5544,7 +5615,11 @@ function syncEditStayDetails(){
         box.setAttribute("aria-hidden",String(!isStay));
     }
 }
-function closePropertyEditor(){document.getElementById("propertyEditor")?.classList.remove("active");}
+function closePropertyEditor(){
+    document.getElementById("propertyEditor")?.classList.remove("active");
+    window.__gdrOwnerPropertyLocationEdit=null;
+    if(window.GDRMapExperience&&typeof window.GDRMapExperience.closeOwnerMapPicker==="function")window.GDRMapExperience.closeOwnerMapPicker();
+}
 async function deleteOwnerProperty(id){if(isAdminAccount())return deleteAdminProperty(id);if(!currentUser||activeRole!=="owner"||!accountHasRole("owner"))return showMessage("backendMessage","Only the property owner can delete properties.","error");if(!confirm("Delete this property permanently? This action cannot be undone."))return;const {data,error:pe}=await getMyOwnerProfileShared();const owner=Array.isArray(data)?(data[0]||null):data;if(pe||!owner)return showMessage("backendMessage","Unable to verify property ownership.","error");const {error}=await supabaseClient.from("properties").delete().eq("id",id).eq("owner_id",owner.id);if(error)return showMessage("backendMessage",getSafeErrorMessage(error,"Unable to delete this property."),"error");showMessage("backendMessage","Property deleted successfully.","success");await Promise.allSettled([loadProperties(),loadOwnerProperties()]);}
 async function savePropertyEdit(e){
     e.preventDefault();
@@ -5568,10 +5643,30 @@ async function savePropertyEdit(e){
 
     if(!currentUser||activeRole!=="owner"||!accountHasRole("owner"))return;
     const id=document.getElementById("editPropertyId").value,listingType=document.getElementById("editPropertyListingType").value||"home",title=document.getElementById("editPropertyTitle").value.trim(),location=document.getElementById("editPropertyLocation").value.trim(),rent=Number(document.getElementById("editPropertyRent").value),bhk=document.getElementById("editPropertyBhk").value,furnishing=document.getElementById("editPropertyFurnishing").value,roomType=document.getElementById("editPropertyRoomType").value,gender=document.getElementById("editPropertyGender").value,totalBeds=document.getElementById("editPropertyTotalBeds").value,availableBeds=document.getElementById("editPropertyAvailableBeds").value,foodValue=document.getElementById("editPropertyFood").value,description=document.getElementById("editPropertyDescription").value.trim(),imageUrlInput=document.getElementById("editPropertyImageUrl").value.trim(),imageFile=document.getElementById("editPropertyImageFile")?.files?.[0]||null,msg=document.getElementById("propertyEditorMessage"),btn=document.getElementById("savePropertyEditBtn");
+    const locationContext=window.__gdrOwnerPropertyLocationEdit||null;
+    const pincode=String(document.getElementById("editPropertyPincode")?.value||"").replace(/\D/g,"").slice(0,6);
+    const latitudeText=String(document.getElementById("editPropertyLatitude")?.value||"").trim();
+    const longitudeText=String(document.getElementById("editPropertyLongitude")?.value||"").trim();
+    const latitude=latitudeText===""?null:Number(latitudeText);
+    const longitude=longitudeText===""?null:Number(longitudeText);
+    const validExactPoint=latitude!==null&&longitude!==null&&Number.isFinite(latitude)&&Number.isFinite(longitude)&&latitude>=6&&latitude<=38.5&&longitude>=68&&longitude<=98.5;
+    const originalLocation=locationContext?.original||{};
+    const locationChanged=!!locationContext&&(
+        location!==originalLocation.location||
+        pincode!==originalLocation.pincode||
+        latitudeText!==originalLocation.latitude||
+        longitudeText!==originalLocation.longitude
+    );
     if(!id||!title||!location||!Number.isFinite(rent)||rent<1){msg.textContent="Enter a valid name, location and rent.";return}
+    if(pincode!==""&&!/^\d{6}$/.test(pincode)){msg.textContent="Enter a valid six-digit PIN code.";return}
+    if(locationChanged&&(!validExactPoint||!locationContext?.confirmed)){
+        msg.textContent="You changed the property location. Select the exact point on the map or enter valid latitude and longitude before saving.";
+        document.getElementById("editPropertyLocationStatus")?.scrollIntoView({behavior:"smooth",block:"center"});
+        return;
+    }
     if(listingType==="home"&&!bhk){msg.textContent="BHK is required for a home/flat.";return}
     if(listingType!=="home"&&availableBeds!==""&&totalBeds!==""&&Number(availableBeds)>Number(totalBeds)){msg.textContent="Available beds cannot exceed total beds.";return}
-    btn.disabled=true;msg.textContent="Saving all property details...";
+    btn.disabled=true;msg.textContent="Saving all property details, including the exact location...";
     try{
         let imageUrl=imageUrlInput;
         if(imageUrl && !/^https:\/\/[A-Za-z0-9.-]+(?:\/[^\s]*)?$/i.test(imageUrl))throw new Error("Image URL must start with https://");
@@ -5590,7 +5685,11 @@ async function savePropertyEdit(e){
             p_bhk:listingType==="home"&&bhk?Number(bhk):null,
             p_furnishing:furnishing||null,
             p_description:description||null,
-            p_image_url:imageUrl||null
+            p_image_url:imageUrl||null,
+            p_address:locationChanged?location:(originalLocation.address||location),
+            p_pincode:pincode,
+            p_latitude:validExactPoint?latitude:null,
+            p_longitude:validExactPoint?longitude:null
         });
         if(error)throw error;
         if(!updateResult?.success)throw new Error(updateResult?.message||"Property update was not confirmed by the database.");
