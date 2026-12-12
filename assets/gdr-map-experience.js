@@ -449,7 +449,8 @@
   function renderList(rows){
     const panel=$("gdrMapListPanel");if(!panel)return;panel.replaceChildren();
     if(!rows.length){
-      const empty=node("div","gdr-map-empty","No rental homes found in this area. Try expanding your search radius.");
+      if (typeof window.showGdrVerifiedInventoryComingSoon === "function") window.showGdrVerifiedInventoryComingSoon(state.resolvedQuery || "this area");
+      const empty=node("div","gdr-map-empty","No verified homes or PGs found in this area yet. The GDR team is working on it.");
       const more=node("button","gdr-map-expand-radius","Expand search radius");
       more.type="button";more.addEventListener("click",()=>setRenterRadius(Math.min(10,Number(state.radiusKm)+1)));
       empty.append(more);panel.append(empty);return;
@@ -500,7 +501,8 @@
         setStatus(listRows.length+" matching homes remain available in the list. No properties are pinned in the current map view.");
         const expand=$("gdrMapExpandRadius");if(expand)expand.hidden=true;return;
       }
-      clearPreview();setStatus("No rental homes found in this area. Try expanding your search radius.");
+      clearPreview();setStatus("No verified homes or PGs found in this area yet. The GDR team is working on it.");
+      if (typeof window.showGdrVerifiedInventoryComingSoon === "function") window.showGdrVerifiedInventoryComingSoon(state.resolvedQuery || "this area");
       const expand=$("gdrMapExpandRadius");if(expand)expand.hidden=false;return;
     }
     setStatus(mappedCount+" homes pinned near "+(state.resolvedQuery||"the map center")+". "+listRows.length+" matching results remain in the list.");
