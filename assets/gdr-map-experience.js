@@ -1322,7 +1322,7 @@
       }
       requestAnimationFrame(()=>state.ownerMap&&state.ownerMap.invalidateSize());
       if(editContext){
-        const input=$(editContext.addressInputId),lat=asNumber($(editContext.latitudeInputId)),lng=asNumber($(editContext.longitudeInputId));
+        const input=$(editContext.addressInputId),lat=asNumber($(editContext.latitudeInputId)?.value),lng=asNumber($(editContext.longitudeInputId)?.value);
         if(state.ownerMarker){try{state.ownerMap.removeLayer(state.ownerMarker);}catch(e){}state.ownerMarker=null;}
         state.ownerSelection=null;
         if(lat!==null&&lng!==null&&validPoint(lat,lng)){
