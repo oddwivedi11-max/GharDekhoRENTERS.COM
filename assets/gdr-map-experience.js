@@ -1,10 +1,12 @@
 
 (function () {
   "use strict";
+  const VERSION="20261212-owner-exact-location1";
   const $ = id => document.getElementById(id);
   const state = {
     renterMap:null, ownerMap:null, renterLayer:null, radiusCircle:null,
-    ownerMarker:null, ownerSelection:null, ownerPinManuallyConfirmed:false, pendingOwnerMapCenter:null, renterPin:null, inventory:[], boundsRows:[], visible:[],
+    ownerMarker:null, ownerSelection:null, ownerPinManuallyConfirmed:false, pendingOwnerMapCenter:null,
+    ownerMapPickerOriginalParent:null, ownerMapPickerOriginalNextSibling:null, renterPin:null, inventory:[], boundsRows:[], visible:[],
     searchCenter:null, radiusKm:5, searchUsesRadius:false, viewportRpc:null, loadedOnce:false, resolvedQuery:"", mapSearchId:0, locationSearchId:0,
     geolocationAttempted:false, searchTimer:null, searchController:null,
     ownerSearchTimer:null, ownerSearchController:null, ownerLocationSearchId:0,
@@ -1300,7 +1302,16 @@
   }
   async function openOwnerMapPicker(){
     const panel=$("gdrOwnerMapPicker");if(!panel)return;
+    const editContext=window.__gdrOwnerPropertyLocationEdit||null;
     try{
+      if(editContext){
+        if(!state.ownerMapPickerOriginalParent){
+          state.ownerMapPickerOriginalParent=panel.parentElement;
+          state.ownerMapPickerOriginalNextSibling=panel.nextSibling;
+        }
+        document.body.appendChild(panel);
+        panel.classList.add("gdr-owner-map-picker--edit-modal");
+      }
       await ensureLeaflet();panel.hidden=false;initOwnerMap();
       const toolbar=panel.querySelector(".gdr-owner-map-toolbar");
       if(toolbar&&!$("gdrOwnerPreciseLocationBtn")){
@@ -1310,9 +1321,21 @@
         toolbar.insertBefore(locate,toolbar.lastElementChild||null);
       }
       requestAnimationFrame(()=>state.ownerMap&&state.ownerMap.invalidateSize());
-      const input=$("propertyLocation"),lat=asNumber(input&&input.dataset.gdSelectedLat),lng=asNumber(input&&input.dataset.gdSelectedLng);
-      if(lat!==null&&lng!==null){state.ownerMap.setView([lat,lng],13);setOwnerPin({lat,lng},input.dataset.gdSelectedDisplayName||input.value);}
-      else if(!state.ownerSelection){const c=state.ownerMap.getCenter();setOwnerPin(c,"Choose the exact property location");}
+      if(editContext){
+        const input=$(editContext.addressInputId),lat=asNumber($(editContext.latitudeInputId)),lng=asNumber($(editContext.longitudeInputId));
+        if(state.ownerMarker){try{state.ownerMap.removeLayer(state.ownerMarker);}catch(e){}state.ownerMarker=null;}
+        state.ownerSelection=null;
+        if(lat!==null&&lng!==null&&validPoint(lat,lng)){
+          state.ownerMap.setView([lat,lng],17);setOwnerPin({lat,lng},input&&input.value||"Saved property point");
+        }else{
+          state.ownerMap.setView([22.5937,78.9629],5);
+          updateOwnerStatus("Search the property locality, then tap or drag the pin to the exact entrance. Your typed address will stay unchanged.");
+        }
+      }else{
+        const input=$("propertyLocation"),lat=asNumber(input&&input.dataset.gdSelectedLat),lng=asNumber(input&&input.dataset.gdSelectedLng);
+        if(lat!==null&&lng!==null){state.ownerMap.setView([lat,lng],13);setOwnerPin({lat,lng},input.dataset.gdSelectedDisplayName||input.value);}
+        else if(!state.ownerSelection){const c=state.ownerMap.getCenter();setOwnerPin(c,"Choose the exact property location");}
+      }
     }catch(error){console.error("Owner map picker failed:",error);updateOwnerStatus("The map could not load. Use address suggestions or current location instead.");}
   }
   function centerOwnerMapPicker(lat,lng,label){
@@ -1342,7 +1365,19 @@
  updateOwnerStatus("Previous property pin cleared. Search or verify the new PIN, then select the exact property entrance.");
  return true;
 }
-function closeOwnerMapPicker(){const p=$("gdrOwnerMapPicker");if(p)p.hidden=true;}
+function closeOwnerMapPicker(){
+    const panel=$("gdrOwnerMapPicker");if(panel)panel.hidden=true;
+    if(panel&&panel.classList.contains("gdr-owner-map-picker--edit-modal")){
+      panel.classList.remove("gdr-owner-map-picker--edit-modal");
+      const parent=state.ownerMapPickerOriginalParent;
+      const next=state.ownerMapPickerOriginalNextSibling;
+      if(parent){
+        if(next&&next.parentNode===parent)parent.insertBefore(panel,next);
+        else parent.appendChild(panel);
+      }
+      state.ownerMapPickerOriginalParent=null;state.ownerMapPickerOriginalNextSibling=null;
+    }
+  }
   let ownerConfirmSequence=0;
   async function confirmOwnerMapLocation(){
     if(!state.ownerSelection){updateOwnerStatus("Tap the map or use GPS to place the property pin.");return;}
@@ -1364,12 +1399,20 @@ function closeOwnerMapPicker(){const p=$("gdrOwnerMapPicker");if(p)p.hidden=true
     finally{clearTimeout(timer);}
     if(sequence!==ownerConfirmSequence)return;
     if(!state.ownerSelection||Math.abs(Number(state.ownerSelection.lat)-selected.lat)>0.000001||Math.abs(Number(state.ownerSelection.lng)-selected.lng)>0.000001){updateOwnerStatus("The map pin changed while its address was being checked. Confirm the latest marker again.");return;}
-    const pinInput=$("gdrStudioPincode"),enteredPin=String(pinInput&&pinInput.value||"").replace(/\D/g,"").slice(0,6);
+    const editContext=window.__gdrOwnerPropertyLocationEdit||null;
+    const pinInput=$(editContext?editContext.pincodeInputId:"gdrStudioPincode"),enteredPin=String(pinInput&&pinInput.value||"").replace(/\D/g,"").slice(0,6);
     if(enteredPin&&reversePin&&enteredPin!==reversePin&&!window.confirm("The selected map point appears to have PIN "+reversePin+", but the form contains "+enteredPin+". Check the address and PIN. Continue with this manually selected point?")){updateOwnerStatus("PIN and map location differ. Correct either the PIN or the selected property point before confirming.");return;}
-    const address=reverseAddress||typed||state.ownerSelection.label;
+    const address=editContext?(typed||reverseAddress||state.ownerSelection.label):(reverseAddress||typed||state.ownerSelection.label);
     if(!address){updateOwnerStatus("The selected point has no readable address yet. Enter the locality and confirm again.");if(input)input.focus();return;}
-    if(typeof window.__gdrSetPropertyLocation!=="function"||!window.__gdrSetPropertyLocation(address,selected.lat,selected.lng)){updateOwnerStatus("Property form is still initializing. Try again.");return;}
-    updateOwnerStatus("Selected property location saved. "+(reverseAddress?"Reverse-geocoded address added; you can edit it in the address field.":"Coordinates saved; address lookup was unavailable, so your typed address was retained."));
+    if(editContext){
+      if(typeof window.__gdrApplyOwnerPropertyLocation!=="function"||!window.__gdrApplyOwnerPropertyLocation({address,lat:selected.lat,lng:selected.lng,pincode:enteredPin||reversePin})){
+        updateOwnerStatus("The property editor is still initializing. Close the map and try again.");return;
+      }
+      updateOwnerStatus("Exact property point selected. Your manually entered address is unchanged; save the property to store these values.");
+    }else{
+      if(typeof window.__gdrSetPropertyLocation!=="function"||!window.__gdrSetPropertyLocation(address,selected.lat,selected.lng)){updateOwnerStatus("Property form is still initializing. Try again.");return;}
+      updateOwnerStatus("Selected property location saved. "+(reverseAddress?"Reverse-geocoded address added; you can edit it in the address field.":"Coordinates saved; address lookup was unavailable, so your typed address was retained."));
+    }
     closeOwnerMapPicker();
   }
   async function usePreciseOwnerLocation(){
