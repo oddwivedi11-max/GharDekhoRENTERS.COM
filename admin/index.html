@@ -185,9 +185,9 @@
       }
     });
 
-    // Preload the SDK asynchronously after the login UI is already available.
-    // If a CDN is blocked, the page remains usable and the second CDN is tried on submit.
-    ensureSupabaseClient().catch(()=>{});
+    // Do not load third-party authentication code while rendering the login page.
+    // The form is visible immediately; both CDNs are tried only after the administrator
+    // submits credentials.
   </script>
 </body>
 </html>
