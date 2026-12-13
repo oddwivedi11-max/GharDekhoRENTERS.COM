@@ -4454,7 +4454,9 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                     ? '<button type="button" class="property-status-button occupied" disabled>● Occupied</button>'
                     : property.status === "soon_available"
                         ? '<button type="button" class="property-status-button soon" disabled>● Vacating Soon</button>'
-                        : '<button type="button" class="property-status-button available" disabled>✓ Available</button>';
+                        : property.status === "pending"
+                            ? '<button type="button" class="property-status-button pending" disabled>● Pending review</button>'
+                            : '<button type="button" class="property-status-button available" disabled>✓ Available</button>';
 
             const visitHtml =
                 property.status === "occupied"
@@ -4472,10 +4474,51 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
 
             const callOwnerHtml =
                 currentUser && activeRole === "renter" && owner?.phone
-                    ? `<a class="call-button" href="tel:${escapeHtml(owner.phone)}">📞 Call Owner</a>`
+                    ? \`<a class="call-button" href="tel:\${escapeHtml(owner.phone)}">📞 Call Owner</a>\`
                     : "";
 
-            content.innerHTML = `
+            const isManagingOwnProperty = activeRole === "owner" &&
+                !!currentUser &&
+                !!property.owner_id &&
+                !!currentOwnerProfile?.id &&
+                String(property.owner_id) === String(currentOwnerProfile.id);
+            const propertyVerification = String(property.verification_status || "").toLowerCase();
+            const verificationLabel = propertyVerification === "verified"
+                ? "✓ Verified by GDR"
+                : propertyVerification === "rejected"
+                    ? "Verification needs attention"
+                    : propertyVerification === "pending"
+                        ? "Pending GDR verification"
+                        : "Verification status unavailable";
+            const listingStatus = property.status === "occupied"
+                ? "Occupied"
+                : property.status === "soon_available"
+                    ? "Vacating soon"
+                    : property.status === "pending"
+                        ? "Pending review"
+                        : property.status === "verified"
+                            ? "Available"
+                            : "Status unavailable";
+            const ownerManagementHtml = isManagingOwnProperty
+                ? \`<section class="gdr-owner-property-management" aria-label="Owner property management">
+                    <div class="gdr-owner-management-heading">
+                        <div><span>OWNER WORKSPACE</span><h3>Property management</h3><p>Review this listing’s live status and make changes to its saved details.</p></div>
+                        <span class="gdr-owner-management-reference">Ref · \${escapeHtml(String(property.id).slice(0, 8).toUpperCase())}</span>
+                    </div>
+                    <div class="gdr-owner-management-status-grid">
+                        <div><span>LISTING / AVAILABILITY</span><strong class="gdr-owner-management-status">\${escapeHtml(listingStatus)}</strong></div>
+                        <div><span>GDR VERIFICATION</span><strong class="gdr-owner-management-verification \${propertyVerification === "verified" ? "is-verified" : propertyVerification === "rejected" ? "is-rejected" : "is-pending"}">\${escapeHtml(verificationLabel)}</strong></div>
+                        <div><span>LISTED ON</span><strong>\${escapeHtml(ownerInventoryDate(property.created_at))}</strong></div>
+                    </div>
+                    <p class="gdr-owner-management-note">Availability follows the saved listing and active tenancy records. Verification is managed separately by GDR.</p>
+                    <div class="gdr-owner-management-actions">
+                        <button type="button" id="gdrOwnerDetailEditProperty">✎ Edit Property</button>
+                        <button type="button" id="gdrOwnerDetailDeleteProperty" class="is-danger">Delete Property</button>
+                    </div>
+                </section>\`
+                : "";
+
+            content.innerHTML = \`
                 <div class="property-detail-card">
                     <div class="gdr-property-detail-gallery">
                       <img class="property-detail-image" id="gdrPropertyDetailMainImage" src="${escapeHtml(image)}" alt="${escapeHtml(property.title || "Rental property")}" loading="lazy" onerror="this.src='${getDefaultPropertyImage()}'">
@@ -4528,18 +4571,20 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                             </div>
                         </div>
 
-                        <p>👤 Owner: <strong>${escapeHtml(owner?.name || "Verified owner")}</strong>
-                            ${owner?.verification_status === "verified"
+                        \${ownerManagementHtml}
+
+                        \${isManagingOwnProperty ? "" : \`<p>👤 Owner: <strong>\${escapeHtml(owner?.name || "Verified owner")}</strong>
+                            \${owner?.verification_status === "verified"
                                 ? '<span class="owner-badge">✓ Verified Owner</span>'
                                 : ''}
                         </p>
 
-                        <p>📞 Phone: ${ownerPhoneHtml}</p>
+                        <p>📞 Phone: \${ownerPhoneHtml}</p>\`}
 
                         <div class="detail-actions">
-                            ${callOwnerHtml}
-                            <a class="map-button" target="_blank" rel="noopener noreferrer" href="${escapeHtml(mapsUrl)}">🗺️ Open in Google Maps</a>
-                            ${visitHtml}
+                            \${callOwnerHtml}
+                            <a class="map-button" target="_blank" rel="noopener noreferrer" href="\${escapeHtml(mapsUrl)}">🗺️ Open in Google Maps</a>
+                            \${isManagingOwnProperty ? "" : visitHtml}
                             <button type="button" id="detailsWhatsAppBtn" class="whatsapp-share-button">💬 Share on WhatsApp</button>
                             <button type="button" id="detailsSaveBtn">♡ Save Property</button>
                         </div>
@@ -4635,6 +4680,21 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
             const saveButton = document.getElementById("detailsSaveBtn");
             if (saveButton) {
                 saveButton.addEventListener("click", () => saveProperty(property.id));
+            }
+
+            if (isManagingOwnProperty) {
+                document.getElementById("gdrOwnerDetailEditProperty")?.addEventListener("click", () => openPropertyEditor(property.id));
+                document.getElementById("gdrOwnerDetailDeleteProperty")?.addEventListener("click", async () => {
+                    await deleteOwnerProperty(property.id);
+                    const stillListed = ownerPropertiesCache.some(item => String(item.id) === String(property.id));
+                    if (!stillListed) {
+                        details.style.display = "none";
+                        details.setAttribute("aria-hidden", "true");
+                        ownerExploreMode = false;
+                        setRoleSpecificUI("owner");
+                        await renderActiveDashboard();
+                    }
+                });
             }
 
             const loginPhoneButton = document.getElementById("loginToOwnerPhoneBtn");
@@ -5909,7 +5969,7 @@ function renderOwnerInventorySummary(properties) {
     const metric = (label, value, key, detail) =>
         '<div class="gdr-owner-inventory-metric">' +
         '<span>' + label + '</span><strong data-inventory-count="' + key + '">' + value + '</strong><small>' + detail + '</small></div>';
-    return '<section class="gdr-owner-inventory-summary" aria-label="Property portfolio summary">' +
+    return '<section id="gdrOwnerInventorySummary" class="gdr-owner-inventory-summary" aria-label="Property portfolio summary">' +
         metric("Total listings", total, "total", "Your properties") +
         metric("Vacant", vacant, "available", "No active tenancy") +
         metric("Occupied", occupied, "occupied", "Active / moving out") +
@@ -6089,7 +6149,7 @@ async function loadOwnerProperties() {
                         '<span class="owner-property-status-text">' + initialStatusLabel + '</span>' +
                     '</div>' +
                     '<div class="owner-property-actions premium-property-actions">' +
-                        '<button type="button" class="owner-view-property-btn premium-view-btn" data-id="' + propertyId + '">◉ View Details</button>' +
+                        '<button type="button" class="owner-view-property-btn premium-view-btn" data-id="' + propertyId + '">◉ Manage Property</button>' +
                         '<button type="button" class="owner-edit-property-btn premium-edit-btn" data-id="' + propertyId + '">✎ Edit Property</button>' +
                         '<button type="button" class="owner-delete-property-btn premium-delete-btn" data-id="' + propertyId + '">⌫ Delete</button>' +
                     '</div>' +
@@ -6114,7 +6174,7 @@ async function loadOwnerProperties() {
                     showMessage("backendMessage", "Could not open property details. Please try again.", "error");
                 } finally {
                     this.disabled = false;
-                    this.textContent = "◉ View Details";
+                    this.textContent = "◉ Manage Property";
                 }
             });
         });
