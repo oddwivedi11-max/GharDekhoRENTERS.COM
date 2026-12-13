@@ -4571,20 +4571,20 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                             </div>
                         </div>
 
-                        \${ownerManagementHtml}
+                        ${ownerManagementHtml}
 
-                        \${isManagingOwnProperty ? "" : \`<p>👤 Owner: <strong>\${escapeHtml(owner?.name || "Verified owner")}</strong>
-                            \${owner?.verification_status === "verified"
+                        ${isManagingOwnProperty ? "" : `<p>👤 Owner: <strong>${escapeHtml(owner?.name || "Verified owner")}</strong>
+                            ${owner?.verification_status === "verified"
                                 ? '<span class="owner-badge">✓ Verified Owner</span>'
                                 : ''}
                         </p>
 
-                        <p>📞 Phone: \${ownerPhoneHtml}</p>\`}
+                        <p>📞 Phone: ${ownerPhoneHtml}</p>`}
 
                         <div class="detail-actions">
-                            \${callOwnerHtml}
-                            <a class="map-button" target="_blank" rel="noopener noreferrer" href="\${escapeHtml(mapsUrl)}">🗺️ Open in Google Maps</a>
-                            \${isManagingOwnProperty ? "" : visitHtml}
+                            ${callOwnerHtml}
+                            <a class="map-button" target="_blank" rel="noopener noreferrer" href="${escapeHtml(mapsUrl)}">🗺️ Open in Google Maps</a>
+                            ${isManagingOwnProperty ? "" : visitHtml}
                             <button type="button" id="detailsWhatsAppBtn" class="whatsapp-share-button">💬 Share on WhatsApp</button>
                             <button type="button" id="detailsSaveBtn">♡ Save Property</button>
                         </div>
