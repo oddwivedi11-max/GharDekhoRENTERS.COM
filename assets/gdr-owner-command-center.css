@@ -1025,7 +1025,7 @@ html:has(#ownerDashboard),body:has(#ownerDashboard){min-height:100%;height:auto;
 
 
 /* Owner inventory cleanup: remove dormant filter placeholders and keep live status compact. */
-#ownerDashboard #ownerPropertiesContainer .gdr-owner-filter-empty[hidden],
+#ownerDashboard #ownerPropertiesContainer .gdr-owner-filter-empty[hidden]{display:none!important}
 #ownerDashboard #ownerVisitsContainer .gdr-owner-visit-filter-empty[hidden]{display:none!important}
 #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-occupancy-inline{
  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
