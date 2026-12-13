@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const html = fs.readFileSync('index.html', 'utf8');
+const core = fs.readFileSync('assets/gdr-main-core.js', 'utf8');
 
 function sourceBetween(startMarker, endMarker) {
   const start = html.indexOf(startMarker);
@@ -27,14 +28,14 @@ test('owner edits use the validated database RPC and surface re-verification sta
   assert.doesNotMatch(source, /\.from\(["']properties["']\)\.update\(/);
 });
 
-test('owner contact is requested only after an approved visit check', () => {
-  const marker = 'get_verified_owner_contact';
-  const index = html.indexOf(marker);
-  assert.notEqual(index, -1, 'Owner contact RPC is missing');
-  const before = html.slice(Math.max(0, index - 900), index);
-  assert.match(before, /from\(["']visit_requests["']\)/);
-  assert.match(before, /eq\(["']status["'],\s*["']approved["']\)/);
-  assert.match(before, /if\s*\(!approvedVisitError\s*&&\s*approvedVisit\)/);
+test('renter can contact the actual owner directly on vacant listings without a visit request', () => {
+  assert.match(core, /rpc\(["']get_available_owner_contact_for_property["']/);
+  assert.doesNotMatch(core, /approvedVisitError/);
+  assert.doesNotMatch(core, /get_verified_owner_contact/);
+  assert.match(core, /Call Owner/);
+  assert.match(core, /WhatsApp Owner/);
+  assert.match(core, /href="tel:/);
+  assert.match(core, /https:\/\/wa\.me\//);
 });
 
 test('public property discovery uses the approved-inventory RPCs, not an unrestricted table read', () => {
@@ -68,10 +69,11 @@ test('property details from Nearby and map results resolve through the public in
 });
 
 
-test('visit requests do not require property/admin verification and use the secure visit RPC', () => {
-  const source = sourceBetween('async function bookVisit()', '/* =========================================================\n           FAVORITES');
-  assert.match(source, /rpc\(["']request_property_visit["']\s*,/);
-  assert.doesNotMatch(source, /Visit requests will open once the listing is approved/);
-  assert.doesNotMatch(source, /verification_status !== ["']verified["']/);
-  assert.doesNotMatch(source, /\.from\(["']properties["']\)/);
+test('the retired visit-request workflow is absent from renter and owner screens', () => {
+  assert.doesNotMatch(html, /<section[^>]+id=["']visitSection["']/);
+  assert.doesNotMatch(html, /id=["']bookVisitBtn["']/);
+  assert.doesNotMatch(html, /owner-visits-card|ownerVisitsContainer/);
+  assert.doesNotMatch(core, /function openVisitForm/);
+  assert.doesNotMatch(core, /async function bookVisit\(/);
+  assert.doesNotMatch(core, /detailsVisitBtn/);
 });
