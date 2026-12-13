@@ -34,6 +34,45 @@ def replace_once(old, new, label):
             ):
                 print(f"Already applied: {label}")
                 return
+        # The current owner inventory renderer supersedes the legacy inline card markup.
+        if label == "pending property status label" and "const initialStatusLabel" in source and "verificationMarkup" in source:
+            print(f"Already applied by the current owner inventory renderer: {label}")
+            return
+        # Public pending visibility is implemented by the current public inventory RPC;
+        # this script must not require a legacy comment string to be present.
+        if label == "document pending listings as publicly visible" and 'rpc("get_public_properties")' in source and 'property.status === "pending"' in source:
+            print(f"Already applied by the current public inventory route: {label}")
+            return
+        # The current owner inventory loader uses an explicit role check without
+        # relying on whichever portal is active in a multi-role account.
+        if label == "allow owner inventory refresh for multi-role accounts":
+            start = source.find("async function loadOwnerProperties()")
+            end = source.find("async function loadOwnerCurrentRenters(properties)", start)
+            owner_loader = source[start:end] if start >= 0 and end > start else ""
+            if 'if (!currentUser || !accountHasRole("owner")) return;' in owner_loader and 'activeRole !== "owner"' not in owner_loader:
+                print(f"Already applied by the current owner inventory loader: {label}")
+                return
+        if label == "remove active-role gate from owner property inventory":
+            start = source.find("async function loadOwnerProperties()")
+            end = source.find("async function loadOwnerCurrentRenters(properties)", start)
+            owner_loader = source[start:end] if start >= 0 and end > start else ""
+            if 'if (!currentUser || !accountHasRole("owner")) return;' in owner_loader and 'activeRole !== "owner"' not in owner_loader:
+                print(f"Already applied by the current owner inventory loader: {label}")
+                return
+        # The owner inventory is now paginated in its own helper and uses the
+        # database's auth.uid()-scoped RPC only as a fallback.
+        if label in (
+            "load My Properties through authenticated owner RPC",
+            "prefer direct RLS owner property query with RPC fallback",
+        ) and "async function fetchOwnerInventoryRows(ownerId)" in source and 'rpc("get_my_owner_properties")' in source:
+            print(f"Already applied by the paginated owner inventory helper: {label}")
+            return
+        if label == "owner profile fallback in My Properties" and "async function fetchOwnerInventoryRows(ownerId)" in source and "getMyOwnerProfileShared()" in source and "fallbackOwner" in source:
+            print(f"Already handled by the current owner inventory loader: {label}")
+            return
+        if label == "prevent property action clicks from bubbling into image/file controls" and ".owner-view-property-btn" in source and "event.stopImmediatePropagation();" in source and ".owner-edit-property-btn" in source and ".owner-delete-property-btn" in source:
+            print(f"Already handled by the current owner card action handlers: {label}")
+            return
         raise SystemExit(f"Stopped safely for {label}: original and corrected text not found")
     if count != 1:
         raise SystemExit(f"Stopped safely for {label}: expected 1 original match, found {count}")

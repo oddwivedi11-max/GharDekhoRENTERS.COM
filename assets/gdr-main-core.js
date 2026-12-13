@@ -4454,7 +4454,9 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                     ? '<button type="button" class="property-status-button occupied" disabled>● Occupied</button>'
                     : property.status === "soon_available"
                         ? '<button type="button" class="property-status-button soon" disabled>● Vacating Soon</button>'
-                        : '<button type="button" class="property-status-button available" disabled>✓ Available</button>';
+                        : property.status === "pending"
+                            ? '<button type="button" class="property-status-button pending" disabled>● Pending review</button>'
+                            : '<button type="button" class="property-status-button available" disabled>✓ Available</button>';
 
             const visitHtml =
                 property.status === "occupied"
@@ -4475,6 +4477,47 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                     ? `<a class="call-button" href="tel:${escapeHtml(owner.phone)}">📞 Call Owner</a>`
                     : "";
 
+            const isManagingOwnProperty = activeRole === "owner" &&
+                !!currentUser &&
+                !!property.owner_id &&
+                !!currentOwnerProfile?.id &&
+                String(property.owner_id) === String(currentOwnerProfile.id);
+            const propertyVerification = String(property.verification_status || "").toLowerCase();
+            const verificationLabel = propertyVerification === "verified"
+                ? "✓ Verified by GDR"
+                : propertyVerification === "rejected"
+                    ? "Verification needs attention"
+                    : propertyVerification === "pending"
+                        ? "Pending GDR verification"
+                        : "Verification status unavailable";
+            const listingStatus = property.status === "occupied"
+                ? "Occupied"
+                : property.status === "soon_available"
+                    ? "Vacating soon"
+                    : property.status === "pending"
+                        ? "Pending review"
+                        : property.status === "verified"
+                            ? "Available"
+                            : "Status unavailable";
+            const ownerManagementHtml = isManagingOwnProperty
+                ? `<section class="gdr-owner-property-management" aria-label="Owner property management">
+                    <div class="gdr-owner-management-heading">
+                        <div><span>OWNER WORKSPACE</span><h3>Property management</h3><p>Review this listing’s live status and make changes to its saved details.</p></div>
+                        <span class="gdr-owner-management-reference">Ref · ${escapeHtml(String(property.id).slice(0, 8).toUpperCase())}</span>
+                    </div>
+                    <div class="gdr-owner-management-status-grid">
+                        <div><span>LISTING / AVAILABILITY</span><strong class="gdr-owner-management-status">${escapeHtml(listingStatus)}</strong></div>
+                        <div><span>GDR VERIFICATION</span><strong class="gdr-owner-management-verification ${propertyVerification === "verified" ? "is-verified" : propertyVerification === "rejected" ? "is-rejected" : "is-pending"}">${escapeHtml(verificationLabel)}</strong></div>
+                        <div><span>LISTED ON</span><strong>${escapeHtml(ownerInventoryDate(property.created_at))}</strong></div>
+                    </div>
+                    <p class="gdr-owner-management-note">Availability follows the saved listing and active tenancy records. Verification is managed separately by GDR.</p>
+                    <div class="gdr-owner-management-actions">
+                        <button type="button" id="gdrOwnerDetailEditProperty">✎ Edit Property</button>
+                        <button type="button" id="gdrOwnerDetailDeleteProperty" class="is-danger">Delete Property</button>
+                    </div>
+                </section>`
+                : "";
+
             content.innerHTML = `
                 <div class="property-detail-card">
                     <div class="gdr-property-detail-gallery">
@@ -4492,6 +4535,10 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                             <div class="detail-meta-item">
                                 <span class="detail-meta-label">Location</span>
                                 <span class="detail-meta-value">${escapeHtml(formatPropertyLocation(property.location || property.address || "Not specified"))}</span>
+                            </div>
+                            <div class="detail-meta-item">
+                                <span class="detail-meta-label">Full address</span>
+                                <span class="detail-meta-value">${escapeHtml(property.address || property.location || "Address not provided")}</span>
                             </div>
                             <div class="detail-meta-item">
                                 <span class="detail-meta-label">Stay type</span>
@@ -4528,18 +4575,20 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                             </div>
                         </div>
 
-                        <p>👤 Owner: <strong>${escapeHtml(owner?.name || "Verified owner")}</strong>
+                        ${ownerManagementHtml}
+
+                        ${isManagingOwnProperty ? "" : `<p>👤 Owner: <strong>${escapeHtml(owner?.name || "Verified owner")}</strong>
                             ${owner?.verification_status === "verified"
                                 ? '<span class="owner-badge">✓ Verified Owner</span>'
                                 : ''}
                         </p>
 
-                        <p>📞 Phone: ${ownerPhoneHtml}</p>
+                        <p>📞 Phone: ${ownerPhoneHtml}</p>`}
 
                         <div class="detail-actions">
                             ${callOwnerHtml}
                             <a class="map-button" target="_blank" rel="noopener noreferrer" href="${escapeHtml(mapsUrl)}">🗺️ Open in Google Maps</a>
-                            ${visitHtml}
+                            ${isManagingOwnProperty ? "" : visitHtml}
                             <button type="button" id="detailsWhatsAppBtn" class="whatsapp-share-button">💬 Share on WhatsApp</button>
                             <button type="button" id="detailsSaveBtn">♡ Save Property</button>
                         </div>
@@ -4635,6 +4684,21 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
             const saveButton = document.getElementById("detailsSaveBtn");
             if (saveButton) {
                 saveButton.addEventListener("click", () => saveProperty(property.id));
+            }
+
+            if (isManagingOwnProperty) {
+                document.getElementById("gdrOwnerDetailEditProperty")?.addEventListener("click", () => openPropertyEditor(property.id));
+                document.getElementById("gdrOwnerDetailDeleteProperty")?.addEventListener("click", async () => {
+                    await deleteOwnerProperty(property.id);
+                    const stillListed = ownerPropertiesCache.some(item => String(item.id) === String(property.id));
+                    if (!stillListed) {
+                        details.style.display = "none";
+                        details.setAttribute("aria-hidden", "true");
+                        ownerExploreMode = false;
+                        setRoleSpecificUI("owner");
+                        await renderActiveDashboard();
+                    }
+                });
             }
 
             const loginPhoneButton = document.getElementById("loginToOwnerPhoneBtn");
@@ -5837,232 +5901,372 @@ async function loadOwnerVerificationStatus() {
     }
 }
 
-async function loadOwnerProperties() {
-            if (!currentUser || !accountHasRole("owner")) {
-                return;
-            }
+const OWNER_INVENTORY_PAGE_SIZE = 250;
+const OWNER_INVENTORY_MAX_ROWS = 10000;
 
-            const container =
-                document.getElementById(
-                    "ownerPropertiesContainer"
-                );
+async function readOwnerInventoryPages(queryFactory, label) {
+    const rows = [];
+    for (let offset = 0; offset < OWNER_INVENTORY_MAX_ROWS; offset += OWNER_INVENTORY_PAGE_SIZE) {
+        const { data, error } = await queryFactory()
+            .range(offset, offset + OWNER_INVENTORY_PAGE_SIZE - 1);
+        if (error) throw error;
+        const page = Array.isArray(data) ? data : [];
+        rows.push(...page);
+        if (page.length < OWNER_INVENTORY_PAGE_SIZE) return rows;
+    }
+    throw new Error(label + " exceeds the supported 10,000-property inventory window.");
+}
 
-            const verificationBadge = document.getElementById("ownerVerificationBadge");
-            const verificationText = document.getElementById("ownerVerificationText");
-            const verificationTitle = document.getElementById("ownerVerificationTitle");
-
-            const {
-                data: ownerProfile,
-                error: ownerLookupError
-            } = await getMyOwnerProfileShared();
-
-            let ownerRecord = Array.isArray(ownerProfile)
-                ? (ownerProfile[0] || null)
-                : ownerProfile;
-
-            // If the owner-profile RPC is unavailable, use the authenticated
-            // owner's own row as a fallback before giving up on My Properties.
-            if (ownerLookupError || !ownerRecord) {
-                console.warn("Owner profile RPC unavailable; trying the owner row directly:", ownerLookupError);
-                const { data: fallbackOwner, error: fallbackError } = await supabaseClient
-                    .from("owners")
-                    .select("id,name,phone,verification_status")
-                    .eq("user_id", currentUser.id)
-                    .maybeSingle();
-
-                if (!fallbackError && fallbackOwner) {
-                    ownerRecord = fallbackOwner;
-                } else {
-                    console.error("Owner lookup error:", ownerLookupError, fallbackError);
-                    if (container) container.innerHTML = "<p>Unable to find your owner profile. Please refresh and try again.</p>";
-                    return;
-                }
-            }
-
-            currentOwnerProfile = ownerRecord;
-            updateOwnerProfileUI(ownerRecord);
-
-            // Update the visible owner verification badge from the same
-            // owner profile query that already powers the owner dashboard.
-            // This avoids leaving the badge stuck on the initial loading text.
-            const verificationStatus = String(ownerRecord.verification_status || "pending").toLowerCase();
-            if (verificationBadge) {
-                verificationBadge.textContent = verificationStatus === "verified"
-                    ? "✓ Verified Owner"
-                    : verificationStatus === "rejected"
-                        ? "✕ Verification rejected"
-                        : "Pending verification";
-                verificationBadge.className = verificationStatus === "verified"
-                    ? "owner-badge"
-                    : "pending-badge";
-            }
-            if (verificationTitle) {
-                verificationTitle.textContent = ownerRecord.name
-                    ? ownerRecord.name + " • Owner verification"
-                    : "Owner verification";
-            }
-            if (verificationText) {
-                verificationText.textContent = verificationStatus === "verified"
-                    ? "Your owner account has been verified by GharDekho administration. ✓"
-                    : verificationStatus === "rejected"
-                        ? "Your owner verification was rejected by GharDekho administration."
-                        : "Your owner profile is awaiting verification by GharDekho administration.";
-            }
-
-            // Prefer the authenticated owner's direct RLS-protected property
-            // query. This works with the existing Owners can view own properties
-            // policy and avoids an RPC response/cache mismatch in the dashboard.
-            let { data, error } = await supabaseClient
+async function fetchOwnerInventoryRows(ownerId) {
+    let directError = null;
+    try {
+        const directRows = await readOwnerInventoryPages(
+            () => supabaseClient
                 .from("properties")
-                .select("id,title,name,location,address,rent,status,verification_status,created_at,listing_type,room_type,gender_preference,food_included,total_beds,available_beds,bhk,furnishing,description,image_url,latitude,longitude,owner_id")
-                .eq("owner_id", ownerRecord.id)
-                .order("created_at", { ascending: false });
+                .select("id,title,name,location,address,rent,status,verification_status,created_at,listing_type,room_type,gender_preference,food_included,total_beds,available_beds,bhk,furnishing,description,image_url,latitude,longitude,owner_id,property_type,configuration,security_deposit,pincode,photo_urls,nearby_places,deleted_at")
+                .eq("owner_id", ownerId)
+                .is("deleted_at", null)
+                .order("created_at", { ascending: false })
+                .order("id", { ascending: false }),
+            "Owner properties"
+        );
+        if (directRows.length) return directRows;
+    } catch (error) {
+        directError = error;
+        console.warn("Direct owner inventory query failed; trying the secure owner inventory RPC:", error);
+    }
 
-            // Keep the secure authenticated RPC as a fallback if the direct
-            // owner-scoped query is unavailable in a client/schema cache.
-            if (error || !Array.isArray(data) || data.length === 0) {
-                const rpcFallback = await supabaseClient.rpc("get_my_owner_properties");
-                if (!rpcFallback.error && Array.isArray(rpcFallback.data) && rpcFallback.data.length > 0) {
-                    data = rpcFallback.data;
-                    error = null;
-                } else if (error) {
-                    console.error("Direct owner property query failed; RPC fallback also returned no rows:", error, rpcFallback.error);
-                }
-            }
-
-            if (error) {
-                console.error(
-                    "Owner property error:",
-                    error
-                );
-
-                container.innerHTML =
-                    "<p>Unable to load your properties.</p>";
-
-                ["ownerPropertyCount", "ownerAvailableCount", "ownerOccupiedCount"].forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.textContent = "—";
-                });
-                return;
-            }
-
-            ownerPropertiesCache = Array.isArray(data) ? data : [];
-            const ownerPropertyCount = Array.isArray(data) ? data.length : 0;
-            // Show the current owner-side condition even before admin property verification.
-            const ownerOccupiedCount = Array.isArray(data)
-                ? data.filter(property => property.status === "occupied").length
-                : 0;
-            const ownerAvailableCount = Array.isArray(data)
-                ? data.filter(property => property.status !== "occupied" && property.status !== "rejected").length
-                : 0;
-            const ownerPropertyCountEl = document.getElementById("ownerPropertyCount");
-            const ownerAvailableCountEl = document.getElementById("ownerAvailableCount");
-            const ownerOccupiedCountEl = document.getElementById("ownerOccupiedCount");
-            if (ownerPropertyCountEl) ownerPropertyCountEl.textContent = String(ownerPropertyCount);
-            if (ownerAvailableCountEl) ownerAvailableCountEl.textContent = String(ownerAvailableCount);
-            if (ownerOccupiedCountEl) ownerOccupiedCountEl.textContent = String(ownerOccupiedCount);
-
-            if (!data || !data.length) {
-                container.innerHTML =
-                    "<p>You have not added any properties yet.</p>";
-
-                return;
-            }
-
-            container.innerHTML =
-                data.map(function (property) {
-                    let statusLabel = "Vacant";
-                    let statusClass = "available";
-                    if (property.status === "pending" || property.verification_status === "pending") {
-                        statusLabel = "Pending verification";
-                        statusClass = "pending";
-                    } else if (property.status === "occupied") {
-                        statusLabel = "Occupied";
-                        statusClass = "occupied";
-                    } else if (property.status === "soon_available") {
-                        statusLabel = "Vacating Soon";
-                        statusClass = "soon";
-                    } else if (property.status === "rejected" || property.verification_status === "rejected") {
-                        statusLabel = "Rejected";
-                        statusClass = "rejected";
-                    }
-                    const propertyId = escapeHtml(property.id);
-                    const image = property.image_url || getDefaultPropertyImage();
-                    const typeLabel = property.listing_type === "pg" ? "🛏️ PG" : property.listing_type === "hostel" ? "🏫 Hostel" : "🏠 Home";
-                    const configLabel = property.listing_type === "home" || !property.listing_type ? (property.bhk ? property.bhk + " BHK" : "BHK not specified") : (property.room_type || "Shared stay");
-
-                    return `
-                        <article class="owner-property-premium-card" data-property-id="${propertyId}">
-                            <div class="owner-property-photo">
-                                <img src="${escapeHtml(image)}" alt="${escapeHtml(property.title || "Rental property")}" loading="lazy" onerror="this.src='${getDefaultPropertyImage()}'">
-                                <span class="owner-property-photo-badge ${statusClass}">${statusLabel}</span>
-                            </div>
-                            <div class="owner-property-premium-body">
-                                <div class="owner-property-topline">
-                                    <span class="owner-property-type">${typeLabel}</span>
-                                    <span class="owner-property-live-dot">● Listing</span>
-                                </div>
-                                <h4>${escapeHtml(property.title || "Rental Property")}</h4>
-                                <p class="owner-property-location">📍 ${escapeHtml(property.location || "Location not specified")}</p>
-                                <div class="owner-property-tags">
-                                    <span>⌂ ${escapeHtml(configLabel)}</span>
-                                    <span>🛋️ ${escapeHtml(property.furnishing || "Not specified")}</span>
-                                </div>
-                                <div class="owner-property-bottom">
-                                    <strong>${formatRent(property.rent)}</strong>
-                                    <span class="owner-property-status-text">${statusLabel}</span>
-                                </div>
-                                <div class="owner-property-actions premium-property-actions">
-                                    <button type="button" class="owner-view-property-btn premium-view-btn" data-id="${propertyId}">◉ View Details</button>
-                                    <button type="button" class="owner-edit-property-btn premium-edit-btn" data-id="${propertyId}">✎ Edit</button>
-                                    <button type="button" class="owner-delete-property-btn premium-delete-btn" data-id="${propertyId}">⌫ Delete</button>
-                                </div>
-                                <div class="owner-occupancy-inline premium-occupancy" id="owner-occupancy-${propertyId}"><span class="small-text">Checking live occupancy…</span></div>
-                            </div>
-                        </article>
-                    `;
-                }).join("");
-
-            container.querySelectorAll(".owner-view-property-btn").forEach(btn => {
-                btn.addEventListener("click", async function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.stopImmediatePropagation();
-                    const propertyId = this.dataset.id;
-                    if (!propertyId) return;
-                    this.disabled = true;
-                    this.textContent = "Opening…";
-                    try { await openPropertyDetails(propertyId); }
-                    catch (err) {
-                        console.error("Owner property details error:", err);
-                        showMessage("backendMessage", "Could not open property details. Please try again.", "error");
-                    } finally {
-                        this.disabled = false;
-                        this.textContent = "◉ View Details";
-                    }
-                });
-            });
-            container.querySelectorAll(".owner-edit-property-btn").forEach(btn => btn.addEventListener("click", function(e) {
-                e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-                const id = this.dataset.id; if (id) openPropertyEditor(id);
-            }));
-            container.querySelectorAll(".owner-delete-property-btn").forEach(btn => btn.addEventListener("click", function(e) {
-                e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-                const id = this.dataset.id; if (id) deleteOwnerProperty(id);
-            }));
-
-            await loadOwnerCurrentRenters(data);
+    // The RPC is scoped by auth.uid() inside PostgreSQL and also excludes archived rows.
+    // It is used when the direct RLS-protected query is unavailable or returns no rows.
+    try {
+        return await readOwnerInventoryPages(
+            () => supabaseClient.rpc("get_my_owner_properties"),
+            "Owner properties"
+        );
+    } catch (rpcError) {
+        console.error("Owner inventory RPC fallback failed:", rpcError);
+        if (directError) {
+            throw new Error(
+                "Your properties could not be loaded. The owner query and secure inventory fallback both failed. " +
+                (rpcError.message || directError.message || "Please retry.")
+            );
         }
+        throw rpcError;
+    }
+}
+
+function ownerInventoryDate(value) {
+    if (!value) return "Date unavailable";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? "Date unavailable"
+        : date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function renderOwnerInventorySummary(properties) {
+    const rows = Array.isArray(properties) ? properties : [];
+    const total = rows.length;
+    const occupied = rows.filter(property => property.status === "occupied" || property.status === "soon_available").length;
+    const vacant = rows.filter(property => !["occupied", "soon_available", "rejected"].includes(String(property.status || "").toLowerCase())).length;
+    const pending = rows.filter(property => String(property.verification_status || "").toLowerCase() === "pending").length;
+    const verified = rows.filter(property => String(property.verification_status || "").toLowerCase() === "verified").length;
+    const metric = (label, value, key, detail) =>
+        '<div class="gdr-owner-inventory-metric">' +
+        '<span>' + label + '</span><strong data-inventory-count="' + key + '">' + value + '</strong><small>' + detail + '</small></div>';
+    const addLabel = total ? "＋ Add New Property" : "＋ List Your First Property";
+    const header = '<div class="gdr-owner-inventory-heading"><div><span>YOUR PORTFOLIO</span><h4>My Properties</h4><p>Manage and track all your listed properties.</p></div><button type="button" data-gdr-owner-add-property>' + addLabel + '</button></div>';
+    return '<section id="gdrOwnerInventorySummary" class="gdr-owner-inventory-summary" aria-label="Property portfolio summary">' +
+        header +
+        metric("Total listings", total, "total", "Your properties") +
+        metric("Vacant", vacant, "available", "No active tenancy") +
+        metric("Occupied", occupied, "occupied", "Active / moving out") +
+        metric("Pending verification", pending, "pending", "Awaiting GDR review") +
+        metric("Verified by GDR", verified, "verified", "Approved listings") +
+        '</section>';
+}
+
+function bindOwnerInventoryRetry(container) {
+    const retry = container && container.querySelector("[data-gdr-owner-inventory-retry]");
+    if (retry) retry.addEventListener("click", () => loadOwnerProperties());
+}
+
+function bindOwnerInventoryAddProperty(container) {
+    if (!container) return;
+    container.querySelectorAll("[data-gdr-owner-add-property]").forEach(button => {
+        if (button.dataset.gdrBound === "1") return;
+        button.dataset.gdrBound = "1";
+        button.addEventListener("click", () => {
+            const launcher = document.getElementById("gdrListPropertyStart") || document.getElementById("ownerAddPropertyBtn");
+            if (launcher) launcher.click();
+            else if (window.GDRPropertyStudio && typeof window.GDRPropertyStudio.open === "function") {
+                window.GDRPropertyStudio.open();
+            }
+        });
+    });
+}
+
+async function loadOwnerProperties() {
+    if (!currentUser || !accountHasRole("owner")) return;
+
+    const container = document.getElementById("ownerPropertiesContainer");
+    if (!container) return;
+
+    const verificationBadge = document.getElementById("ownerVerificationBadge");
+    const verificationText = document.getElementById("ownerVerificationText");
+    const verificationTitle = document.getElementById("ownerVerificationTitle");
+
+    container.setAttribute("aria-busy", "true");
+    container.innerHTML =
+        '<div class="gdr-owner-inventory-loading" role="status" aria-live="polite">' +
+        '<span class="gdr-owner-inventory-skeleton"></span>' +
+        '<span class="gdr-owner-inventory-skeleton"></span>' +
+        '<span class="gdr-owner-inventory-skeleton"></span>' +
+        '<p>Loading your property portfolio…</p></div>';
+
+    try {
+        const { data: ownerProfile, error: ownerLookupError } = await getMyOwnerProfileShared();
+        let ownerRecord = Array.isArray(ownerProfile) ? (ownerProfile[0] || null) : ownerProfile;
+
+        if (ownerLookupError || !ownerRecord) {
+            console.warn("Owner profile RPC unavailable; trying the authenticated owner's profile row:", ownerLookupError);
+            const { data: fallbackOwner, error: fallbackError } = await supabaseClient
+                .from("owners")
+                .select("id,name,phone,verification_status")
+                .eq("user_id", currentUser.id)
+                .maybeSingle();
+            if (fallbackError) throw fallbackError;
+            ownerRecord = fallbackOwner || null;
+        }
+
+        if (!ownerRecord || !ownerRecord.id) {
+            throw new Error("We could not find an owner profile linked to this login. Please sign out and sign in again using your Owner account.");
+        }
+
+        currentOwnerProfile = ownerRecord;
+        updateOwnerProfileUI(ownerRecord);
+
+        const verificationStatus = String(ownerRecord.verification_status || "pending").toLowerCase();
+        if (verificationBadge) {
+            verificationBadge.textContent = verificationStatus === "verified"
+                ? "✓ Verified Owner"
+                : verificationStatus === "rejected"
+                    ? "✕ Verification rejected"
+                    : "Pending verification";
+            verificationBadge.className = verificationStatus === "verified" ? "owner-badge" : "pending-badge";
+        }
+        if (verificationTitle) {
+            verificationTitle.textContent = ownerRecord.name
+                ? ownerRecord.name + " • Owner verification"
+                : "Owner verification";
+        }
+        if (verificationText) {
+            verificationText.textContent = verificationStatus === "verified"
+                ? "Your owner account has been verified by GharDekho administration. ✓"
+                : verificationStatus === "rejected"
+                    ? "Your owner verification was rejected by GharDekho administration."
+                    : "Your owner profile is awaiting verification by GharDekho administration.";
+        }
+
+        const data = await fetchOwnerInventoryRows(ownerRecord.id);
+        ownerPropertiesCache = Array.isArray(data) ? data : [];
+
+        const total = ownerPropertiesCache.length;
+        const occupied = ownerPropertiesCache.filter(property => property.status === "occupied" || property.status === "soon_available").length;
+        const vacant = ownerPropertiesCache.filter(property => !["occupied", "soon_available", "rejected"].includes(String(property.status || "").toLowerCase())).length;
+        const countValues = {
+            ownerPropertyCount: total,
+            ownerAvailableCount: vacant,
+            ownerOccupiedCount: occupied
+        };
+        Object.entries(countValues).forEach(([id, value]) => {
+            const element = document.getElementById(id);
+            if (element) element.textContent = String(value);
+        });
+
+        const summary = renderOwnerInventorySummary(ownerPropertiesCache);
+        if (!ownerPropertiesCache.length) {
+            const dashboard = document.getElementById("ownerDashboard");
+            if (dashboard) dashboard.dataset.gdrOwnerPropertyFilter = "all";
+            container.innerHTML = summary +
+                '<div class="gdr-owner-inventory-state gdr-owner-inventory-empty" role="status">' +
+                '<div class="gdr-owner-inventory-empty-icon" aria-hidden="true">⌂</div>' +
+                '<span class="gdr-owner-inventory-eyebrow">YOUR PROPERTY PORTFOLIO</span>' +
+                '<h3>You haven’t listed a property yet.</h3>' +
+                '<p>Start with your first listing. Once it is saved, you can track its availability and GDR verification here.</p>' +
+                '</div>';
+            bindOwnerInventoryAddProperty(container);
+            container.removeAttribute("aria-busy");
+            const occupancyContainer = document.getElementById("ownerOccupancyContainer");
+            if (occupancyContainer) {
+                occupancyContainer.innerHTML =
+                    '<div class="gd-renter-empty"><div class="gd-renter-empty-icon">⌂</div><strong>No current renters</strong><p>There are no property listings linked to this Owner account yet.</p></div>';
+            }
+            return;
+        }
+
+        container.innerHTML = summary + ownerPropertiesCache.map(function (property) {
+            const propertyId = escapeHtml(property.id);
+            const title = property.title || property.name || "Rental Property";
+            const address = property.address || property.location || "Location not specified";
+            const image = property.image_url ||
+                (Array.isArray(property.photo_urls) ? property.photo_urls[0] : "") ||
+                getDefaultPropertyImage();
+            const typeValue = String(property.property_type || property.listing_type || "home").replace(/_/g, " ");
+            const typeLabel = typeValue.charAt(0).toUpperCase() + typeValue.slice(1);
+            const configLabel = property.configuration ||
+                (property.listing_type === "home" || !property.listing_type
+                    ? (property.bhk ? property.bhk + " BHK" : "Configuration not specified")
+                    : (property.room_type || "Shared stay"));
+            const availabilityStatus = String(property.status || "").toLowerCase();
+            const initialStatusLabel = availabilityStatus === "occupied"
+                ? "Occupied"
+                : availabilityStatus === "soon_available"
+                    ? "Vacating Soon"
+                    : "Checking availability";
+            const initialStatusClass = availabilityStatus === "occupied"
+                ? "occupied"
+                : availabilityStatus === "soon_available"
+                    ? "soon"
+                    : "syncing";
+            const verification = String(property.verification_status || "").toLowerCase();
+            const verificationMarkup = verification === "verified"
+                ? '<span class="owner-property-verification verified" title="This property has been verified by GDR">✓ Verified by GDR</span>'
+                : verification === "rejected"
+                    ? '<span class="owner-property-verification rejected" title="This property needs verification attention">! Verification needs attention</span>'
+                    : verification === "pending"
+                        ? '<span class="owner-property-verification pending" title="This property is awaiting GDR verification">◷ Pending GDR verification</span>'
+                        : '<span class="owner-property-verification unknown">Verification status unavailable</span>';
+            const deposit = property.security_deposit == null
+                ? ""
+                : '<span class="owner-property-detail-chip">Deposit · ₹' + Number(property.security_deposit).toLocaleString("en-IN") + '</span>';
+            const listedDate = ownerInventoryDate(property.created_at);
+
+            return '<article class="owner-property-premium-card" data-property-id="' + propertyId + '">' +
+                '<div class="owner-property-photo">' +
+                    '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + '" loading="lazy" onerror="this.src=&#39;' + escapeHtml(getDefaultPropertyImage()) + '&#39;">' +
+                    '<span class="owner-property-photo-badge ' + initialStatusClass + '">' + initialStatusLabel + '</span>' +
+                '</div>' +
+                '<div class="owner-property-premium-body">' +
+                    '<div class="owner-property-topline">' +
+                        '<span class="owner-property-type">' + escapeHtml(typeLabel) + '</span>' +
+                        '<span class="owner-property-listing-date">Listed ' + escapeHtml(listedDate) + '</span>' +
+                    '</div>' +
+                    '<h4>' + escapeHtml(title) + '</h4>' +
+                    '<p class="owner-property-location">📍 ' + escapeHtml(address) + '</p>' +
+                    '<div class="owner-property-tags">' +
+                        '<span>⌂ ' + escapeHtml(configLabel) + '</span>' +
+                        '<span>🛋️ ' + escapeHtml(property.furnishing || "Furnishing not specified") + '</span>' +
+                        deposit +
+                    '</div>' +
+                    '<div class="owner-property-verification-row">' + verificationMarkup + '</div>' +
+                    '<div class="owner-property-bottom">' +
+                        '<strong>' + formatRent(property.rent) + '<small>/month</small></strong>' +
+                        '<span class="owner-property-status-text">' + initialStatusLabel + '</span>' +
+                    '</div>' +
+                    '<div class="owner-property-actions premium-property-actions">' +
+                        '<button type="button" class="owner-view-property-btn premium-view-btn" data-id="' + propertyId + '">◉ Manage Property</button>' +
+                        '<button type="button" class="owner-edit-property-btn premium-edit-btn" data-id="' + propertyId + '">✎ Edit Property</button>' +
+                        '<button type="button" class="owner-delete-property-btn premium-delete-btn" data-id="' + propertyId + '">⌫ Delete</button>' +
+                    '</div>' +
+                    '<div class="owner-occupancy-inline premium-occupancy" id="owner-occupancy-' + propertyId + '"><span class="small-text">Checking live occupancy…</span></div>' +
+                '</div>' +
+            '</article>';
+        }).join("");
+        bindOwnerInventoryAddProperty(container);
+
+        container.querySelectorAll(".owner-view-property-btn").forEach(btn => {
+            btn.addEventListener("click", async function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+                const propertyId = this.dataset.id;
+                if (!propertyId) return;
+                this.disabled = true;
+                this.textContent = "Opening…";
+                try {
+                    await openPropertyDetails(propertyId);
+                } catch (error) {
+                    console.error("Owner property details error:", error);
+                    showMessage("backendMessage", "Could not open property details. Please try again.", "error");
+                } finally {
+                    this.disabled = false;
+                    this.textContent = "◉ Manage Property";
+                }
+            });
+        });
+        container.querySelectorAll(".owner-edit-property-btn").forEach(btn => btn.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            const id = this.dataset.id;
+            if (id) openPropertyEditor(id);
+        }));
+        container.querySelectorAll(".owner-delete-property-btn").forEach(btn => btn.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            const id = this.dataset.id;
+            if (id) deleteOwnerProperty(id);
+        }));
+
+        container.removeAttribute("aria-busy");
+        await loadOwnerCurrentRenters(ownerPropertiesCache);
+    } catch (error) {
+        console.error("My Properties could not be loaded:", error);
+        ownerPropertiesCache = [];
+        ["ownerPropertyCount", "ownerAvailableCount", "ownerOccupiedCount"].forEach(id => {
+            const element = document.getElementById(id);
+            if (element) element.textContent = "—";
+        });
+        container.innerHTML =
+            '<div class="gdr-owner-inventory-state gdr-owner-inventory-error" role="alert">' +
+            '<div class="gdr-owner-inventory-empty-icon" aria-hidden="true">!</div>' +
+            '<h3>We couldn’t load your properties.</h3>' +
+            '<p>' + escapeHtml(getSafeErrorMessage(error, "Your property records are safe. Please retry the owner inventory request.")) + '</p>' +
+            '<button type="button" data-gdr-owner-inventory-retry>↻ Retry</button>' +
+            '</div>';
+        container.removeAttribute("aria-busy");
+        bindOwnerInventoryRetry(container);
+    }
+}
 
 async function loadOwnerCurrentRenters(properties) {
     if (!currentUser || !accountHasRole("owner")) return;
     const container = document.getElementById("ownerOccupancyContainer");
     if (!container) return;
 
+    const ownerPropertiesForFallback = Array.isArray(properties) ? properties : [];
     const { data: rows, error } = await supabaseClient.rpc("get_my_current_renters");
     if (error) {
         console.error("Current renters error:", error);
-        container.innerHTML = '<p class="dashboard-empty">Unable to load current renters right now.</p>';
+        container.innerHTML = '<p class="dashboard-empty">Unable to load current renters right now. Property availability could not be refreshed.</p>';
+        ownerPropertiesForFallback.forEach(property => {
+            const card = document.querySelector('.owner-property-premium-card[data-property-id="' + CSS.escape(String(property.id)) + '"]');
+            if (!card) return;
+            const badge = card.querySelector(".owner-property-photo-badge");
+            if (badge) {
+                badge.textContent = "Availability unavailable";
+                badge.className = "owner-property-photo-badge unknown";
+            }
+            const bottom = card.querySelector(".owner-property-status-text");
+            if (bottom) {
+                bottom.textContent = "Status unavailable";
+                bottom.className = "owner-property-status-text unknown";
+            }
+            const occupancy = card.querySelector(".owner-occupancy-inline");
+            if (occupancy) {
+                occupancy.dataset.liveStatus = "unknown";
+                occupancy.innerHTML = '<span class="gd-live-occupancy-label">Live tenancy could not be checked. Retry by refreshing the dashboard.</span>';
+            }
+        });
+        ["ownerAvailableCount", "ownerOccupiedCount"].forEach(id => {
+            const element = document.getElementById(id);
+            if (element) element.textContent = "—";
+        });
+        ["available", "occupied"].forEach(key => {
+            const element = document.querySelector('#gdrOwnerInventorySummary [data-inventory-count="' + key + '"]');
+            if (element) element.textContent = "—";
+        });
         return;
     }
 
@@ -6086,39 +6290,45 @@ async function loadOwnerCurrentRenters(properties) {
         // admin verification. Verification and occupancy are separate states.
         // A property with no active renter is vacant even while verification
         // is still pending.
-        const effective = type === "home"
-            ? (hasActive ? "occupied" : "available")
-            : (hasActive && Number(property.available_beds || 0) <= 0
-                ? "occupied"
-                : hasActive
-                    ? "partially_occupied"
-                    : "available");
+        const isVacatingSoon = property.status === "soon_available" && hasActive;
+        const effective = isVacatingSoon
+            ? "soon_available"
+            : type === "home"
+                ? (hasActive ? "occupied" : "available")
+                : (hasActive && Number(property.available_beds || 0) <= 0
+                    ? "occupied"
+                    : hasActive
+                        ? "partially_occupied"
+                        : "available");
 
-        if (effective === "occupied") occupiedCount++;
+        if (effective === "occupied" || effective === "soon_available") occupiedCount++;
         if (effective === "available" || effective === "partially_occupied") availableCount++;
 
         const propertyCard = document.querySelector('.owner-property-premium-card[data-property-id="'+CSS.escape(String(property.id))+'"]');
         if (propertyCard) {
             const isOccupied = effective === "occupied" || effective === "partially_occupied";
+            const isSoon = effective === "soon_available";
             const statusText = effective === "occupied"
                 ? "OCCUPIED"
                 : effective === "partially_occupied"
                     ? "PARTIALLY OCCUPIED"
-                    : "VACANT";
+                    : isSoon
+                        ? "VACATING SOON"
+                        : "VACANT";
+            const statusClass = isOccupied ? "occupied" : isSoon ? "soon" : "available";
 
-            // Keep the property card itself in sync with the live occupancy
-            // result. Do not rely on the properties.status value for display,
-            // because that value can lag behind the active rental record.
+            // Live tenancy records are authoritative for occupancy. GDR verification
+            // remains a separate badge and is never overwritten by this update.
             const photoBadge = propertyCard.querySelector(".owner-property-photo-badge");
             if (photoBadge) {
                 photoBadge.textContent = statusText;
-                photoBadge.className = "owner-property-photo-badge " + (isOccupied ? "occupied" : "available");
+                photoBadge.className = "owner-property-photo-badge " + statusClass;
             }
 
             const bottomStatus = propertyCard.querySelector(".owner-property-status-text");
             if (bottomStatus) {
                 bottomStatus.textContent = statusText;
-                bottomStatus.className = "owner-property-status-text " + (isOccupied ? "occupied" : "vacant");
+                bottomStatus.className = "owner-property-status-text " + (isOccupied ? "occupied" : isSoon ? "soon" : "vacant");
             }
 
             const occupancyEl = propertyCard.querySelector(".owner-occupancy-inline");
@@ -6128,7 +6338,9 @@ async function loadOwnerCurrentRenters(properties) {
                     ? '<button type="button" class="gd-live-occupancy-btn occupied" disabled>● OCCUPIED</button><span class="gd-live-occupancy-label">Currently rented</span>'
                     : effective === "partially_occupied"
                         ? '<button type="button" class="gd-live-occupancy-btn occupied" disabled>● PARTIALLY OCCUPIED</button><span class="gd-live-occupancy-label">Some beds occupied</span>'
-                        : '<button type="button" class="gd-live-occupancy-btn vacant" disabled>● VACANT</button><span class="gd-live-occupancy-label">Available to rent</span>';
+                        : isSoon
+                            ? '<button type="button" class="gd-live-occupancy-btn soon" disabled>● VACATING SOON</button><span class="gd-live-occupancy-label">A move-out notice is active</span>'
+                            : '<button type="button" class="gd-live-occupancy-btn vacant" disabled>● VACANT</button><span class="gd-live-occupancy-label">No active tenancy</span>';
             }
         }
     });
@@ -6137,6 +6349,10 @@ async function loadOwnerCurrentRenters(properties) {
     const ownerOccupiedCountEl = document.getElementById("ownerOccupiedCount");
     if (ownerAvailableCountEl) ownerAvailableCountEl.textContent = String(availableCount);
     if (ownerOccupiedCountEl) ownerOccupiedCountEl.textContent = String(occupiedCount);
+    const summaryAvailable = document.querySelector('#gdrOwnerInventorySummary [data-inventory-count="available"]');
+    const summaryOccupied = document.querySelector('#gdrOwnerInventorySummary [data-inventory-count="occupied"]');
+    if (summaryAvailable) summaryAvailable.textContent = String(availableCount);
+    if (summaryOccupied) summaryOccupied.textContent = String(occupiedCount);
 
     window.__gdCurrentRenters = activeRows.map(row => ({
         ...row,

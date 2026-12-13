@@ -1638,9 +1638,29 @@ function showSuccess(property){
  if(!view){view=document.createElement("section");view.id="gdrStudioSuccessView";view.className="gdr-studio-success";root.appendChild(view);}
  view.hidden=false;
  const verification=String(property&&property.verification_status||"pending").toLowerCase();
- const verificationText=verification==="verified"?"Your listing is verified and ready for renters.":verification==="rejected"?"Your listing needs changes before it can be verified. Please review the status in My Properties.":"Your listing has been submitted and is awaiting verification. You can track its status in My Properties.";
+ const verificationText=verification==="verified"
+  ?"Your listing is verified and ready for renters."
+  :verification==="rejected"
+   ?"Your listing needs changes before it can be verified. Please review the status in My Properties."
+   :"Your listing has been saved. GDR verification is pending; you can track its status in My Properties.";
+ const title=String(property&&(property.title||property.name)||"Your rental property");
+ const location=String(property&&(property.address||property.location)||"Location not provided");
+ const rent=Number(property&&property.rent);
+ const rentLabel=Number.isFinite(rent)&&rent>0?"₹"+rent.toLocaleString("en-IN")+"/month":"Rent saved";
+ const cover=String(property&&(property.image_url||(Array.isArray(property.photo_urls)?property.photo_urls[0]:""))||"");
+ const coverHtml=cover?'<img class="gdr-studio-success-cover" src="'+escapeHtml(cover)+'" alt="'+escapeHtml(title)+'" loading="lazy">':'<div class="gdr-studio-success-cover-placeholder" aria-hidden="true">⌂</div>';
  view.innerHTML=
-  '<div class="gdr-studio-success-mark">✓</div><span>GHARDEKHO PROPERTY STUDIO</span><h1>Your property has been submitted successfully.</h1><p>'+escapeHtml(verificationText)+'</p><div class="gdr-studio-success-id">Verification status <b>'+escapeHtml(verification.replace(/_/g," "))+'</b><br>Property reference <b>'+escapeHtml(property.id||"Saved")+'</b></div><button type="button" id="gdrStudioAddAnotherProperty" class="gdr-studio-success-add-another">＋ Register Another Property</button><button type="button" id="gdrStudioViewInventory">View My Properties</button><button type="button" class="gdr-studio-success-secondary" id="gdrStudioSuccessClose">Back to Dashboard</button>';
+  '<div class="gdr-studio-success-mark">✓</div>'+
+  '<span>GHARDEKHO PROPERTY STUDIO</span>'+
+  '<h1>Your Property Has Been Listed Successfully!</h1>'+
+  '<p>'+escapeHtml(verificationText)+'</p>'+
+  '<div class="gdr-studio-success-property">'+coverHtml+
+   '<div class="gdr-studio-success-property-copy"><strong>'+escapeHtml(title)+'</strong>'+
+   '<span>'+escapeHtml(location)+'</span><b>'+escapeHtml(rentLabel)+'</b></div></div>'+
+  '<div class="gdr-studio-success-id">Verification status <b>'+escapeHtml(verification.replace(/_/g," "))+'</b><br>Property reference <b>'+escapeHtml(property&&property.id||"Saved")+'</b></div>'+
+  '<button type="button" id="gdrStudioViewInventory">Open My Properties</button>'+
+  '<button type="button" id="gdrStudioAddAnotherProperty" class="gdr-studio-success-add-another">＋ Register Another Property</button>'+
+  '<button type="button" class="gdr-studio-success-secondary" id="gdrStudioSuccessClose">Back to Dashboard</button>';
  $("#gdrStudioAddAnotherProperty")?.addEventListener("click",async()=>{
   const button=$("#gdrStudioAddAnotherProperty");
   if(button){button.disabled=true;button.textContent="Opening a new listing…";}
