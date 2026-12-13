@@ -53,7 +53,7 @@ test.describe('GharDekho direct owner contact', () => {
     expect(sql).toContain('auth.uid() is not null');
     expect(sql).toContain("lower(coalesce(u.role, '')) in ('tenant', 'renter')");
     expect(sql).toContain('p.deleted_at is null');
-    expect(sql).toContain("coalesce(p.status, '') in ('pending', 'verified')");
+    expect(sql).toContain("lower(coalesce(p.status, '')) in ('pending', 'verified')");
     expect(sql).toContain('coalesce(p.available_beds, 0) > 0');
     expect(sql).toContain('from public.property_occupancies as po');
     expect(sql).toContain('po.released_at is null');
