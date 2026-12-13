@@ -179,7 +179,7 @@ test("Cloudflare production verifier accepts the versioned main bundle from root
 
 
 test("My Properties inventory is paginated, owner-scoped, ordered consistently and excludes archived listings",()=>{
- assert.match(core,/async function readOwnerInventoryPages\(queryFactory,label\)/);
+ assert.match(core,/async function readOwnerInventoryPages\(queryFactory,\s*label\)/);
  assert.match(core,/\.range\(offset, offset \+ OWNER_INVENTORY_PAGE_SIZE - 1\)/);
  assert.match(core,/\.eq\("owner_id", ownerId\)/);
  assert.match(core,/\.is\("deleted_at", null\)/);
