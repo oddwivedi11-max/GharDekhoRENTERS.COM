@@ -5,7 +5,7 @@ test("owner command center keeps dashboard sections in separate modules", async 
   const dashboard = page.locator("#ownerDashboard");
   await expect(dashboard).toHaveCount(1);
   await expect(page.locator("#gdrOwnerCommandCenterHome")).toHaveCount(1);
-  await expect(page.locator("#gdrOwnerCommandCenterHome [data-gdr-module]")).toHaveCount(6);
+  await expect(page.locator("#gdrOwnerCommandCenterHome [data-gdr-module]")).toHaveCount(5);
   await expect(page.locator("#gdrOwnerCommandCenterHome [data-gdr-module=analytics]")).toContainText("Owner Analytics");
   await expect(page.locator("#gdrOwnerCommandCenterHome [data-gdr-module=notifications]")).toContainText("Notifications");
   await expect(page.locator("#gdrOwnerCommandCenterHome [data-gdr-module=nearby]")).toHaveCount(0);
@@ -26,7 +26,7 @@ test("owner command center keeps dashboard sections in separate modules", async 
   }, null, { timeout: 15000 });
 
   const mode = async value => dashboard.evaluate((el, v) => {
-    el.classList.remove("gdr-owner-mode-home", "gdr-owner-mode-properties", "gdr-owner-mode-visits", "gdr-owner-mode-analytics", "gdr-owner-mode-notifications");
+    el.classList.remove("gdr-owner-mode-home", "gdr-owner-mode-properties", "", "gdr-owner-mode-analytics", "gdr-owner-mode-notifications");
     el.classList.add("gdr-owner-mode-" + v);
     const home = el.querySelector("#gdrOwnerCommandCenterHome");
     const header = el.querySelector("#gdrOwnerModuleHeader");
@@ -48,10 +48,7 @@ test("owner command center keeps dashboard sections in separate modules", async 
   expect(await page.locator("#ownerAddPropertyCard").evaluate(el => getComputedStyle(el).display)).toBe("none");
   await expect(page.locator("#gdrListPropertyStart")).toHaveCount(1);
   expect(await page.locator("#ownerDashboard > .owner-inventory-card").evaluate(el => getComputedStyle(el).display)).not.toBe("none");
-  expect(await page.locator("#ownerDashboard > .owner-visits-card").evaluate(el => getComputedStyle(el).display)).toBe("none");
-  await mode("visits");
-  expect(await page.locator("#ownerDashboard > .owner-visits-card").evaluate(el => getComputedStyle(el).display)).not.toBe("none");
-  expect(await page.locator("#ownerDashboard > .owner-inventory-card").evaluate(el => getComputedStyle(el).display)).toBe("none");
+  await expect(page.locator("#ownerDashboard .owner-visits-card, #ownerDashboard #ownerVisitsContainer")).toHaveCount(0);
   await mode("analytics");
   expect(await page.locator("#gdrOwnerInsightsPanel").evaluate(el => el.hidden)).toBe(false);
   expect(await page.locator("#ownerDashboard > .owner-visits-card").evaluate(el => getComputedStyle(el).display)).toBe("none");
@@ -67,7 +64,7 @@ test("Owner My Properties status filters show the correct status subset and coun
   const dash=document.getElementById("ownerDashboard");
   if(dash){
    dash.hidden=false;dash.setAttribute("aria-hidden","false");dash.classList.add("active","gdr-owner-mode-properties");dash.style.setProperty("display","block","important");
-   dash.classList.remove("gdr-owner-mode-home","gdr-owner-mode-visits","gdr-owner-mode-analytics","gdr-owner-mode-notifications");
+   dash.classList.remove("gdr-owner-mode-home","","gdr-owner-mode-analytics","gdr-owner-mode-notifications");
    const home=dash.querySelector("#gdrOwnerCommandCenterHome");if(home)home.hidden=true;
    const header=dash.querySelector("#gdrOwnerModuleHeader");if(header)header.hidden=false;
   }
@@ -97,7 +94,7 @@ test("Owner My Properties status filters show the correct status subset and coun
  await expect(page.locator("#qaPending")).toBeVisible();
 });
 
-test("top owner summary cards open the correct properties, availability and pending visits views",async({page})=>{
+test("the owner summary cards only provide property and availability shortcuts",async({page})=>{
  await page.goto("/");
  await page.waitForFunction(()=>!!window.GDROwnerCommandCenter&&document.querySelector("#ownerDashboard .dashboard-stats-grid.owner-stats-grid"));
  await page.evaluate(()=>{
@@ -110,10 +107,6 @@ test("top owner summary cards open the correct properties, availability and pend
    '<article id="qaTopAvailable" class="owner-property-premium-card"><div class="owner-property-photo"><span class="owner-property-photo-badge available">Vacant</span></div></article>'+
    '<article id="qaTopOccupied" class="owner-property-premium-card"><div class="owner-property-photo"><span class="owner-property-photo-badge occupied">Occupied</span></div></article>'+
    '<article id="qaTopPending" class="owner-property-premium-card"><div class="owner-property-photo"><span class="owner-property-photo-badge pending">Pending verification</span></div></article>';
-  const visits=document.getElementById("ownerVisitsContainer");
-  if(visits)visits.innerHTML=
-   '<article id="qaTopPendingVisit" class="premium-visit-card"><span class="premium-visit-status pending">Pending</span></article>'+
-   '<article id="qaTopApprovedVisit" class="premium-visit-card"><span class="premium-visit-status approved">Approved</span></article>';
   window.GDROwnerCommandCenter.refresh();
  });
  const dashboard=page.locator("#ownerDashboard");
@@ -136,9 +129,6 @@ test("top owner summary cards open the correct properties, availability and pend
  await expect(page.locator("#qaTopOccupied")).toBeVisible();
  await expect(page.locator("#qaTopPending")).toBeHidden();
 
- await back.click();
- await dashboard.locator('[data-gdr-owner-stat-action="pending-visits"]').click();
- await expect(dashboard).toHaveClass(/gdr-owner-mode-visits/);
- await expect(page.locator("#qaTopPendingVisit")).toBeVisible();
- await expect(page.locator("#qaTopApprovedVisit")).toBeHidden();
+ await expect(dashboard.locator('[data-gdr-owner-stat-action="pending-visits"]')).toHaveCount(0);
+ await expect(page.locator("#gdrOwnerCommandCenterHome [data-gdr-module=visits]")).toHaveCount(0);
 });
