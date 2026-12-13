@@ -285,8 +285,9 @@ test("Owner My Properties hides unused filter placeholders and keeps vacant stat
       const panel = document.querySelector("#ownerPropertiesCards .owner-occupancy-inline");
       const button = panel.querySelector(".gd-live-occupancy-btn");
       return {
-        placeholderDisplay: getComputedStyle(placeholder).display,
-        placeholderHeight: placeholder.getBoundingClientRect().height,
+        placeholderDisplay: placeholder ? getComputedStyle(placeholder).display : "none",
+        placeholderHeight: placeholder ? placeholder.getBoundingClientRect().height : 0,
+        placeholderExists: Boolean(placeholder),
         panelHeight: panel.getBoundingClientRect().height,
         buttonHeight: button.getBoundingClientRect().height,
         panelPadding: getComputedStyle(panel).padding,
