@@ -240,8 +240,21 @@ test("Owner inventory loading, empty and error states are implemented with respo
 });
 
 test("Owner dashboard stylesheet cache version is synchronized with the Cloudflare deployment verifier",()=>{
- assert.match(controller,/gdr-owner-command-center\.css\?v=20261213-owner-inventory2/);
+ assert.match(controller,/gdr-owner-command-center\.css\?v=20261213-owner-inventory3/);
  assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix/);
- assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix\.js\?v=20261213-owner-inventory2/);
- assert.match(newWorkflowSource,/gdr-owner-command-center\.css\?v=20261213-owner-inventory2/);
+ assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix\.js\?v=20261213-owner-inventory3/);
+ assert.match(newWorkflowSource,/gdr-owner-command-center\.css\?v=20261213-owner-inventory3/);
+});
+
+test("Owner property filter does not leave a blank dashed placeholder in the normal inventory view",()=>{
+ assert.match(controller,/const shouldShowEmpty=selected!==\"all\"&&visible===0/);
+ assert.match(controller,/if\(!shouldShowEmpty\)\{[\s\S]*?if\(empty\)empty\.remove\(\);[\s\S]*?return;/);
+ assert.match(ownerCss,/gdr-owner-filter-empty\[hidden\]\{display:none!important\}/);
+});
+test("Vacancy status is compact and owner rent does not duplicate the monthly suffix",()=>{
+ assert.match(ownerCss,/owner-occupancy-inline \.gd-live-occupancy-btn\{/);
+ assert.match(ownerCss,/min-height:27px!important/);
+ assert.match(ownerCss,/owner-occupancy-inline \.gd-live-occupancy-label\{/);
+ assert.match(core,/formatRent\(property\.rent\) \+ '<\/strong>'/);
+ assert.doesNotMatch(core,/formatRent\(property\.rent\) \+ '<small>\/month<\/small>'/);
 });
