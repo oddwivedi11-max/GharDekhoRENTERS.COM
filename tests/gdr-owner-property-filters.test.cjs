@@ -28,13 +28,14 @@ test("Available and Occupied filters use real status badges, update counts, and 
  assert.match(controller,/refreshOwnerPropertyFilter\(dash\)/);
 });
 
-test("Owner filters and property cards are responsive and horizontal-touch scrollable",()=>{
+test("Owner filters wrap on mobile without requiring horizontal scrolling",()=>{
  assert.match(css,/\.gdr-owner-property-filters/);
  assert.match(css,/\.gdr-owner-property-filters button\.is-active/);
  assert.match(css,/@media\(max-width:760px\)/);
- assert.match(css,/\.gdr-owner-property-filters\{[^}]*overflow-x:auto/);
- assert.match(studioCss,/#ownerDashboard #ownerPropertiesContainer\.owner-properties-grid\{[\s\S]*?scroll-snap-type:x mandatory/);
- assert.match(studioCss,/owner-property-premium-card\{[\s\S]*?scroll-snap-align:start/);
+ const responsiveOverride=css.slice(css.lastIndexOf("/* Filter chips wrap naturally"));
+ assert.match(responsiveOverride,/flex-wrap:wrap!important;overflow:visible!important/);
+ assert.doesNotMatch(responsiveOverride,/overflow-x:auto/);
+ assert.match(studioCss,/#ownerDashboard #ownerPropertiesContainer\.owner-properties-grid\{/);
 });
 
 test("Owner filter regression coverage runs in the Cloudflare deploy gate",()=>{
