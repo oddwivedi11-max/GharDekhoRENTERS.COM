@@ -128,15 +128,19 @@ test("owner My Properties supports card-by-card horizontal touch swipes at phone
       if (home) home.hidden = true;
       const header = dashboard.querySelector("#gdrOwnerModuleHeader");
       if (header) header.hidden = false;
-      let scroller = document.getElementById("ownerPropertiesContainer");
-      if (!scroller) {
-        scroller = document.createElement("div");
-        scroller.id = "ownerPropertiesContainer";
-        scroller.className = "owner-properties-grid";
-        dashboard.appendChild(scroller);
+      let container = document.getElementById("ownerPropertiesContainer");
+      if (!container) {
+        container = document.createElement("div");
+        container.id = "ownerPropertiesContainer";
+        container.className = "owner-properties-grid";
+        dashboard.appendChild(container);
       }
-      scroller.className = "owner-properties-grid";
-      scroller.replaceChildren();
+      container.className = "owner-properties-grid";
+      container.replaceChildren();
+      const scroller = document.createElement("div");
+      scroller.id = "ownerPropertiesCards";
+      scroller.className = "gdr-owner-property-card-track";
+      container.appendChild(scroller);
       for (let i = 0; i < 4; i++) {
         const card = document.createElement("article");
         card.className = "owner-property-premium-card";
@@ -147,7 +151,7 @@ test("owner My Properties supports card-by-card horizontal touch swipes at phone
     });
     for (const width of [360, 390, 412]) {
       await page.setViewportSize({ width, height: 844 });
-      const metrics = await page.locator("#ownerPropertiesContainer").evaluate(el => ({
+      const metrics = await page.locator("#ownerPropertiesCards").evaluate(el => ({
         overflowX: getComputedStyle(el).overflowX,
         snap: getComputedStyle(el).scrollSnapType,
         scrollWidth: el.scrollWidth,
@@ -158,7 +162,7 @@ test("owner My Properties supports card-by-card horizontal touch swipes at phone
       expect(metrics.scrollWidth).toBeGreaterThan(metrics.clientWidth);
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    const list = page.locator("#ownerPropertiesContainer");
+    const list = page.locator("#ownerPropertiesCards");
     await list.scrollIntoViewIfNeeded();
     const listBox = await list.boundingBox();
     expect(listBox).toBeTruthy();
@@ -170,12 +174,12 @@ test("owner My Properties supports card-by-card horizontal touch swipes at phone
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ id: 7, x: listLeft, y: listY }] });
     await page.waitForTimeout(100);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await expect.poll(() => page.locator("#ownerPropertiesContainer").evaluate(el => el.scrollLeft), { timeout: 4000 }).toBeGreaterThan(80);
+    await expect.poll(() => page.locator("#ownerPropertiesCards").evaluate(el => el.scrollLeft), { timeout: 4000 }).toBeGreaterThan(80);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 8, x: listLeft, y: listY }] });
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ id: 8, x: listRight, y: listY }] });
     await page.waitForTimeout(100);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await expect.poll(() => page.locator("#ownerPropertiesContainer").evaluate(el => el.scrollLeft), { timeout: 4000 }).toBeLessThan(80);
+    await expect.poll(() => page.locator("#ownerPropertiesCards").evaluate(el => el.scrollLeft), { timeout: 4000 }).toBeLessThan(80);
     await cdp.detach();
   } finally {
     await context.close();

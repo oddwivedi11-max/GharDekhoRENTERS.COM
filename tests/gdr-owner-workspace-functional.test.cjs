@@ -240,8 +240,8 @@ test("Owner inventory loading, empty and error states are implemented with respo
 });
 
 test("Owner dashboard stylesheet cache version is synchronized with the Cloudflare deployment verifier",()=>{
- assert.match(controller,/gdr-owner-command-center\.css\?v=20261213-owner-inventory1/);
+ assert.match(controller,/gdr-owner-command-center\.css\?v=20261213-owner-inventory2/);
  assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix/);
- assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix\.js\?v=20261213-owner-inventory1/);
- assert.match(newWorkflowSource,/gdr-owner-command-center\.css\?v=20261213-owner-inventory1/);
+ assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix\.js\?v=20261213-owner-inventory2/);
+ assert.match(newWorkflowSource,/gdr-owner-command-center\.css\?v=20261213-owner-inventory2/);
 });
