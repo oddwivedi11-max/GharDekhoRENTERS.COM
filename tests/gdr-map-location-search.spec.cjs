@@ -279,4 +279,85 @@ test.describe('Map location search uses the requested place, not a stale invento
   });
 
 
+  test('Geoapify autocomplete is used when a restricted free-tier key is configured', async ({ page }) => {
+    await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.waitForFunction(() => window.GDRMapExperience && typeof window.GDRMapExperience.searchPlaceSuggestions === 'function');
+    const result = await page.evaluate(async () => {
+      window.GDR_GEOAPIFY_API_KEY = 'test-restricted-key';
+      const originalFetch = window.fetch.bind(window);
+      let requested = '';
+      window.fetch = async (input, options) => {
+        const url = String(input);
+        if (url.includes('api.geoapify.com/v1/geocode/autocomplete')) {
+          requested = url;
+          return new Response(JSON.stringify({
+            type: 'FeatureCollection',
+            features: [{
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [77.45, 23.23] },
+              properties: {
+                name: 'Swastik Hospital',
+                address_line1: 'Swastik Hospital',
+                address_line2: 'Bhopal, Madhya Pradesh, India',
+                city: 'Bhopal',
+                state: 'Madhya Pradesh',
+                country: 'India',
+                country_code: 'in',
+                result_type: 'amenity',
+                rank: { confidence: 0.96 }
+              }
+            }]
+          }), { status: 200, headers: { 'Content-Type': 'application/geo+json' } });
+        }
+        return originalFetch(input, options);
+      };
+      const features = await window.GDRMapExperience.searchPlaceSuggestions('Swastik Hospital', 'renter', 8);
+      const url = new URL(requested);
+      return {
+        featureCount: features.length,
+        name: features[0] && features[0].properties.name,
+        countrycode: features[0] && features[0].properties.countrycode,
+        provider: features[0] && features[0].properties._gdrProvider,
+        filter: url.searchParams.get('filter'),
+        apiKey: url.searchParams.get('apiKey')
+      };
+    });
+    expect(result.featureCount).toBe(1);
+    expect(result.name).toBe('Swastik Hospital');
+    expect(result.countrycode).toBe('in');
+    expect(result.provider).toBe('geoapify');
+    expect(result.filter).toBe('countrycode:in');
+    expect(result.apiKey).toBe('test-restricted-key');
+  });
+
+  test('Photon remains the zero-key fallback when Geoapify is not configured', async ({ page }) => {
+    await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.waitForFunction(() => window.GDRMapExperience && typeof window.GDRMapExperience.searchPlaceSuggestions === 'function');
+    const result = await page.evaluate(async () => {
+      window.GDR_GEOAPIFY_API_KEY = '';
+      const originalFetch = window.fetch.bind(window);
+      let geoRequests = 0, photonRequests = 0;
+      window.fetch = async (input, options) => {
+        const url = String(input);
+        if (url.includes('api.geoapify.com')) geoRequests++;
+        if (url.includes('photon.komoot.io/api/')) {
+          photonRequests++;
+          return new Response(JSON.stringify({
+            features: [{
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [77.41, 23.23] },
+              properties: { name: 'Patel Nagar', city: 'Bhopal', state: 'Madhya Pradesh', country: 'India', countrycode: 'in' }
+            }]
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        return originalFetch(input, options);
+      };
+      const features = await window.GDRMapExperience.searchPlaceSuggestions('Patel Nagar', 'owner', 8);
+      return { geoRequests, photonRequests, featureCount: features.length };
+    });
+    expect(result.geoRequests).toBe(0);
+    expect(result.photonRequests).toBeGreaterThan(0);
+    expect(result.featureCount).toBeGreaterThan(0);
+  });
+
 });

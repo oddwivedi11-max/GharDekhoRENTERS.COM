@@ -15,7 +15,10 @@
   };
   const INDIA_CENTER=[22.9734,78.6569];
   const PHOTON="https://photon.komoot.io/api/";
-  const MAP_PIN_VERSION="20261212-zero-cost-location-search1";
+  const GEOAPIFY_AUTOCOMPLETE="https://api.geoapify.com/v1/geocode/autocomplete";
+  const MAP_PIN_VERSION="20261213-geoapify-place-autocomplete1";
+  const geoapifySuggestionCache=new Map();
+  let geoapifyDisabledUntil=0;
   const asNumber=v=>v===null||v===undefined||String(v).trim()===""?null:(Number.isFinite(Number(v))?Number(v):null);
   const validPoint=(lat,lng)=>asNumber(lat)!==null&&asNumber(lng)!==null&&asNumber(lat)>=-90&&asNumber(lat)<=90&&asNumber(lng)>=-180&&asNumber(lng)<=180;
   const validIndiaPoint=(lat,lng)=>validPoint(lat,lng)&&Number(lat)>=5&&Number(lat)<=38.8&&Number(lng)>=67&&Number(lng)<=98.2;
@@ -798,6 +801,64 @@
   async function searchPlaceSuggestions(query,kind,limit,signal){
     const q=String(query||"").trim(),max=Math.max(1,Math.min(12,Number(limit)||8));
     if(q.length<3)return [];
+
+    // Prefer the richer Geoapify autocomplete catalog when GDR has a restricted
+    // free-tier key. The existing Photon search remains the keyless fallback.
+    const geoapifyKey=String(window.GDR_GEOAPIFY_API_KEY||"").trim();
+    if(geoapifyKey&&Date.now()>=geoapifyDisabledUntil){
+      try{
+        const map=kind==="owner"?state.ownerMap:state.renterMap;
+        const center=map&&typeof map.getCenter==="function"&&typeof map.getZoom==="function"&&map.getZoom()>=8?map.getCenter():null;
+        const bias=center&&validIndiaPoint(center.lat,center.lng)
+          ?Math.round(Number(center.lng)*1000)/1000+","+Math.round(Number(center.lat)*1000)/1000
+          :"";
+        const cacheKey=[q.toLowerCase(),kind,bias].join("|");
+        const cached=geoapifySuggestionCache.get(cacheKey);
+        let geoFeatures=cached&&Date.now()-cached.savedAt<30000?cached.features:null;
+        if(!geoFeatures){
+          const params=new URLSearchParams({
+            text:q,format:"geojson",lang:"en",limit:String(max),
+            filter:"countrycode:in",apiKey:geoapifyKey
+          });
+          // Bias is deliberately soft: users can search anywhere in India.
+          if(bias)params.set("bias","proximity:"+bias);
+          const response=await fetch(GEOAPIFY_AUTOCOMPLETE+"?"+params.toString(),{
+            headers:{Accept:"application/json"},signal
+          });
+          if(response.status===401||response.status===403||response.status===429){
+            geoapifyDisabledUntil=Date.now()+60000;
+            throw new Error("Geoapify autocomplete is unavailable ("+response.status+"); using the free fallback.");
+          }
+          if(!response.ok)throw new Error("Geoapify autocomplete failed ("+response.status+").");
+          const payload=await response.json();
+          geoFeatures=(Array.isArray(payload&&payload.features)?payload.features:[]).map(feature=>{
+            const source=feature&&feature.properties||{};
+            const properties=Object.assign({},source,{
+              name:source.name||source.address_line1||"",
+              street:source.street||source.address_line1||"",
+              locality:source.suburb||source.neighbourhood||source.district||"",
+              district:source.district||source.county||"",
+              city:source.city||source.town||"",
+              state:source.state||"",
+              postcode:source.postcode||"",
+              country:source.country||"India",
+              countrycode:source.country_code||"in",
+              type:source.result_type||source.type||"",
+              _gdrProvider:"geoapify"
+            });
+            return Object.assign({},feature,{properties});
+          }).filter(isIndiaPhotonFeature);
+          if(geoFeatures.length)geoapifySuggestionCache.set(cacheKey,{features:geoFeatures,savedAt:Date.now()});
+        }
+        if(geoFeatures&&geoFeatures.length)return rankPhotonFeatures(geoFeatures,q).slice(0,max);
+      }catch(error){
+        if(error&&error.name==="AbortError")throw error;
+        console.info("GDR Geoapify suggestions unavailable; using Photon:",error);
+      }
+    }
+
+    // No key, no matching Geoapify result, quota exceeded, or provider outage:
+    // retain the current zero-key-cost Photon query strategy.
     const queries=buildPlaceSearchQueries(q,kind);
     const combined=[];
     for(const candidate of queries){
@@ -832,7 +893,7 @@
     const q=normalizedText(query),tokens=q.split(" ").filter(t=>t.length>1&&t!=="india");
     return (Array.isArray(features)?features:[]).filter(isIndiaPhotonFeature).map((feature,index)=>{
       const p=feature&&feature.properties||{};
-      const fields=[p.name,p.street,p.locality,p.district,p.county,p.city,p.state,p.postcode].map(normalizedText).filter(Boolean);
+      const fields=[p.name,p.formatted,p.address_line1,p.street,p.locality,p.district,p.county,p.city,p.state,p.postcode].map(normalizedText).filter(Boolean);
       let score=100+index;
       if(fields.includes(q))score=0;
       else if(normalizedText(p.name)===q)score=1;
@@ -840,6 +901,8 @@
       else if(normalizedText(p.district)===q||normalizedText(p.county)===q)score=3;
       else if(tokens.length&&tokens.every(t=>fields.some(field=>field.includes(t))))score=10;
       else if(fields.some(field=>field.includes(q)))score=20;
+      const confidence=Number(p.rank&&p.rank.confidence);
+      if(p._gdrProvider==="geoapify"&&Number.isFinite(confidence))score-=Math.max(0,Math.min(1,confidence))*0.75;
       return {feature,score,index};
     }).sort((a,b)=>a.score-b.score||a.index-b.index).map(item=>item.feature);
   }
@@ -1272,7 +1335,16 @@
             const label=cityLike?[cityName,props.state||props.region,"India"].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(", "):(photonLabel(props)||q);
             const b=node("button","gdr-map-suggestion",label);b.type="button";b.addEventListener("click",()=>{input.value=label;panel.classList.remove("gdr-open");onSelect({lat:Number(c[1]),lng:Number(c[0]),label,properties:props,searchQuery:q});});panel.append(b);
           });
-          if(panel.childElementCount)panel.classList.add("gdr-open");
+          if(panel.childElementCount){
+            if(features.some(feature=>feature&&feature.properties&&feature.properties._gdrProvider==="geoapify")){
+              const attribution=node("div","gdr-map-suggestion-attribution","");
+              const prefix=document.createTextNode("Powered by ");
+              const link=document.createElement("a");link.href="https://www.geoapify.com/";link.target="_blank";link.rel="noopener";link.textContent="Geoapify";
+              attribution.append(prefix,link,document.createTextNode(" · © OpenStreetMap contributors"));
+              panel.append(attribution);
+            }
+            panel.classList.add("gdr-open");
+          }
         }catch(error){if(error.name!=="AbortError")console.warn("GDR place search:",error);}
       },300);
     });
