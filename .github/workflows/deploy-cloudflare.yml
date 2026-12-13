@@ -97,6 +97,7 @@ jobs:
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
               ("gdr-map-experience.js", "20261213-direct-owner-contact1"),
               ("gdr-map-experience.css", "20261213-direct-owner-contact1"),
+              ("gdr-location-config.js", "20261213-direct-owner-contact1"),
               ("gdr-main-core.js", main_core_version),
               ("gdr-auth-unified.js", "20261211-auth-unified1"),
               ("gdr-property-studio.js", "20261213-owner-phone-multi-listing1"),
