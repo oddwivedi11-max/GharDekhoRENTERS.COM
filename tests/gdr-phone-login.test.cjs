@@ -61,6 +61,6 @@ test("Each owner can register another listing under the same account with a fres
   assert.match(studio, /Register Another Property/);
   assert.match(studio, /await returnToOwnerDashboard\(false\);\s*await open\(\)/);
   assert.match(studio, /function resetNewListing\(preserveDraft\)/);
-  assert.match(studio, /state\.submissionId=crypto\.randomUUID\(\)/);
+  assert.match(studio, /state.submissionId=uuid()/);
   assert.match(studio, /owner_publish_property_studio/);
 });
