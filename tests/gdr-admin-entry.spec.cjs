@@ -4,7 +4,8 @@ test.describe('Dedicated Admin Login entry route', () => {
   test('shows the login form even when both external Supabase CDNs are unavailable', async ({ page }) => {
     let authSdkRequests = 0;
     page.on('request', request => {
-      if (/cdn\\.jsdelivr\\.net\\/npm\\/@supabase|unpkg\\.com\\/@supabase/.test(request.url())) authSdkRequests += 1;
+      const url = request.url();
+      if (url.includes("cdn.jsdelivr.net/npm/@supabase") || url.includes("unpkg.com/@supabase")) authSdkRequests += 1;
     });
     await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
     await page.route('https://unpkg.com/**', route => route.abort());
