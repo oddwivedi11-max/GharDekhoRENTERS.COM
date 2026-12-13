@@ -242,11 +242,11 @@ function setAuthLoginMode(isLoginMode){
         : (selectedRole === "owner" ? "Create your Owner account" : "Create your Renter account");
     if (intro) intro.textContent = isLoginMode
         ? (selectedRole === "owner"
-            ? "Sign in to manage properties, listings and renter visits."
-            : "Sign in to discover homes, save properties and manage visits.")
+            ? "Sign in to manage properties and respond to direct renter enquiries."
+            : "Sign in to discover homes, save properties and contact owners directly.")
         : (selectedRole === "owner"
             ? "Create your Owner profile, then list your property after signing in."
-            : "Create your Renter profile to discover homes, save favourites and request visits.");
+            : "Create your Renter profile to discover homes, save favourites and contact owners directly.");
 
     if (typeof window.__gdSyncAuthPhoneMode === "function") {
         window.__gdSyncAuthPhoneMode();
@@ -285,15 +285,15 @@ function applyLoginRolePresentation(role){
         if (title) title.textContent = selectedRole === "owner" ? "Create your Owner account" : "Create your Renter account";
         if (intro) intro.textContent = selectedRole === "owner"
             ? "Create your Owner profile, then list your property after signing in."
-            : "Create your Renter profile to discover homes, save favourites and request visits.";
+            : "Create your Renter profile to discover homes, save favourites and contact owners directly.";
         if (hint) hint.textContent = selectedRole === "owner"
             ? "Owner selected. Enter your name, email, Indian mobile number and password to create your Owner account."
             : "Renter selected. Enter your name, email, Indian mobile number and password to create your Renter account.";
     } else {
         if (title) title.textContent = selectedRole === "owner" ? "Welcome back, Owner" : "Welcome back, Renter";
         if (intro) intro.textContent = selectedRole === "owner"
-            ? "Sign in to manage properties, listings and renter visits."
-            : "Sign in to discover homes, save properties and manage visits.";
+            ? "Sign in to manage properties and respond to direct renter enquiries."
+            : "Sign in to discover homes, save properties and contact owners directly.";
         if (hint) hint.textContent = selectedRole === "owner"
             ? "Owner sign-in: enter your mobile number before continuing with Google. Password sign-in uses your registered credentials; missing numbers are collected before Owner access."
             : "Sign in with your registered email and password. No phone number is needed for Renter sign-in.";
@@ -301,7 +301,7 @@ function applyLoginRolePresentation(role){
 
     if (brand) brand.textContent = selectedRole === "owner"
         ? "A dedicated workspace for owners to list, edit and manage rental properties."
-        : "A simple rental experience for discovering homes and arranging visits.";
+        : "A simple rental experience for discovering homes and contacting owners directly.";
     if (benefit) benefit.textContent = selectedRole === "owner"
         ? "Manage your listings with ease"
         : "Find homes that fit your needs";
@@ -3041,7 +3041,7 @@ async function renderActiveDashboard() {
         // Paint the saved account profile immediately; do not wait for the
         // owner-verification RPC or a property-list query to finish.
         updateOwnerProfileUI(currentOwnerProfile || currentProfile || {});
-        await Promise.allSettled([loadOwnerVerificationStatus(), loadOwnerProperties(), loadOwnerVisits(), loadSavedProperties()]);
+        await Promise.allSettled([loadOwnerVerificationStatus(), loadOwnerProperties(), loadSavedProperties()]);
         return;
     }
 
@@ -3117,6 +3117,32 @@ async function renderActiveDashboard() {
             }
             loadAdminDashboard();
         }
+        function gdrAdminOwnerPhoneActions(phone) {
+            const raw = String(phone || "").trim();
+            const digits = raw.replace(/\D/g, "");
+            if (!digits) return '<span class="small-text">Phone unavailable</span>';
+            const dial = digits.length === 10
+                ? "+91" + digits
+                : digits.length === 12 && digits.startsWith("91")
+                    ? "+" + digits
+                    : "";
+            const whatsapp = digits.length === 10
+                ? "91" + digits
+                : digits.length === 12 && digits.startsWith("91")
+                    ? digits
+                    : "";
+            const phoneText = '<strong>' + escapeHtml(raw) + '</strong>';
+            const callLink = dial
+                ? '<a href="tel:' + escapeHtml(dial) + '">Call owner</a>'
+                : "";
+            const whatsappLink = whatsapp
+                ? '<a target="_blank" rel="noopener noreferrer" href="https://wa.me/' + escapeHtml(whatsapp) + '">WhatsApp</a>'
+                : "";
+            return phoneText + (callLink || whatsappLink
+                ? '<br><span class="gdr-admin-direct-contact">' + [callLink, whatsappLink].filter(Boolean).join(' · ') + '</span>'
+                : '');
+        }
+
         async function loadAdminDashboard() {
             if(!currentUser || !isAdminAccount()) return showAdminDenied();
             const body=document.getElementById("adminPropertiesBody"), count=document.getElementById("adminPropertyCount"), msg=document.getElementById("adminDataMessage");
@@ -3199,7 +3225,7 @@ async function renderActiveDashboard() {
                     ? '<button type="button" class="secondary-button gd-admin-release" data-admin-action="release-occupancy" data-id="'+escapeHtml(pid)+'">↩ Release renter</button>'
                     : '';
                 return '<tr><td><strong>'+escapeHtml(p.title||p.name||"Untitled property")+'</strong><br><span class="small-text">'+escapeHtml(p.listing_type||"home")+' • '+escapeHtml(p.bhk?p.bhk+" BHK":"—")+'</span></td>' +
-                    '<td class="gd-admin-owner"><strong>'+escapeHtml(o.name)+'</strong> '+ownerStatus+'<br>'+escapeHtml(o.email||"Email unavailable")+'<br>'+escapeHtml(o.phone||"Phone unavailable")+'</td>' +
+                    '<td class="gd-admin-owner"><strong>'+escapeHtml(o.name)+'</strong> '+ownerStatus+'<br>'+escapeHtml(o.email||"Email unavailable")+'<br>'+gdrAdminOwnerPhoneActions(o.phone)+'</td>' +
                     '<td>₹'+Number(p.rent||0).toLocaleString("en-IN")+'<br>'+propertyStatusLabel+renterInfo+'</td>' +
                     '<td>'+escapeHtml(p.address||p.location||"—")+'</td>' +
                     '<td><div class="gd-admin-actions">' +
@@ -3280,7 +3306,7 @@ async function renderActiveDashboard() {
                         : ownerStatus==="rejected"
                             ? '<button type="button" class="dashboard-secondary-action" data-admin-action="verify-owner" data-id="'+escapeHtml(u.id)+'">✓ Verify</button>'
                             : '<button type="button" class="dashboard-primary-action" data-admin-action="verify-owner" data-id="'+escapeHtml(u.id)+'">✓ Approve & Verify</button><button type="button" class="secondary-button gd-admin-danger" data-admin-action="reject-owner" data-id="'+escapeHtml(u.id)+'">✕ Reject</button>';
-                    return '<tr><td><strong>'+escapeHtml(u.name||"—")+'</strong> '+(String(u.verification_status||"pending").toLowerCase()==="verified"?'<span class="owner-badge">✓ Verified</span>':String(u.verification_status||"pending").toLowerCase()==="rejected"?'<span class="pending-badge">✕ Rejected</span>':'<span class="pending-badge">Pending</span>')+'</td><td>'+escapeHtml(u.email||"—")+'</td><td>'+escapeHtml(u.phone||"—")+'</td><td>'+count+'</td><td><div class="gd-admin-actions"><button type="button" class="secondary-button" data-admin-action="edit-owner" data-id="'+escapeHtml(u.id)+'">Edit</button>'+verifyOwnerAction+'</div></td></tr>';
+                    return '<tr><td><strong>'+escapeHtml(u.name||"—")+'</strong> '+(String(u.verification_status||"pending").toLowerCase()==="verified"?'<span class="owner-badge">✓ Verified</span>':String(u.verification_status||"pending").toLowerCase()==="rejected"?'<span class="pending-badge">✕ Rejected</span>':'<span class="pending-badge">Pending</span>')+'</td><td>'+escapeHtml(u.email||"—")+'</td><td>'+gdrAdminOwnerPhoneActions(u.phone)+'</td><td>'+count+'</td><td><div class="gd-admin-actions"><button type="button" class="secondary-button" data-admin-action="edit-owner" data-id="'+escapeHtml(u.id)+'">Edit</button>'+verifyOwnerAction+'</div></td></tr>';
                 }).join("")||'<tr><td colspan="5">No owners found.</td></tr>';
             }
 
@@ -4402,30 +4428,25 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
 
             let owner = null;
 
-            // Fail closed: do not even request owner contact until this renter
-            // has an approved visit for this exact property. The database RPC
-            // must enforce the same rule independently (see unapplied migration).
-            if (property.owner_id && currentUser && activeRole === "renter") {
-                const { data: approvedVisit, error: approvedVisitError } = await supabaseClient
-                    .from("visit_requests")
-                    .select("id")
-                    .eq("property_id", property.id)
-                    .eq("tenant_id", currentUser.id)
-                    .eq("status", "approved")
-                    .limit(1)
-                    .maybeSingle();
-
-                if (!approvedVisitError && approvedVisit) {
-                    const { data, error } = await supabaseClient.rpc(
-                        "get_verified_owner_contact",
-                        { p_owner_id: property.owner_id }
-                    );
-
-                    if (error) {
-                        console.error("Owner contact error:", error);
-                    } else {
-                        owner = Array.isArray(data) ? (data[0] || null) : data;
-                    }
+            // Owner contact is released directly for an authenticated renter,
+            // but only when the listing, owner and vacancy are all GDR-verified.
+            // The database RPC independently enforces the same restrictions.
+            if (
+                property.id &&
+                currentUser &&
+                activeRole === "renter" &&
+                property.status === "verified" &&
+                property.verification_status === "verified" &&
+                property.owner_verified === true
+            ) {
+                const { data, error } = await supabaseClient.rpc(
+                    "get_available_owner_contact_for_property",
+                    { p_property_id: property.id }
+                );
+                if (error) {
+                    console.error("Direct owner contact lookup error:", error);
+                } else {
+                    owner = Array.isArray(data) ? (data[0] || null) : data;
                 }
             }
 
@@ -4458,24 +4479,38 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                             ? '<button type="button" class="property-status-button pending" disabled>● Pending review</button>'
                             : '<button type="button" class="property-status-button available" disabled>✓ Available</button>';
 
-            const visitHtml =
-                property.status === "occupied"
-                    ? '<button type="button" id="detailsVisitBtn" disabled>Property Occupied</button>'
-                    : property.status === "soon_available"
-                        ? '<button type="button" id="detailsVisitBtn" disabled>Visit booking opens soon</button>'
-                        : '<button type="button" id="detailsVisitBtn">📅 Request Visit</button>';
-
-            const ownerPhoneHtml =
-                currentUser && activeRole === "renter"
-                    ? (owner?.phone
-                        ? `<a href="tel:${escapeHtml(owner.phone)}">${escapeHtml(owner.phone)}</a>`
-                        : '<span class="small-text">Phone number is available after the owner approves your visit request.</span>')
-                    : '<button type="button" class="text-button" id="loginToOwnerPhoneBtn">Login to view phone</button>';
-
-            const callOwnerHtml =
-                currentUser && activeRole === "renter" && owner?.phone
-                    ? `<a class="call-button" href="tel:${escapeHtml(owner.phone)}">📞 Call Owner</a>`
+            
+            const ownerContactDigits = String(owner?.phone || "").replace(/\D/g, "");
+            const ownerContactVisible =
+                !!currentUser &&
+                activeRole === "renter" &&
+                !!owner?.phone &&
+                String(property.status || "") === "verified" &&
+                String(property.verification_status || "") === "verified" &&
+                String(owner.verification_status || "") === "verified";
+            const ownerDialNumber = ownerContactDigits.length === 10
+                ? "+91" + ownerContactDigits
+                : ownerContactDigits.length === 12 && ownerContactDigits.startsWith("91")
+                    ? "+" + ownerContactDigits
                     : "";
+            const ownerWhatsAppNumber = ownerContactDigits.length === 10
+                ? "91" + ownerContactDigits
+                : ownerContactDigits.length === 12 && ownerContactDigits.startsWith("91")
+                    ? ownerContactDigits
+                    : "";
+            const ownerPhoneHtml = ownerContactVisible && ownerDialNumber
+                ? `<a href="tel:${escapeHtml(ownerDialNumber)}">${escapeHtml(owner.phone)}</a>`
+                : currentUser && activeRole === "renter"
+                    ? '<span class="small-text">Owner contact appears here after GDR verifies the owner and confirms the property is vacant.</span>'
+                    : '<button type="button" class="text-button" id="loginToOwnerPhoneBtn">Sign in as Renter to contact owner</button>';
+
+            const callOwnerHtml = ownerContactVisible && ownerDialNumber
+                ? `<a class="call-button" href="tel:${escapeHtml(ownerDialNumber)}">📞 Call Owner</a>`
+                : "";
+
+            const whatsappOwnerHtml = ownerContactVisible && ownerWhatsAppNumber
+                ? `<a class="call-button whatsapp-owner-button" target="_blank" rel="noopener noreferrer" href="https://wa.me/${escapeHtml(ownerWhatsAppNumber)}">💬 WhatsApp Owner</a>`
+                : "";
 
             const isManagingOwnProperty = activeRole === "owner" &&
                 !!currentUser &&
@@ -4587,8 +4622,8 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
 
                         <div class="detail-actions">
                             ${callOwnerHtml}
+                            ${whatsappOwnerHtml}
                             <a class="map-button" target="_blank" rel="noopener noreferrer" href="${escapeHtml(mapsUrl)}">🗺️ Open in Google Maps</a>
-                            ${isManagingOwnProperty ? "" : visitHtml}
                             <button type="button" id="detailsWhatsAppBtn" class="whatsapp-share-button">💬 Share on WhatsApp</button>
                             <button type="button" id="detailsSaveBtn">♡ Save Property</button>
                         </div>
@@ -4616,8 +4651,8 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                             </div>
                             <div class="renter-owner-details-grid">
                                 <div><span>Name</span><strong>${escapeHtml(owner?.name || "Not available")}</strong></div>
-                                <div><span>Phone</span><strong>${owner?.phone ? `<a href="tel:${escapeHtml(owner.phone)}">${escapeHtml(owner.phone)}</a>` : "Not available"}</strong></div>
-                                <div><span>Email</span><strong>${escapeHtml(owner?.email || "Not available")}</strong></div>
+                                <div><span>Phone</span><strong>${ownerPhoneHtml}</strong></div>
+                                <div><span>Availability</span><strong>${property.status === "verified" ? "Vacant" : escapeHtml(property.status || "Unavailable")}</strong></div>
                                 <div><span>Property verification</span><strong>${property.verification_status === "verified" ? "✓ Verified Property" : "Pending verification"}</strong></div>
                             </div>
                         </div>
@@ -4671,11 +4706,6 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                 });
             }
 
-            const visitButton = document.getElementById("detailsVisitBtn");
-            if (visitButton && !visitButton.disabled) {
-                visitButton.addEventListener("click", openVisitForm);
-            }
-
             const whatsappShareButton = document.getElementById("detailsWhatsAppBtn");
             if (whatsappShareButton) {
                 whatsappShareButton.addEventListener("click", () => sharePropertyToGharDekhoWhatsApp(property));
@@ -4710,140 +4740,7 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
             scrollToSection("propertyDetails");
         }
 
-        /* =========================================================
-           BOOK VISIT
-           ========================================================= */
-
-        function openVisitForm() {
-            if (!currentUser) {
-                showMessage(
-                    "backendMessage",
-                    "Please login before booking a visit.",
-                    "error"
-                );
-
-                openLoginSection();
-                return;
-            }
-
-            if (activeRole !== "renter" && activeRole !== "owner") {
-                showMessage("backendMessage","Please choose Renter or Owner mode first.","error");
-                return;
-            }
-
-            if (!currentProperty) {
-                return;
-            }
-
-            document.getElementById(
-                "visitSection"
-            ).style.display = "block";
-
-            document.getElementById(
-                "selectedPropertyText"
-            ).textContent =
-                "Selected property: " +
-                currentProperty.title;
-
-            scrollToSection("visitSection");
-        }
-
-        async function bookVisit() {
-            const status =
-                document.getElementById(
-                    "visitMessageStatus"
-                );
-
-            if (!currentUser) {
-                status.textContent =
-                    "Please login first.";
-                return;
-            }
-
-            if (activeRole !== "renter" && activeRole !== "owner") {
-                status.textContent = "Please choose Renter or Owner mode first.";
-                return;
-            }
-
-            // Owners can also act as renters. They may request visits on
-            // other owners' verified properties; their own properties are
-            // blocked below.
-            if (!currentProperty) {
-                status.textContent =
-                    "Please select a property first.";
-                return;
-            }
-
-            if (currentProperty.status === "occupied") {
-                status.textContent =
-                    "This property is currently occupied.";
-                return;
-            }
-
-            // Admin/property verification is not a prerequisite for requesting a visit.
-            // The database RPC validates that the listing can receive a request.
-            const visitName = document.getElementById("visitName").value.trim();
-            const visitPhone = normalizePhone(document.getElementById("visitPhone").value);
-            const visitDate = document.getElementById("visitDate").value;
-
-            const visitTime =
-                document.getElementById("visitTime").value;
-
-            if (!visitName || visitName.length > 80 ||
-                !/^\+91\d{10}$/.test(visitPhone) ||
-                !visitDate || !visitTime) {
-                status.textContent = "Please enter a valid name and exactly 10-digit Indian mobile number.";
-                return;
-            }
-
-            const requestedDateTime = new Date(`${visitDate}T${visitTime}`);
-            if (Number.isNaN(requestedDateTime.getTime()) || requestedDateTime.getTime() <= Date.now()) {
-                status.textContent = "Please choose a future visit date and time.";
-                return;
-            }
-
-            if (isSubmittingVisit) return;
-            isSubmittingVisit = true;
-            const visitButton = document.getElementById("bookVisitBtn");
-            if (visitButton) {
-                visitButton.disabled = true;
-                visitButton.textContent = "Submitting...";
-            }
-
-            status.textContent = "Booking visit...";
-
-            const { error } = await supabaseClient.rpc("request_property_visit", {
-                p_property_id: currentProperty.id,
-                p_name: visitName,
-                p_phone: visitPhone,
-                p_visit_date: visitDate,
-                p_visit_time: visitTime
-            });
-
-            if (error) {
-                console.error("Visit booking error:", error);
-                status.textContent = getSafeErrorMessage(
-                    error,
-                    "Unable to submit the visit request right now. Please try again."
-                );
-                isSubmittingVisit = false;
-                if (visitButton) { visitButton.disabled = false; visitButton.textContent = "Request Visit"; }
-                return;
-            }
-
-            status.textContent =
-                "Visit request submitted successfully.";
-
-            document.getElementById("visitDate").value = "";
-            document.getElementById("visitTime").value = "";
-            isSubmittingVisit = false;
-            if (visitButton) {
-                visitButton.disabled = false;
-                visitButton.textContent = "Request Visit";
-            }
-        }
-
-        /* =========================================================
+        /* Direct owner contact replaces the former visit-request workflow. */\n\n        /* =========================================================
            FAVORITES
            ========================================================= */
 
@@ -7439,7 +7336,6 @@ function updateStayTypeFields() {
             const locationInput = document.getElementById("locationInput");
             const listingTypeSelect = document.getElementById("listingTypeSelect");
             const propertyListingType = document.getElementById("propertyListingType");
-            const bookVisitBtn = document.getElementById("bookVisitBtn");
             const addPropertyForm = document.getElementById("addPropertyForm");
             const verifyLocationBtn = document.getElementById("verifyLocationBtn");
             const renterFindHomeBtn = document.getElementById("renterFindHomeBtn");
@@ -7488,7 +7384,6 @@ function updateStayTypeFields() {
                     filterProperties();
                 }
             });
-            if (bookVisitBtn) bookVisitBtn.addEventListener("click", bookVisit);
             if (addPropertyForm) addPropertyForm.addEventListener("submit", addProperty);
             if (verifyLocationBtn) verifyLocationBtn.addEventListener("click", verifyPropertyLocation);
             const useOwnerCurrentLocationBtn = document.getElementById("useOwnerCurrentLocationBtn");
