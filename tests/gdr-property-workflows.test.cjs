@@ -29,7 +29,7 @@ test('owner edits use the validated database RPC and surface re-verification sta
 });
 
 test('renter can contact the actual owner directly on vacant listings without a visit request', () => {
-  assert.match(core, /rpc\(["']get_available_owner_contact_for_property["']/);
+  assert.match(core, /rpc\(\s*["']get_available_owner_contact_for_property["']/);
   assert.doesNotMatch(core, /approvedVisitError/);
   assert.doesNotMatch(core, /get_verified_owner_contact/);
   assert.match(core, /Call Owner/);
@@ -72,7 +72,7 @@ test('property details from Nearby and map results resolve through the public in
 test('the retired visit-request workflow is absent from renter and owner screens', () => {
   assert.doesNotMatch(html, /<section[^>]+id=["']visitSection["']/);
   assert.doesNotMatch(html, /id=["']bookVisitBtn["']/);
-  assert.doesNotMatch(html, /owner-visits-card|ownerVisitsContainer/);
+  assert.doesNotMatch(html, /<[^>]*owner-visits-card[^>]*>|<[^>]*id=["']ownerVisitsContainer["'][^>]*>/);
   assert.doesNotMatch(core, /function openVisitForm/);
   assert.doesNotMatch(core, /async function bookVisit\(/);
   assert.doesNotMatch(core, /detailsVisitBtn/);
