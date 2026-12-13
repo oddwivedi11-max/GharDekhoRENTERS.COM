@@ -59,9 +59,9 @@ test('admin command center includes a protected property location review queue',
 
 test('admin location-review RPC is not executable by anonymous users', () => {
   const sql = read('supabase/migrations/20261213170529_lock_admin_location_review_rpc_to_authenticated.sql');
-  assert.match(sql, /revoke all on function public\\.admin_get_property_location_review\\(\\) from public/i);
-  assert.match(sql, /revoke all on function public\\.admin_get_property_location_review\\(\\) from anon/i);
-  assert.match(sql, /grant execute on function public\\.admin_get_property_location_review\\(\\) to authenticated/i);
+  assert.match(sql, /revoke all on function public\.admin_get_property_location_review\(\) from public/i);
+  assert.match(sql, /revoke all on function public\.admin_get_property_location_review\(\) from anon/i);
+  assert.match(sql, /grant execute on function public\.admin_get_property_location_review\(\) to authenticated/i);
 });
 
 test('support and audit migration applies RLS and server-side admin guards', () => {
