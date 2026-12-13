@@ -1,7 +1,7 @@
 name: Deploy GharDekho to Cloudflare Workers
 
 # Trigger a fresh deployment of the current main branch.
-# Map search and nearby accuracy cache version: 20261212-owner-exact-location1.
+# Map search and nearby accuracy cache version: 20261213-geoapify-place-autocomplete1.
 # Validation expectation updated for map state preservation.
 # Manual redeploys can be started from the Actions tab via workflow_dispatch.
 on:
@@ -315,10 +315,29 @@ jobs:
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-map-experience.css?v=20261213-geoapify-place-autocomplete1" -o /tmp/gdr-map-experience.css
           grep -Fq '.gdr-map-suggestion-attribution' /tmp/gdr-map-experience.css
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-location-config.js?v=20261213-geoapify-place-autocomplete1" -o /tmp/gdr-location-config.js
-          if ! grep -Eq 'window\\.GDR_GEOAPIFY_API_KEY = "[^"]+"' /tmp/gdr-location-config.js; then
-            echo "::error::Geoapify browser key was not injected into the deployed configuration."
-            exit 1
-          fi
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          source = Path("/tmp/gdr-location-config.js").read_text(encoding="utf-8")
+          assignment = next(
+              (
+                  line.split("=", 1)[1].strip()
+                  for line in source.splitlines()
+                  if line.lstrip().startswith("window.GDR_GEOAPIFY_API_KEY")
+              ),
+              "",
+          )
+          if assignment.endswith(";"):
+              assignment = assignment[:-1]
+          try:
+              key = json.loads(assignment)
+          except Exception:
+              key = ""
+          if not isinstance(key, str) or not key.strip():
+              raise SystemExit("Geoapify browser key was not injected into the deployed configuration.")
+          print("Verified non-empty Geoapify browser-key configuration without printing its value.")
+          PY
           echo "Verified live Geoapify-first map JavaScript, attribution CSS and non-empty restricted browser-key configuration."
 
           # Verify the dedicated /admin/ login page independently of the main SPA.
@@ -408,8 +427,8 @@ jobs:
           grep -q 'gdr-map-experience.js' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js' /tmp/gdr-live-index.html
           echo "Live map script reference:"
           grep -oE 'gdr-map-experience.js[^"]*' /tmp/gdr-live-login.html | head -5
-          grep -q 'gdr-map-experience.js?v=20261212-owner-exact-location1' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js?v=20261212-owner-exact-location1' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js?v=20261212-owner-exact-location1' /tmp/gdr-live-index.html
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-map-experience.js?v=20261212-owner-exact-location1" -o /tmp/gdr-map-experience.js
+          grep -q 'gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-index.html
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1" -o /tmp/gdr-map-experience.js
           grep -q 'GDRMapExperience' /tmp/gdr-map-experience.js
           grep -q 'const rent=Number(p.rent||0),short=money(rent)' /tmp/gdr-map-experience.js
           grep -Fq 'fitBounds(coordinates,{padding:[48,48],maxZoom:cityLike?11:15,animate:false})' /tmp/gdr-map-experience.js
