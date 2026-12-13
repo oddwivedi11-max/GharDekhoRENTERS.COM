@@ -310,7 +310,7 @@ function ensureOwnerDashboardStatActions(dash){
   card.setAttribute("role","button");
   card.setAttribute("tabindex","0");
   card.setAttribute("aria-label",label);
-  card.setAttribute("aria-controls",action===""?"ownerVisitsContainer":"ownerPropertiesContainer");
+  card.setAttribute("aria-controls","ownerPropertiesContainer");
  });
 }
 function ensureHome(dash){
