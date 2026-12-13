@@ -20,15 +20,15 @@ test("owner counter updates do not rewrite unchanged DOM text",()=>{
  assert.equal(writes,1,"repeated observer callbacks must not cause another write");
 });
 
-test("all owner dashboard counters use the guarded updater",()=>{
+test("owner property and renter counts use the guarded updater without visit counters",()=>{
  const start=source.indexOf("function updateCounts(dash)");
  const end=source.indexOf("\nfunction openExternal",start);
  assert.notEqual(start,-1);assert.notEqual(end,-1);
  const body=source.slice(start,end);
  assert.match(body,/setTextIfChanged\(pc,p\)/);
  assert.match(body,/setTextIfChanged\(rc,renterCount\(\)\)/);
- assert.match(body,/setTextIfChanged\(vc,v\)/);
  assert.doesNotMatch(body,/\b(?:pc|rc|vc)\.textContent\s*=/);
+ assert.doesNotMatch(body,/ownerPendingVisitCount|data-gdr-count="visits"|refreshOwnerVisitFilter/);
 });
 
 test("renter count safely handles a missing occupancy list",()=>{
@@ -48,9 +48,8 @@ test("owner dashboard observer batches only relevant mutations",()=>{
  assert.match(source,/window\.requestAnimationFrame\(run\)/);
  assert.match(source,/observer\.observe\(dash,\{childList:true,subtree:true,characterData:true\}\)/);
 });
-test("empty-state messages do not rewrite identical text during observer refresh",()=>{
- assert.match(source,/empty\.textContent!==emptyMessage/);
- assert.match(source,/empty\.textContent!=="No pending visit requests right now\."/);
+test("the owner observer no longer manages a Visit Requests workflow",()=>{
+ assert.doesNotMatch(source,/ownerVisitsContainer|refreshOwnerVisitFilter|pending visit requests/i);
 });
 
 
