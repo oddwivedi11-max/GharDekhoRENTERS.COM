@@ -1,7 +1,7 @@
 name: Deploy GharDekho to Cloudflare Workers
 
 # Trigger a fresh deployment of the current main branch.
-# Map search and nearby accuracy cache version: 20261213-geoapify-place-autocomplete1.
+# Map search and nearby accuracy cache version: 20261213-direct-owner-contact1.
 # Validation expectation updated for map state preservation.
 # Manual redeploys can be started from the Actions tab via workflow_dispatch.
 on:
@@ -92,11 +92,11 @@ jobs:
               ("gdr-rental-suite-v2.js", "20261210-report-action-regex-fix1"),
               ("gdr-owner-payments.js", "20261211-owner-payment-submit-return1"),
               ("gdr-owner-payments.css", "20261211-payment-mobile-layout2"),
-              ("gdr-owner-command-center-hotfix.js", "20261213-owner-inventory3"),
+              ("gdr-owner-command-center-hotfix.js", "20261213-direct-owner-contact1"),
               ("gdr-owner-renter-page.js", "20261114-renter-detail-route1"),
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
-              ("gdr-map-experience.js", "20261213-geoapify-place-autocomplete1"),
-              ("gdr-map-experience.css", "20261213-geoapify-place-autocomplete1"),
+              ("gdr-map-experience.js", "20261213-direct-owner-contact1"),
+              ("gdr-map-experience.css", "20261213-direct-owner-contact1"),
               ("gdr-main-core.js", main_core_version),
               ("gdr-auth-unified.js", "20261211-auth-unified1"),
               ("gdr-property-studio.js", "20261213-owner-phone-multi-listing1"),
@@ -282,9 +282,9 @@ jobs:
             if ! curl --retry 3 --retry-delay 2 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "$candidate/login?__gdr_verify=$GITHUB_SHA" -o /tmp/gdr-live-login.html; then
               continue
             fi
-            if grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-owner-inventory3' /tmp/gdr-live-root.html \
-              || grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-owner-inventory3' /tmp/gdr-live-index.html \
-              || grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-owner-inventory3' /tmp/gdr-live-login.html; then
+            if grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-root.html \
+              || grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-index.html \
+              || grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-login.html; then
               if grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-root.html \
                 || grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-index.html \
                 || grep -q 'gdr-renter-experience.js?v=20261212-bhopal-locality-filter1' /tmp/gdr-live-login.html; then
@@ -303,18 +303,18 @@ jobs:
           BASE_URL="$VERIFIED_BASE_URL"
 
           # Verify the Geoapify-first map module and its cache-busted URL are live.
-          grep -q 'gdr-location-config.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-root.html \
-            || grep -q 'gdr-location-config.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-index.html \
-            || grep -q 'gdr-location-config.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-login.html
-          grep -q 'gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-root.html \
-            || grep -q 'gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-index.html \
-            || grep -q 'gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-login.html
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1" -o /tmp/gdr-map-experience.js
+          grep -q 'gdr-location-config.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-root.html \
+            || grep -q 'gdr-location-config.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-index.html \
+            || grep -q 'gdr-location-config.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-login.html
+          grep -q 'gdr-map-experience.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-root.html \
+            || grep -q 'gdr-map-experience.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-index.html \
+            || grep -q 'gdr-map-experience.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-login.html
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-map-experience.js?v=20261213-direct-owner-contact1" -o /tmp/gdr-map-experience.js
           grep -Fq 'https://api.geoapify.com/v1/geocode/autocomplete' /tmp/gdr-map-experience.js
           grep -Fq 'GDR Geoapify suggestions unavailable; using Photon:' /tmp/gdr-map-experience.js
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-map-experience.css?v=20261213-geoapify-place-autocomplete1" -o /tmp/gdr-map-experience.css
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-map-experience.css?v=20261213-direct-owner-contact1" -o /tmp/gdr-map-experience.css
           grep -Fq '.gdr-map-suggestion-attribution' /tmp/gdr-map-experience.css
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-location-config.js?v=20261213-geoapify-place-autocomplete1" -o /tmp/gdr-location-config.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-location-config.js?v=20261213-direct-owner-contact1" -o /tmp/gdr-location-config.js
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -427,8 +427,8 @@ jobs:
           grep -q 'gdr-map-experience.js' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js' /tmp/gdr-live-index.html
           echo "Live map script reference:"
           grep -oE 'gdr-map-experience.js[^"]*' /tmp/gdr-live-login.html | head -5
-          grep -q 'gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-index.html
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1" -o /tmp/gdr-map-experience.js
+          grep -q 'gdr-map-experience.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-index.html
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-map-experience.js?v=20261213-direct-owner-contact1" -o /tmp/gdr-map-experience.js
           grep -q 'GDRMapExperience' /tmp/gdr-map-experience.js
           grep -q 'const rent=Number(p.rent||0),short=money(rent)' /tmp/gdr-map-experience.js
           grep -Fq 'fitBounds(coordinates,{padding:[48,48],maxZoom:cityLike?11:15,animate:false})' /tmp/gdr-map-experience.js
@@ -446,7 +446,7 @@ jobs:
           grep -q 'searchRenterArea(undefined,true)' /tmp/gdr-map-experience.js
           grep -q 'sortBrowseInventoryForList' /tmp/gdr-map-experience.js
           grep -q 'renderMarkers(rows,origin,false,true,listRows)' /tmp/gdr-map-experience.js
-          grep -q 'Contact / request visit' /tmp/gdr-map-experience.js
+          grep -q 'Contact owner' /tmp/gdr-map-experience.js
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-map-experience.css" -o /tmp/gdr-map-experience.css
           grep -q 'gdr-map-shell' /tmp/gdr-map-experience.css
           grep -q 'gdr-map-list-actions' /tmp/gdr-map-experience.css
@@ -544,17 +544,20 @@ jobs:
           grep -q 'gdrRenterPaymentsAction' /tmp/gdr-live-root.html || grep -q 'gdrRenterPaymentsAction' /tmp/gdr-live-login.html || grep -q 'gdrRenterPaymentsAction' /tmp/gdr-live-index.html
           grep -q 'gdrxSupport' /tmp/gdr-live-root.html || grep -q 'gdrxSupport' /tmp/gdr-live-login.html || grep -q 'gdrxSupport' /tmp/gdr-live-index.html
           grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-root.html || grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-login.html || grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-index.html
-          grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-owner-inventory3' /tmp/gdr-live-root.html || grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-owner-inventory3' /tmp/gdr-live-login.html || grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-owner-inventory3' /tmp/gdr-live-index.html
+          grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-root.html || grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-login.html || grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-index.html
           grep -q 'gdr-owner-renter-page.js' /tmp/gdr-live-root.html || grep -q 'gdr-owner-renter-page.js' /tmp/gdr-live-login.html || grep -q 'gdr-owner-renter-page.js' /tmp/gdr-live-index.html
           grep -q 'gdr-owner-payments.js?v=20261211-owner-payment-submit-return1' /tmp/gdr-live-root.html || grep -q 'gdr-owner-payments.js?v=20261211-owner-payment-submit-return1' /tmp/gdr-live-login.html || grep -q 'gdr-owner-payments.js?v=20261211-owner-payment-submit-return1' /tmp/gdr-live-index.html
           grep -q 'gdr-owner-current-renters-dashboard.js?v=20261114-current-renters-mount1' /tmp/gdr-live-root.html || grep -q 'gdr-owner-current-renters-dashboard.js?v=20261114-current-renters-mount1' /tmp/gdr-live-login.html || grep -q 'gdr-owner-current-renters-dashboard.js?v=20261114-current-renters-mount1' /tmp/gdr-live-index.html
           grep -q 'gdr-owner-payments.css?v=20261211-payment-mobile-layout2' /tmp/gdr-live-root.html || grep -q 'gdr-owner-payments.css?v=20261211-payment-mobile-layout2' /tmp/gdr-live-login.html || grep -q 'gdr-owner-payments.css?v=20261211-payment-mobile-layout2' /tmp/gdr-live-index.html
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-command-center-hotfix.js?v=20261213-owner-inventory3" -o /tmp/gdr-owner-command-center-hotfix.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-command-center-hotfix.js?v=20261213-direct-owner-contact1" -o /tmp/gdr-owner-command-center-hotfix.js
           grep -q 'function setTextIfChanged' /tmp/gdr-owner-command-center-hotfix.js
           grep -Fq 'data-gdr-owner-stat-action' /tmp/gdr-owner-command-center-hotfix.js
           grep -Fq 'document.querySelectorAll("#ownerOccupancyContainer .gd-current-renter-card-v2,#ownerOccupancyContainer .gd-current-renter-card").length' /tmp/gdr-owner-command-center-hotfix.js
-          grep -Fq 'gdr-owner-command-center.css?v=20261213-owner-inventory3' /tmp/gdr-owner-command-center-hotfix.js
-          grep -Fq 'function refreshOwnerVisitFilter' /tmp/gdr-owner-command-center-hotfix.js
+          grep -Fq 'gdr-owner-command-center.css?v=20261213-direct-owner-contact1' /tmp/gdr-owner-command-center-hotfix.js
+          if grep -Fq 'function refreshOwnerVisitFilter' /tmp/gdr-owner-command-center-hotfix.js || grep -Fq 'data-gdr-module="visits"' /tmp/gdr-owner-command-center-hotfix.js || grep -Fq 'ownerPendingVisitCount' /tmp/gdr-owner-command-center-hotfix.js; then
+            echo "The retired Visit Requests workflow is still in the Owner Command Centre."
+            exit 1
+          fi
           grep -q 'data-gdr-module="nearby"' /tmp/gdr-owner-command-center-hotfix.js && { echo "Duplicate Nearby Homes shortcut still present."; exit 1; } || true
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-renter-page.js?v=20261114-renter-detail-route1" -o /tmp/gdr-owner-renter-page.js
           grep -q 'Additional charges could not be loaded' /tmp/gdr-owner-renter-page.js
@@ -570,7 +573,7 @@ jobs:
           grep -q 'occupancy_charges' /tmp/gdr-owner-payments.js
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-current-renters-dashboard.js?v=20261114-current-renters-mount1" -o /tmp/gdr-owner-current-renters-dashboard.js
           grep -q 'previousBodyOverflow' /tmp/gdr-owner-current-renters-dashboard.js
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-command-center.css?v=20261213-owner-inventory3" -o /tmp/gdr-owner-command-center.css
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-command-center.css?v=20261213-direct-owner-contact1" -o /tmp/gdr-owner-command-center.css
           grep -q "#e8ffb5" /tmp/gdr-owner-command-center.css
           grep -q "gdr-nearby-btn-arrow" /tmp/gdr-owner-command-center.css
           grep -q '#e8d18a' /tmp/gdr-owner-command-center.css
