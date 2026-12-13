@@ -194,6 +194,14 @@ jobs:
           node --test tests/gdr-admin-google-entry.test.cjs
           node --check assets/gdr-main-core.js
           python3 scripts/extract-gdr-main-core.py
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          expected = 'gdr-location-config.js?v=20261213-direct-owner-contact1'
+          if html.count(expected) != 1:
+              raise SystemExit("Geoapify config cache URL was not preserved in the final deploy HTML.")
+          print("Verified the final deploy HTML points to the cache-busted Geoapify configuration.")
+          PY
           node --test tests/gdr-performance-loading.test.cjs
 
       - name: Install Playwright test runner for the candidate build
