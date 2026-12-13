@@ -43,6 +43,9 @@ replace_function(
     const selectedRole = document.querySelector('input[name="accountRole"]:checked')?.value === "owner" ? "owner" : "renter";
     const phoneVisible = !isLoginMode;
     window.__gdAuthMode = mode;
+    const identifierField = document.getElementById("userEmail")?.closest(".gd-v4-field");
+    const identifierLabel = identifierField?.querySelector("span");
+    const identifierInput = document.getElementById("userEmail");
     const phoneField = document.getElementById("userPhone")?.closest(".gd-v4-field");
     const phoneInput = document.getElementById("userPhone");
     const nameField = document.getElementById("userName")?.closest(".gd-v4-field");
@@ -54,6 +57,13 @@ replace_function(
     const signInTab = document.getElementById("authSignInTab");
     const signUpTab = document.getElementById("authSignUpTab");
 
+    if (identifierLabel) identifierLabel.textContent = isLoginMode ? "Email address or phone number" : "Email address";
+    if (identifierInput) {
+        identifierInput.type = "text";
+        identifierInput.placeholder = isLoginMode ? "Email or 10-digit mobile number" : "you@example.com";
+        identifierInput.setAttribute("autocomplete", "off");
+        identifierInput.setAttribute("inputmode", "text");
+    }
     if (phoneField) {
         phoneField.dataset.gdAuthMode = mode;
         phoneField.style.display = phoneVisible ? "grid" : "none";
@@ -120,8 +130,8 @@ replace_function(
             ? "Sign in to manage properties, listings and renter visits."
             : "Sign in to discover homes, save properties and manage visits.";
         if (hint) hint.textContent = selectedRole === "owner"
-            ? "Use Continue with Google for one-tap Owner sign-in, or use your registered email and password."
-            : "Sign in with your registered email and password. No phone number is needed for Renter sign-in.";
+            ? "Sign in with your registered mobile number or email and password, or continue with Google."
+            : "Sign in with your registered mobile number or email and password, or continue with Google.";
     }
 
     if (brand) brand.textContent = selectedRole === "owner"
@@ -350,6 +360,134 @@ elif "This email already has a Renter account." in login_block:
     pass
 else:
     raise SystemExit("Stopped safely: renter-to-owner guidance text not found")
+def replace_login_once(text, old, new, label):
+    count = text.count(old)
+    if count == 0 and new in text:
+        print("Already applied: " + label)
+        return text
+    if count != 1:
+        raise SystemExit("Stopped safely for " + label + ": expected one match in loginUser, found " + str(count))
+    print("Applied: " + label)
+    return text.replace(old, new, 1)
+
+login_block = replace_login_once(
+    login_block,
+    '''    const email = document.getElementById("userEmail").value.trim().toLowerCase();
+    const password = document.getElementById("userPassword").value;''',
+    '''    const loginIdentifier = String(document.getElementById("userEmail")?.value || "").trim();
+    const email = loginIdentifier.toLowerCase();
+    const isEmailLogin = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+    const loginPhone = normalizePhone(loginIdentifier);
+    const phoneDigits = loginPhone.replace(/^\\+91/, "");
+    const isPhoneLogin = !isEmailLogin
+        && /^\\+91[6-9]\\d{9}$/.test(loginPhone)
+        && !/^([0-9])\\1{9}$/.test(phoneDigits);
+    const password = document.getElementById("userPassword").value;''',
+    "phone/email identifier parsing"
+)
+login_block = replace_login_once(
+    login_block,
+    '''        if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+            authMessage.textContent = "Enter a valid email address.";
+            return;
+        }
+        if (!password) {''',
+    '''        if (!isEmailLogin && !isPhoneLogin) {
+            authMessage.textContent = "Enter your registered email or a valid 10-digit Indian mobile number.";
+            document.getElementById("userEmail")?.focus();
+            return;
+        }
+        if (window.__gdAdminLoginRequested && isPhoneLogin) {
+            authMessage.textContent = "Admin login must use the registered admin email address.";
+            document.getElementById("userEmail")?.focus();
+            return;
+        }
+        if (!password) {''',
+    "phone/email identifier validation"
+)
+login_block = replace_login_once(
+    login_block,
+    '''        const { data, error } = await withAuthTimeout(
+            supabaseClient.auth.signInWithPassword({ email, password }),
+            "Login request",
+            12000
+        );''',
+    '''        let data = null;
+        let error = null;
+        if (isPhoneLogin) {
+            const phoneResult = await withAuthTimeout(
+                supabaseClient.functions.invoke("phone-password-login", {
+                    body: { phone: loginPhone, password }
+                }),
+                "Phone login request",
+                15000
+            );
+            if (phoneResult.error) {
+                error = phoneResult.error;
+            } else {
+                const tokens = phoneResult.data?.session;
+                if (!tokens?.access_token || !tokens?.refresh_token) {
+                    error = new Error("Invalid login credentials");
+                } else {
+                    const sessionResult = await withAuthTimeout(
+                        supabaseClient.auth.setSession({
+                            access_token: tokens.access_token,
+                            refresh_token: tokens.refresh_token
+                        }),
+                        "Phone login session",
+                        12000
+                    );
+                    data = sessionResult.data;
+                    error = sessionResult.error;
+                }
+            }
+        } else {
+            const emailResult = await withAuthTimeout(
+                supabaseClient.auth.signInWithPassword({ email, password }),
+                "Login request",
+                12000
+            );
+            data = emailResult.data;
+            error = emailResult.error;
+        }''',
+    "phone login request and email fallback"
+)
+login_block = replace_login_once(
+    login_block,
+    '''            const friendlyError = getFriendlyAuthError(error);
+            window.__gdLoginAttemptActive = false;''',
+    '''            const friendlyError = isPhoneLogin
+                ? "Incorrect phone number or password."
+                : getFriendlyAuthError(error);
+            if (authMessage) authMessage.textContent = friendlyError;
+            window.__gdLoginAttemptActive = false;''',
+    "generic phone login error"
+)
+login_block = replace_login_once(
+    login_block,
+    '''            if (rawLoginError.includes("invalid login credentials") ||
+                rawLoginError.includes("invalid email or password") ||
+                rawLoginError.includes("invalid credentials")) {
+                if (window.__gdrShowLoginErrorPopup) {
+                    window.__gdrShowLoginErrorPopup(
+                        "Login failed",
+                        "Incorrect email or password."
+                    );
+                }
+            }''',
+    '''            if (isPhoneLogin || rawLoginError.includes("invalid login credentials") ||
+                rawLoginError.includes("invalid email or password") ||
+                rawLoginError.includes("invalid credentials")) {
+                if (window.__gdrShowLoginErrorPopup) {
+                    window.__gdrShowLoginErrorPopup(
+                        "Login failed",
+                        isPhoneLogin ? "Incorrect phone number or password." : "Incorrect email or password."
+                    );
+                }
+            }''',
+    "generic phone login popup"
+)
+
 source = source[:login_start] + login_block + source[login_end:]
 
 # A duplicate email cannot create a second Owner identity. Explain the safe
