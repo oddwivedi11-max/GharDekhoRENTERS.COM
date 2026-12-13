@@ -10,9 +10,9 @@ test('existing Admin Login and dashboard are preserved on both page entry files'
     assert.match(html, /id="adminDashboard"/, file + ': existing admin dashboard remains');
     assert.match(html, /function openAdminArea\(\)/, file + ': existing admin entry remains');
     assert.match(html, /SUPABASE_PUBLISHABLE_KEY/, file + ': current Supabase client wiring remains');
-    const expectedCommandCenterVersion = file === 'index.html' ? '20261211-disable-renter-report-launcher2' : '20261211-disable-renter-report-launcher1';
+    const expectedCommandCenterVersion = file === 'index.html' ? '20261211-disable-renter-report-launcher2' : '20261213-admin-portal-fix1';
     assert.ok(html.includes('gdr-admin-command-center.js?v=' + expectedCommandCenterVersion), file + ': command center script loaded');
-    assert.match(html, /gdr-admin-command-center\.css\?v=20261110-commandcenter1/, file + ': command center styles loaded');
+    assert.ok(html.includes('gdr-admin-command-center.css?v=' + (file === 'index.html' ? '20261110-commandcenter1' : '20261213-admin-portal-fix1')), file + ': command center styles loaded');
     assert.match(html, /(?:async )?function loginUser\(\)/, file + ': existing login handler remains');
   }
 });
@@ -93,6 +93,8 @@ test('Workers static assets resolve the Admin folder index explicitly', () => {
   const config = read('wrangler.jsonc');
   const redirects = read('_redirects');
   assert.match(config, /"html_handling":\s*"auto-trailing-slash"/);
-  assert.doesNotMatch(redirects, /^\/admin\/? +\S+ +(?:200|302|301)$/m);
+  assert.ok(redirects.split('\n').includes('/admin /admin/ 301'), 'the no-slash admin URL has a canonical destination');
+  assert.ok(redirects.split('\n').includes('/admin/control /admin/control.html 301'), 'legacy control route lands on the dedicated page');
+  assert.ok(redirects.split('\n').includes('/admin/control/ /admin/control.html 301'), 'slash control route lands on the dedicated page');
 });
 
