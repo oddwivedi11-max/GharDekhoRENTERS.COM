@@ -11,8 +11,13 @@ test('Google-discoverable admin login remains reachable through stable URLs', ()
   const sitemap = read('sitemap.xml');
   const robots = read('robots.txt');
   const login = read('admin/index.html');
+  const homepage = read('index.html');
+  const headers = read('_headers');
 
   for (const route of [
+    '/admin /admin/ 301',
+    '/admin/control /admin/control.html 301',
+    '/admin/control/ /admin/control.html 301',
     '/admin-login /admin/ 301',
     '/admin-login/ /admin/ 301',
     '/admin-login.html /admin/ 301',
@@ -23,9 +28,15 @@ test('Google-discoverable admin login remains reachable through stable URLs', ()
 
   assert.ok(robots.includes('Allow: /admin/'), 'robots.txt must allow the admin sign-in entry page');
   assert.ok(sitemap.includes('<loc>https://ghardekhorenters.com/admin/</loc>'));
-  assert.ok(sitemap.includes('<lastmod>2026-12-12</lastmod>'));
+  assert.ok(sitemap.includes('<lastmod>2026-12-13</lastmod>'));
+  assert.ok(homepage.includes('href="/admin/" aria-label="Open the official GharDekho administrator login"'));
+  assert.ok(headers.includes('/admin/*\\n  Cache-Control: no-store'));
+  assert.ok(headers.includes('X-Robots-Tag: noindex, nofollow'));
   assert.ok(login.includes('<link rel="canonical" href="https://ghardekhorenters.com/admin/">'));
   assert.ok(login.includes('<meta name="robots" content="index,follow'));
+  assert.ok(login.includes('<meta name="googlebot" content="index,follow'));
+  assert.ok(login.includes('"@type":"WebPage"'));
+  assert.ok(login.includes('storageKey:"sb-gktmaiwqvtusnegevdle-auth-token"'));
   assert.ok(login.includes('<h2>Admin Login</h2>'));
   assert.ok(login.includes('signInWithPassword'));
   assert.ok(login.includes('window.location.replace("/admin/control.html?auth=1&admin_session=1")'));
