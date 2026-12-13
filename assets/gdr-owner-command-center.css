@@ -1022,3 +1022,36 @@ html:has(#ownerDashboard),body:has(#ownerDashboard){min-height:100%;height:auto;
  #ownerDashboard .gdr-owner-inventory-heading button{width:100%}
  #ownerDashboard .gdr-owner-property-filters{flex-wrap:wrap!important;overflow:visible!important}
 }
+
+
+/* Owner inventory cleanup: remove dormant filter placeholders and keep live status compact. */
+#ownerDashboard #ownerPropertiesContainer .gdr-owner-filter-empty[hidden],
+#ownerDashboard #ownerVisitsContainer .gdr-owner-visit-filter-empty[hidden]{display:none!important}
+#ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-occupancy-inline{
+ display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+ flex-wrap:wrap!important;gap:6px!important;min-width:0!important;min-height:0!important;
+ margin:4px 0 0!important;padding:4px 8px!important;border:1px solid #e6ece7!important;
+ border-radius:10px!important;background:#fbfcfb!important;box-shadow:none!important;
+}
+#ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-occupancy-inline .gd-live-occupancy-btn{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 auto!important;width:auto!important;min-width:0!important;min-height:27px!important;
+ margin:0!important;padding:4px 9px!important;border-radius:999px!important;
+ font-size:10px!important;font-weight:900!important;line-height:1.15!important;
+ box-shadow:none!important;white-space:nowrap!important;
+}
+#ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-occupancy-inline .gd-live-occupancy-label{
+ flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important;
+ color:#68796d!important;font-size:10px!important;font-weight:700!important;line-height:1.25!important;
+}
+@media(max-width:620px){
+ #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-occupancy-inline{
+  gap:5px!important;margin-top:3px!important;padding:4px 7px!important;
+ }
+ #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-occupancy-inline .gd-live-occupancy-btn{
+  min-height:26px!important;padding:4px 8px!important;font-size:9px!important;
+ }
+ #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-occupancy-inline .gd-live-occupancy-label{
+  font-size:9px!important;line-height:1.2!important;
+ }
+}
