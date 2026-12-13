@@ -23,4 +23,54 @@ test.describe('Dedicated Admin Login entry route', () => {
     await expect(page.locator('#btn')).toBeEnabled();
     await expect(page.locator('main.shell')).toBeVisible();
   });
+
+  test('successful authorized sign-in persists the shared session and opens the protected Control Center route', async ({ page }) => {
+    await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: `
+        window.supabase = {
+          createClient: function () {
+            return {
+              auth: {
+                signInWithPassword: async function ({ email }) {
+                  return { data: { user: { id: 'synthetic-admin-user', email: email } }, error: null };
+                },
+                getSession: async function () {
+                  return {
+                    data: { session: {
+                      user: { id: 'synthetic-admin-user', email: 'dwivedijiod@gmail.com' },
+                      access_token: 'synthetic-access-token',
+                      refresh_token: 'synthetic-refresh-token'
+                    } },
+                    error: null
+                  };
+                }
+              }
+            };
+          }
+        };
+      `
+    }));
+
+    await page.route(
+      url => url.pathname === '/admin/control.html' && url.searchParams.get('auth') === '1',
+      route => route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: '<!doctype html><html><body><main>synthetic-admin-control-center</main></body></html>'
+      })
+    );
+
+    await page.goto('/admin/', { waitUntil: 'domcontentloaded' });
+    await page.locator('#email').fill('dwivedijiod@gmail.com');
+    await page.locator('#password').fill('synthetic-test-password');
+    await page.locator('#btn').click();
+
+    await expect.poll(() => page.url()).toContain('/admin/control.html?auth=1&admin_session=1');
+    await expect(page.getByText('synthetic-admin-control-center')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('gd_login_destination'))).toBe('admin');
+    expect(await page.evaluate(() => sessionStorage.getItem('gd_active_role'))).toBe('admin');
+  });
+
 });
