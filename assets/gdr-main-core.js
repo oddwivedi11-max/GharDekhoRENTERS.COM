@@ -1850,7 +1850,14 @@ async function loginUser() {
     if (isAuthenticating) return;
     isAuthenticating = true;
 
-    const email = document.getElementById("userEmail").value.trim().toLowerCase();
+    const loginIdentifier = String(document.getElementById("userEmail")?.value || "").trim();
+    const email = loginIdentifier.toLowerCase();
+    const isEmailLogin = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const loginPhone = normalizePhone(loginIdentifier);
+    const phoneDigits = loginPhone.replace(/^\+91/, "");
+    const isPhoneLogin = !isEmailLogin
+        && /^\+91[6-9]\d{9}$/.test(loginPhone)
+        && !/^([0-9])\1{9}$/.test(phoneDigits);
     const password = document.getElementById("userPassword").value;
     // Always honor the role explicitly selected on the login form.
     // This prevents a previous Owner selection in sessionStorage from
@@ -1863,8 +1870,14 @@ async function loginUser() {
     const loginButton = document.getElementById("loginSubmitBtn");
 
     try {
-        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            authMessage.textContent = "Enter a valid email address.";
+        if (!isEmailLogin && !isPhoneLogin) {
+            authMessage.textContent = "Enter your registered email or a valid 10-digit Indian mobile number.";
+            document.getElementById("userEmail")?.focus();
+            return;
+        }
+        if (window.__gdAdminLoginRequested && isPhoneLogin) {
+            authMessage.textContent = "Admin login must use the registered admin email address.";
+            document.getElementById("userEmail")?.focus();
             return;
         }
         if (!password) {
@@ -1878,26 +1891,62 @@ async function loginUser() {
 
         window.__gdLoginAttemptActive = true;
         window.__gdAuthRequested = true;
-        const { data, error } = await withAuthTimeout(
-            supabaseClient.auth.signInWithPassword({ email, password }),
-            "Login request",
-            12000
-        );
+        let data = null;
+        let error = null;
+        if (isPhoneLogin) {
+            const phoneResult = await withAuthTimeout(
+                supabaseClient.functions.invoke("phone-password-login", {
+                    body: { phone: loginPhone, password }
+                }),
+                "Phone login request",
+                15000
+            );
+            if (phoneResult.error) {
+                error = phoneResult.error;
+            } else {
+                const tokens = phoneResult.data?.session;
+                if (!tokens?.access_token || !tokens?.refresh_token) {
+                    error = new Error("Invalid login credentials");
+                } else {
+                    const sessionResult = await withAuthTimeout(
+                        supabaseClient.auth.setSession({
+                            access_token: tokens.access_token,
+                            refresh_token: tokens.refresh_token
+                        }),
+                        "Phone login session",
+                        12000
+                    );
+                    data = sessionResult.data;
+                    error = sessionResult.error;
+                }
+            }
+        } else {
+            const emailResult = await withAuthTimeout(
+                supabaseClient.auth.signInWithPassword({ email, password }),
+                "Login request",
+                12000
+            );
+            data = emailResult.data;
+            error = emailResult.error;
+        }
         if (error) {
             console.error("Login error:", error);
-            const friendlyError = getFriendlyAuthError(error);
+            const friendlyError = isPhoneLogin
+                ? "Incorrect phone number or password."
+                : getFriendlyAuthError(error);
+            if (authMessage) authMessage.textContent = friendlyError;
             window.__gdLoginAttemptActive = false;
             window.__gdAuthRequested = true;
             if (window.__gdrForceLoginRoute) window.__gdrForceLoginRoute(friendlyError);
 
             const rawLoginError = String(error?.message || "").toLowerCase();
-            if (rawLoginError.includes("invalid login credentials") ||
+            if (isPhoneLogin || rawLoginError.includes("invalid login credentials") ||
                 rawLoginError.includes("invalid email or password") ||
                 rawLoginError.includes("invalid credentials")) {
                 if (window.__gdrShowLoginErrorPopup) {
                     window.__gdrShowLoginErrorPopup(
                         "Login failed",
-                        "Incorrect email or password."
+                        isPhoneLogin ? "Incorrect phone number or password." : "Incorrect email or password."
                     );
                 }
             }
@@ -1906,9 +1955,9 @@ async function loginUser() {
 
         currentUser = data.user;
 
-        // Password login uses the registered Email + Password only.
-        // Indian mobile validation is required during account creation, not
-        // again on every login. Older and Google-created accounts remain usable.
+        // Email and phone sign-in both create the same Supabase Auth session.
+        // Phone identity is resolved server-side; dashboard role checks below
+        // remain authoritative for both authentication methods.
 
         /*
          * ADMIN LOGIN MODE:
