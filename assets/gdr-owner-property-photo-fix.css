@@ -1,0 +1,78 @@
+/* Owner inventory image repair — mobile cards.
+   Use an actual exterior photo for the card preview and keep the original
+   proportions. Full interior/exterior gallery remains available in Manage Property. */
+@media (max-width: 620px) {
+  #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards > .owner-property-premium-card {
+    display: grid !important;
+    grid-template-columns: 104px minmax(0, 1fr) !important;
+    min-height: 136px !important;
+    height: auto !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+  }
+
+  #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-property-photo {
+    position: relative !important;
+    width: 104px !important;
+    height: 136px !important;
+    min-height: 136px !important;
+    max-height: 136px !important;
+    aspect-ratio: auto !important;
+    overflow: hidden !important;
+    background: #edf4ef !important;
+  }
+
+  #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-property-photo img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    object-position: center !important;
+    transform: none !important;
+    background: #edf4ef !important;
+  }
+
+  #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-property-photo::before,
+  #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-property-photo::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-property-photo-badge {
+    position: absolute !important;
+    top: 7px !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: 7px !important;
+    width: auto !important;
+    max-width: calc(100% - 14px) !important;
+    padding: 4px 6px !important;
+    border-radius: 999px !important;
+    font-size: 8px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    text-align: center !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .12) !important;
+  }
+
+  #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-property-premium-body {
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+}
+
+@media (max-width: 380px) {
+  #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards > .owner-property-premium-card {
+    grid-template-columns: 92px minmax(0, 1fr) !important;
+    min-height: 124px !important;
+  }
+
+  #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards .owner-property-photo {
+    width: 92px !important;
+    height: 124px !important;
+    min-height: 124px !important;
+    max-height: 124px !important;
+  }
+}
