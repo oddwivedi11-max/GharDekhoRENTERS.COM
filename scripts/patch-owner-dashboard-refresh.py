@@ -21,6 +21,9 @@ def replace_once(old, new, label):
         if label == "show pending status on public property cards" and 'property.status === "pending"' in source and 'property.status === "soon_available"' in source and ("Vacating Soon" in source or "Soon Available" in source):
             print(f"Already applied: {label}")
             return
+        if label == "replace owner Nearby shortcut with Current Renters dashboard entry" and "gdr-owner-entry-grid" in source and "ownerCurrentRentersBtn" in source:
+            print(f"Already applied: {label}")
+            return
         if label == "activate the selected dashboard after successful role switch":
             start = source.find("async function switchAccountRole(role)")
             end = source.find("\nfunction updateDashboardRoleSwitcher()", start)
