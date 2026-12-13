@@ -46,6 +46,34 @@ test.describe('GDR draft SQL security guardrails (static checks only)', () => {
 
 
 
+test.describe('GharDekho direct owner contact', () => {
+  test('new contact RPC is renter-only and checks actual vacancy', () => {
+    const sql = migration('20261213120341_allow_direct_contact_for_live_vacant_listings.sql').toLowerCase();
+
+    expect(sql).toContain('auth.uid() is not null');
+    expect(sql).toContain("lower(coalesce(u.role, '')) in ('tenant', 'renter')");
+    expect(sql).toContain('p.deleted_at is null');
+    expect(sql).toContain("coalesce(p.status, '') in ('pending', 'verified')");
+    expect(sql).toContain('coalesce(p.available_beds, 0) > 0');
+    expect(sql).toContain('from public.property_occupancies as po');
+    expect(sql).toContain('po.released_at is null');
+    expect(sql).toContain("nullif(btrim(coalesce(o.phone, '')), '') is not null");
+    expect(sql).toMatch(/revoke all on function public\.get_available_owner_contact_for_property\(uuid\) from public/i);
+    expect(sql).toMatch(/revoke all on function public\.get_available_owner_contact_for_property\(uuid\) from anon/i);
+    expect(sql).toMatch(/grant execute on function public\.get_available_owner_contact_for_property\(uuid\) to authenticated/i);
+    expect(sql).not.toContain('visit_requests');
+  });
+
+  test('new renter contact workflow disables visit-request creation and approved-visit phone gate', () => {
+    const sql = migration('20261213113343_direct_owner_contact_for_vacant_verified_listings.sql').toLowerCase();
+    expect(sql).toMatch(/revoke all on function public\.request_property_visit\([\s\S]*?from authenticated/i);
+    expect(sql).toMatch(/revoke all on function public\.get_verified_owner_contact\(uuid\) from authenticated/i);
+    expect(sql).toMatch(/grant execute on function public\.get_available_owner_contact_for_property\(uuid\) to authenticated/i);
+  });
+});
+
+
+
 test.describe('GharDekho 2026-11-10 database security and inventory migration', () => {
   test('public inventory excludes archived pending rows and preserves intentional public search RPCs', () => {
     const sql = migration('20261110210119_fix_public_archive_filter_trigger_acl_and_fk_indexes.sql').toLowerCase();
