@@ -26,7 +26,7 @@ test("owner command center keeps dashboard sections in separate modules", async 
   }, null, { timeout: 15000 });
 
   const mode = async value => dashboard.evaluate((el, v) => {
-    el.classList.remove("gdr-owner-mode-home", "gdr-owner-mode-properties", "", "gdr-owner-mode-analytics", "gdr-owner-mode-notifications");
+    el.classList.remove("gdr-owner-mode-home", "gdr-owner-mode-properties" "gdr-owner-mode-analytics", "gdr-owner-mode-notifications");
     el.classList.add("gdr-owner-mode-" + v);
     const home = el.querySelector("#gdrOwnerCommandCenterHome");
     const header = el.querySelector("#gdrOwnerModuleHeader");
@@ -64,7 +64,7 @@ test("Owner My Properties status filters show the correct status subset and coun
   const dash=document.getElementById("ownerDashboard");
   if(dash){
    dash.hidden=false;dash.setAttribute("aria-hidden","false");dash.classList.add("active","gdr-owner-mode-properties");dash.style.setProperty("display","block","important");
-   dash.classList.remove("gdr-owner-mode-home","","gdr-owner-mode-analytics","gdr-owner-mode-notifications");
+   dash.classList.remove("gdr-owner-mode-home","gdr-owner-mode-analytics","gdr-owner-mode-notifications");
    const home=dash.querySelector("#gdrOwnerCommandCenterHome");if(home)home.hidden=true;
    const header=dash.querySelector("#gdrOwnerModuleHeader");if(header)header.hidden=false;
   }
