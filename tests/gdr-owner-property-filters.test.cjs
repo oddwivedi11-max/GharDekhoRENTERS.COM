@@ -50,7 +50,7 @@ test("Owner inventory uses the exterior as the compact mobile thumbnail and pres
  assert.match(core,/exterior/);
  assert.match(core,/const image = exteriorPhoto \|\| property\.image_url/);
  assert.match(index,/gdr-owner-property-photo-fix\.css\?v=20261214-owner-photo1/);
- assert.match(index,/gdr-main-core\.js\?v=build-20261214-owner-photo1/);
+ assert.match(index,/gdr-main-core\.js\?v=build-20261214a1b2c3d4/);
  assert.match(photoCss,/object-fit:\s*contain\s*!important/);
  assert.match(photoCss,/height:\s*136px\s*!important/);
  assert.match(photoCss,/owner-property-photo-badge/);
