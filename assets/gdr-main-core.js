@@ -4736,7 +4736,9 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
             scrollToSection("propertyDetails");
         }
 
-        /* Direct owner contact replaces the former visit-request workflow. */\n\n        /* =========================================================
+        /* Direct owner contact replaces the former visit-request workflow. */
+
+        /* =========================================================
            FAVORITES
            ========================================================= */
 
