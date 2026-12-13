@@ -233,3 +233,70 @@ test("Add Listing exterior/interior photo previews support horizontal finger swi
     await context.close();
   }
 });
+
+test("Owner My Properties hides unused filter placeholders and keeps vacant status compact on phones", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 1,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto(baseURL || "http://127.0.0.1:4173", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.waitForFunction(() => Array.from(document.styleSheets).some(sheet => sheet.href && sheet.href.includes("gdr-owner-command-center.css")), { timeout: 15000 });
+    await page.evaluate(() => {
+      const dashboard = document.getElementById("ownerDashboard");
+      dashboard.hidden = false;
+      dashboard.classList.add("active", "gdr-owner-mode-properties");
+      dashboard.classList.remove("gdr-owner-mode-home", "gdr-owner-mode-visits");
+      dashboard.setAttribute("aria-hidden", "false");
+      dashboard.style.setProperty("display", "block", "important");
+      let container = document.getElementById("ownerPropertiesContainer");
+      if (!container) {
+        container = document.createElement("div");
+        container.id = "ownerPropertiesContainer";
+        dashboard.appendChild(container);
+      }
+      container.replaceChildren();
+      const track = document.createElement("div");
+      track.id = "ownerPropertiesCards";
+      track.className = "gdr-owner-property-card-track";
+      container.appendChild(track);
+      const card = document.createElement("article");
+      card.className = "owner-property-premium-card";
+      card.innerHTML =
+        "<div class='owner-property-photo'></div>" +
+        "<div class='owner-property-premium-body'>" +
+          "<div class='owner-occupancy-inline' data-live-status='available'>" +
+            "<button type='button' class='gd-live-occupancy-btn vacant' disabled>● VACANT</button>" +
+            "<span class='gd-live-occupancy-label'>No active tenancy</span>" +
+          "</div>" +
+        "</div>";
+      track.appendChild(card);
+      const placeholder = document.createElement("p");
+      placeholder.className = "dashboard-empty gdr-owner-filter-empty";
+      placeholder.dataset.gdrFilterEmpty = "1";
+      placeholder.hidden = true;
+      container.appendChild(placeholder);
+    });
+    const metrics = await page.evaluate(() => {
+      const placeholder = document.querySelector("#ownerPropertiesContainer [data-gdr-filter-empty]");
+      const panel = document.querySelector("#ownerPropertiesCards .owner-occupancy-inline");
+      const button = panel.querySelector(".gd-live-occupancy-btn");
+      return {
+        placeholderDisplay: getComputedStyle(placeholder).display,
+        placeholderHeight: placeholder.getBoundingClientRect().height,
+        panelHeight: panel.getBoundingClientRect().height,
+        buttonHeight: button.getBoundingClientRect().height,
+        panelPadding: getComputedStyle(panel).padding,
+      };
+    });
+    expect(metrics.placeholderDisplay).toBe("none");
+    expect(metrics.placeholderHeight).toBe(0);
+    expect(metrics.panelHeight).toBeLessThanOrEqual(46);
+    expect(metrics.buttonHeight).toBeLessThanOrEqual(27);
+  } finally {
+    await context.close();
+  }
+});
