@@ -6003,9 +6003,14 @@ async function loadOwnerProperties() {
             const propertyId = escapeHtml(property.id);
             const title = property.title || property.name || "Rental Property";
             const address = property.address || property.location || "Location not specified";
-            const image = property.image_url ||
-                (Array.isArray(property.photo_urls) ? property.photo_urls[0] : "") ||
-                getDefaultPropertyImage();
+            // Use the exterior as the inventory-card thumbnail when available.
+            // Interior and all remaining photos stay available in Manage Property.
+            const propertyPhotos = Array.isArray(property.photo_urls)
+                ? property.photo_urls.filter(url => typeof url === "string" && url.trim())
+                : [];
+            const exteriorPhoto = propertyPhotos.find(url => /\/exterior\//i.test(url));
+            const image = exteriorPhoto || property.image_url ||
+                propertyPhotos[0] || getDefaultPropertyImage();
             const typeValue = String(property.property_type || property.listing_type || "home").replace(/_/g, " ");
             const typeLabel = typeValue.charAt(0).toUpperCase() + typeValue.slice(1);
             const configLabel = property.configuration ||
