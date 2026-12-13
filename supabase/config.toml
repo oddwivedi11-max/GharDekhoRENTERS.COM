@@ -1,0 +1,4 @@
+project_id = "gktmaiwqvtusnegevdle"
+
+[functions.phone-password-login]
+verify_jwt = false
