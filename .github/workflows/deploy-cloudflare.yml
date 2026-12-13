@@ -95,8 +95,8 @@ jobs:
               ("gdr-owner-command-center-hotfix.js", "20261114-owner-observer-batch1"),
               ("gdr-owner-renter-page.js", "20261114-renter-detail-route1"),
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
-              ("gdr-map-experience.js", "20261212-owner-exact-location1"),
-              ("gdr-map-experience.css", "20261212-owner-exact-location1"),
+              ("gdr-map-experience.js", "20261213-geoapify-place-autocomplete1"),
+              ("gdr-map-experience.css", "20261213-geoapify-place-autocomplete1"),
               ("gdr-main-core.js", main_core_version),
               ("gdr-auth-unified.js", "20261211-auth-unified1"),
               ("gdr-property-studio.js", "20261213-owner-phone-multi-listing1"),
@@ -301,6 +301,25 @@ jobs:
             exit 1
           fi
           BASE_URL="$VERIFIED_BASE_URL"
+
+          # Verify the Geoapify-first map module and its cache-busted URL are live.
+          grep -q 'gdr-location-config.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-root.html \
+            || grep -q 'gdr-location-config.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-index.html \
+            || grep -q 'gdr-location-config.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-login.html
+          grep -q 'gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-root.html \
+            || grep -q 'gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-index.html \
+            || grep -q 'gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1' /tmp/gdr-live-login.html
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-map-experience.js?v=20261213-geoapify-place-autocomplete1" -o /tmp/gdr-map-experience.js
+          grep -Fq 'https://api.geoapify.com/v1/geocode/autocomplete' /tmp/gdr-map-experience.js
+          grep -Fq 'GDR Geoapify suggestions unavailable; using Photon:' /tmp/gdr-map-experience.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-map-experience.css?v=20261213-geoapify-place-autocomplete1" -o /tmp/gdr-map-experience.css
+          grep -Fq '.gdr-map-suggestion-attribution' /tmp/gdr-map-experience.css
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-location-config.js?v=20261213-geoapify-place-autocomplete1" -o /tmp/gdr-location-config.js
+          if ! grep -Eq 'window\\.GDR_GEOAPIFY_API_KEY = "[^"]+"' /tmp/gdr-location-config.js; then
+            echo "::error::Geoapify browser key was not injected into the deployed configuration."
+            exit 1
+          fi
+          echo "Verified live Geoapify-first map JavaScript, attribution CSS and non-empty restricted browser-key configuration."
 
           # Verify the dedicated /admin/ login page independently of the main SPA.
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "$BASE_URL/admin/?__gdr_admin_verify=$GITHUB_SHA" -o /tmp/gdr-live-admin-login.html
