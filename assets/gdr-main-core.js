@@ -6160,7 +6160,7 @@ async function loadOwnerProperties() {
                     '</div>' +
                     '<div class="owner-property-verification-row">' + verificationMarkup + '</div>' +
                     '<div class="owner-property-bottom">' +
-                        '<strong>' + formatRent(property.rent) + '<small>/month</small></strong>' +
+                        '<strong>' + formatRent(property.rent) + '</strong>' +
                         '<span class="owner-property-status-text">' + initialStatusLabel + '</span>' +
                     '</div>' +
                     '<div class="owner-property-actions premium-property-actions">' +
