@@ -5969,7 +5969,10 @@ function renderOwnerInventorySummary(properties) {
     const metric = (label, value, key, detail) =>
         '<div class="gdr-owner-inventory-metric">' +
         '<span>' + label + '</span><strong data-inventory-count="' + key + '">' + value + '</strong><small>' + detail + '</small></div>';
+    const addLabel = total ? "＋ Add New Property" : "＋ List Your First Property";
+    const header = '<div class="gdr-owner-inventory-heading"><div><span>YOUR PORTFOLIO</span><h4>My Properties</h4><p>Manage and track all your listed properties.</p></div><button type="button" data-gdr-owner-add-property>' + addLabel + '</button></div>';
     return '<section id="gdrOwnerInventorySummary" class="gdr-owner-inventory-summary" aria-label="Property portfolio summary">' +
+        header +
         metric("Total listings", total, "total", "Your properties") +
         metric("Vacant", vacant, "available", "No active tenancy") +
         metric("Occupied", occupied, "occupied", "Active / moving out") +
@@ -5981,6 +5984,21 @@ function renderOwnerInventorySummary(properties) {
 function bindOwnerInventoryRetry(container) {
     const retry = container && container.querySelector("[data-gdr-owner-inventory-retry]");
     if (retry) retry.addEventListener("click", () => loadOwnerProperties());
+}
+
+function bindOwnerInventoryAddProperty(container) {
+    if (!container) return;
+    container.querySelectorAll("[data-gdr-owner-add-property]").forEach(button => {
+        if (button.dataset.gdrBound === "1") return;
+        button.dataset.gdrBound = "1";
+        button.addEventListener("click", () => {
+            const launcher = document.getElementById("gdrListPropertyStart") || document.getElementById("ownerAddPropertyBtn");
+            if (launcher) launcher.click();
+            else if (window.GDRPropertyStudio && typeof window.GDRPropertyStudio.open === "function") {
+                window.GDRPropertyStudio.open();
+            }
+        });
+    });
 }
 
 async function loadOwnerProperties() {
@@ -6071,15 +6089,8 @@ async function loadOwnerProperties() {
                 '<span class="gdr-owner-inventory-eyebrow">YOUR PROPERTY PORTFOLIO</span>' +
                 '<h3>You haven’t listed a property yet.</h3>' +
                 '<p>Start with your first listing. Once it is saved, you can track its availability and GDR verification here.</p>' +
-                '<button type="button" data-gdr-owner-add-property>＋ List Your First Property</button>' +
                 '</div>';
-            container.querySelector("[data-gdr-owner-add-property]")?.addEventListener("click", () => {
-                const launcher = document.getElementById("gdrListPropertyStart") || document.getElementById("ownerAddPropertyBtn");
-                if (launcher) launcher.click();
-                else if (window.GDRPropertyStudio && typeof window.GDRPropertyStudio.open === "function") {
-                    window.GDRPropertyStudio.open();
-                }
-            });
+            bindOwnerInventoryAddProperty(container);
             container.removeAttribute("aria-busy");
             const occupancyContainer = document.getElementById("ownerOccupancyContainer");
             if (occupancyContainer) {
@@ -6157,6 +6168,7 @@ async function loadOwnerProperties() {
                 '</div>' +
             '</article>';
         }).join("");
+        bindOwnerInventoryAddProperty(container);
 
         container.querySelectorAll(".owner-view-property-btn").forEach(btn => {
             btn.addEventListener("click", async function (event) {
