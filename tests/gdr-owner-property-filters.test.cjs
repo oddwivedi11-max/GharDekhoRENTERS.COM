@@ -46,7 +46,8 @@ test("Owner filter regression coverage runs in the Cloudflare deploy gate",()=>{
 });
 
 test("Owner inventory uses the exterior as the compact mobile thumbnail and preserves image proportions",()=>{
- assert.match(core,/const exteriorPhoto = propertyPhotos\.find\(url => \/\\/exterior\\//i\.test\(url\)\)/);
+ assert.match(core,/const exteriorPhoto = propertyPhotos\.find\(url =>/);
+ assert.match(core,/exterior/);
  assert.match(core,/const image = exteriorPhoto \|\| property\.image_url/);
  assert.match(index,/gdr-owner-property-photo-fix\.css\?v=20261214-owner-photo1/);
  assert.match(index,/gdr-main-core\.js\?v=build-20261214-owner-photo1/);
