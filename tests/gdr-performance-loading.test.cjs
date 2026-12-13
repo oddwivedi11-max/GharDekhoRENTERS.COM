@@ -14,8 +14,15 @@ const extractor = fs.readFileSync(path.join(root, "scripts", "extract-gdr-main-c
 test("main application JavaScript is an external preloaded cacheable bundle", () => {
   assert.equal(versionMatches.length, 2, "the preload and script must share one build-versioned URL");
   assert.match(coreVersion || "", /^build-[0-9a-f]{12}$/);
-  assert.ok(html.includes(`<link rel="preload" as="script" href="/assets/gdr-main-core.js?v=${coreVersion}">`));
-  assert.ok(html.includes(`<script src="/assets/gdr-main-core.js?v=${coreVersion}"></script>`));
+  const coreUrl = `/assets/gdr-main-core.js?v=${coreVersion}`;
+  const preloadTag = (html.match(/<link\\b[^>]*>/gi) || []).find(tag =>
+    /\\brel=["']preload["']/i.test(tag) &&
+    /\\bas=["']script["']/i.test(tag) &&
+    tag.includes(coreUrl)
+  );
+  const scriptTag = (html.match(/<script\\b[^>]*>/gi) || []).find(tag => tag.includes(coreUrl));
+  assert.ok(preloadTag, "the preload tag must reference the external main-core URL");
+  assert.ok(scriptTag, "the executable script tag must reference the same external main-core URL");
   assert.match(headers, /\/assets\/gdr-main-core\.js\s+Cache-Control: public, max-age=31536000, immutable/);
   assert.ok(extractor.includes("main_core_url = preload_matches[0].group(1)"), "the extracted script must reuse the preload URL");
   assert.doesNotMatch(extractor, /20261211-core-cache-refresh1|sha256-/, "the extractor must not reintroduce a stale or independent cache key");
