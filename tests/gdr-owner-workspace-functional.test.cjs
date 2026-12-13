@@ -196,6 +196,9 @@ test("Owner portfolio metrics and verification labels are derived from saved pro
  assert.match(core,/Pending GDR verification/);
  assert.match(core,/Verification status unavailable/);
  assert.match(core,/id="gdrOwnerInventorySummary"/);
+ assert.match(core,/gdr-owner-inventory-heading/);
+ assert.match(core,/data-gdr-owner-add-property/);
+ assert.match(core,/bindOwnerInventoryAddProperty\(container\)/);
 });
 
 test("Property management detail controls are limited to the authenticated owner of the selected property",()=>{
@@ -205,6 +208,7 @@ test("Property management detail controls are limited to the authenticated owner
  assert.match(core,/gdrOwnerDetailDeleteProperty/);
  assert.match(core,/deleteOwnerProperty\(property\.id\)/);
  assert.match(core,/ownerManagementHtml/);
+ assert.match(core,/Full address/);
 });
 
 test("Property Studio confirms success only after the publish RPC returns a saved row and shows its details",()=>{
@@ -232,6 +236,7 @@ test("Owner inventory loading, empty and error states are implemented with respo
  assert.match(ownerCss,/gdr-owner-property-management/);
  assert.match(ownerCss,/@media\(max-width:620px\)/);
  assert.match(ownerCss,/@media\(max-width:360px\)/);
+ assert.match(ownerCss,/flex-wrap:wrap!important;overflow:visible!important/);
 });
 
 test("Owner dashboard stylesheet cache version is synchronized with the Cloudflare deployment verifier",()=>{
