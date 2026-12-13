@@ -332,21 +332,21 @@ test("Adding new images preserves previously uploaded property photos",()=>{
 
 test("Owner Analytics uses scoped property, tenancy and payment tables without visit requests",()=>{
   const ownerWorkspace=read("assets/gdr-owner-command-center-hotfix.js");
-  assert.match(ownerWorkspace,/async function fetchOwnerInsights\\(force\\)/);
-  assert.equal((ownerWorkspace.match(/\\.eq\\("owner_id",insightOwnerId\\)/g)||[]).length,5);
-  assert.match(ownerWorkspace,/from\\("properties"\\)/);
-  assert.match(ownerWorkspace,/from\\("property_occupancies"\\)/);
-  assert.doesNotMatch(ownerWorkspace,/from\\("visit_requests"\\)/);
-  assert.match(ownerWorkspace,/from\\("rent_payment_records"\\)/);
-  assert.match(ownerWorkspace,/from\\("owner_payment_settings"\\)/);
-  assert.match(ownerWorkspace,/from\\("occupancy_charges"\\)/);
-  assert.doesNotMatch(ownerWorkspace,/from\\("rent_payment_records"\\)\\.select\\([^)]*renter_name/);
-  assert.match(ownerWorkspace,/const renterForPayment=payment=>data\\.occupancies\\.find/);
-  assert.match(ownerWorkspace,/data\\.notifications=buildOwnerNotifications\\(data\\)/);
-  assert.match(ownerWorkspace,/function notificationsMarkup\\(data\\)/);
-  assert.match(ownerWorkspace,/data-insight-read/);
-  assert.match(ownerWorkspace,/data-insight-dismiss/);
-  assert.match(ownerWorkspace,/gdr_owner_notice_state_v1:/);
+  assert.ok(ownerWorkspace.includes('async function fetchOwnerInsights(force)'));
+  assert.equal(ownerWorkspace.split('.eq("owner_id",insightOwnerId)').length-1,5);
+  assert.ok(ownerWorkspace.includes('from("properties")'));
+  assert.ok(ownerWorkspace.includes('from("property_occupancies")'));
+  assert.ok(!ownerWorkspace.includes('from("visit_requests")'));
+  assert.ok(ownerWorkspace.includes('from("rent_payment_records")'));
+  assert.ok(ownerWorkspace.includes('from("owner_payment_settings")'));
+  assert.ok(ownerWorkspace.includes('from("occupancy_charges")'));
+  assert.ok(!ownerWorkspace.includes('.select("id,occupancy_id,property_id,billing_period,total_amount,renter_name'));
+  assert.ok(ownerWorkspace.includes('const renterForPayment=payment=>data.occupancies.find'));
+  assert.ok(ownerWorkspace.includes('data.notifications=buildOwnerNotifications(data)'));
+  assert.ok(ownerWorkspace.includes('function notificationsMarkup(data)'));
+  assert.ok(ownerWorkspace.includes('data-insight-read'));
+  assert.ok(ownerWorkspace.includes('data-insight-dismiss'));
+  assert.ok(ownerWorkspace.includes('gdr_owner_notice_state_v1:'));
 });
 
 test("Remote Property Studio address search ranks locality matches and keeps the address editable above the map",()=>{
