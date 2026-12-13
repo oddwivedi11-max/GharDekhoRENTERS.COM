@@ -4474,7 +4474,7 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
 
             const callOwnerHtml =
                 currentUser && activeRole === "renter" && owner?.phone
-                    ? \`<a class="call-button" href="tel:\${escapeHtml(owner.phone)}">📞 Call Owner</a>\`
+                    ? `<a class="call-button" href="tel:${escapeHtml(owner.phone)}">📞 Call Owner</a>`
                     : "";
 
             const isManagingOwnProperty = activeRole === "owner" &&
@@ -4500,25 +4500,25 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                             ? "Available"
                             : "Status unavailable";
             const ownerManagementHtml = isManagingOwnProperty
-                ? \`<section class="gdr-owner-property-management" aria-label="Owner property management">
+                ? `<section class="gdr-owner-property-management" aria-label="Owner property management">
                     <div class="gdr-owner-management-heading">
                         <div><span>OWNER WORKSPACE</span><h3>Property management</h3><p>Review this listing’s live status and make changes to its saved details.</p></div>
-                        <span class="gdr-owner-management-reference">Ref · \${escapeHtml(String(property.id).slice(0, 8).toUpperCase())}</span>
+                        <span class="gdr-owner-management-reference">Ref · ${escapeHtml(String(property.id).slice(0, 8).toUpperCase())}</span>
                     </div>
                     <div class="gdr-owner-management-status-grid">
-                        <div><span>LISTING / AVAILABILITY</span><strong class="gdr-owner-management-status">\${escapeHtml(listingStatus)}</strong></div>
-                        <div><span>GDR VERIFICATION</span><strong class="gdr-owner-management-verification \${propertyVerification === "verified" ? "is-verified" : propertyVerification === "rejected" ? "is-rejected" : "is-pending"}">\${escapeHtml(verificationLabel)}</strong></div>
-                        <div><span>LISTED ON</span><strong>\${escapeHtml(ownerInventoryDate(property.created_at))}</strong></div>
+                        <div><span>LISTING / AVAILABILITY</span><strong class="gdr-owner-management-status">${escapeHtml(listingStatus)}</strong></div>
+                        <div><span>GDR VERIFICATION</span><strong class="gdr-owner-management-verification ${propertyVerification === "verified" ? "is-verified" : propertyVerification === "rejected" ? "is-rejected" : "is-pending"}">${escapeHtml(verificationLabel)}</strong></div>
+                        <div><span>LISTED ON</span><strong>${escapeHtml(ownerInventoryDate(property.created_at))}</strong></div>
                     </div>
                     <p class="gdr-owner-management-note">Availability follows the saved listing and active tenancy records. Verification is managed separately by GDR.</p>
                     <div class="gdr-owner-management-actions">
                         <button type="button" id="gdrOwnerDetailEditProperty">✎ Edit Property</button>
                         <button type="button" id="gdrOwnerDetailDeleteProperty" class="is-danger">Delete Property</button>
                     </div>
-                </section>\`
+                </section>`
                 : "";
 
-            content.innerHTML = \`
+            content.innerHTML = `
                 <div class="property-detail-card">
                     <div class="gdr-property-detail-gallery">
                       <img class="property-detail-image" id="gdrPropertyDetailMainImage" src="${escapeHtml(image)}" alt="${escapeHtml(property.title || "Rental property")}" loading="lazy" onerror="this.src='${getDefaultPropertyImage()}'">
