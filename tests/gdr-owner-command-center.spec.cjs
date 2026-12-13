@@ -26,7 +26,7 @@ test("owner command center keeps dashboard sections in separate modules", async 
   }, null, { timeout: 15000 });
 
   const mode = async value => dashboard.evaluate((el, v) => {
-    el.classList.remove("gdr-owner-mode-home", "gdr-owner-mode-properties" "gdr-owner-mode-analytics", "gdr-owner-mode-notifications");
+    el.classList.remove("gdr-owner-mode-home", "gdr-owner-mode-properties", "gdr-owner-mode-analytics", "gdr-owner-mode-notifications");
     el.classList.add("gdr-owner-mode-" + v);
     const home = el.querySelector("#gdrOwnerCommandCenterHome");
     const header = el.querySelector("#gdrOwnerModuleHeader");
