@@ -14,6 +14,9 @@ const controller=read("assets/gdr-owner-command-center-hotfix.js");
 const ownerCss=read("assets/gdr-owner-command-center.css");
 const rental=read("assets/gdr-rental-suite.js");
 const patch=read("scripts/patch-owner-dashboard-refresh.py");
+const core=read("assets/gdr-main-core.js");
+const studio=read("assets/gdr-property-studio.js");
+const studioCss=read("assets/gdr-property-studio.css");
 const chargeMigration=read("supabase/migrations/20261105170651_add_occupancy_charge_description.sql");
 
 test("My Payments loads owner-scoped active charges and links them to active renter/property records",()=>{
@@ -172,4 +175,68 @@ test("Mobile Edit Property keeps the form scrollable and actions after the photo
 test("Cloudflare production verifier accepts the versioned main bundle from root, index or login HTML",()=>{
  const ref='grep -Fq "gdr-main-core.js?v=$MAIN_CORE_VERSION" /tmp/gdr-live-root.html';
  assert.ok(newWorkflowSource.includes(ref+" || grep -Fq \"gdr-main-core.js?v=$MAIN_CORE_VERSION\" /tmp/gdr-live-index.html || grep -Fq \"gdr-main-core.js?v=$MAIN_CORE_VERSION\" /tmp/gdr-live-login.html"));
+});
+
+
+test("My Properties inventory is paginated, owner-scoped, ordered consistently and excludes archived listings",()=>{
+ assert.match(core,/async function readOwnerInventoryPages\(queryFactory,label\)/);
+ assert.match(core,/\.range\(offset, offset \+ OWNER_INVENTORY_PAGE_SIZE - 1\)/);
+ assert.match(core,/\.eq\("owner_id", ownerId\)/);
+ assert.match(core,/\.is\("deleted_at", null\)/);
+ assert.match(core,/\.order\("created_at", \{ ascending: false \}\)\s*\.order\("id", \{ ascending: false \}\)/);
+ assert.match(core,/supabaseClient\.rpc\("get_my_owner_properties"\)/);
+ assert.match(core,/Direct owner inventory query failed|secure owner inventory RPC/i);
+});
+
+test("Owner portfolio metrics and verification labels are derived from saved property fields",()=>{
+ assert.match(core,/ownerPropertiesCache\.filter\(property => String\(property\.verification_status \|\| ""\)\.toLowerCase\(\) === "pending"\)/);
+ assert.match(core,/ownerPropertiesCache\.filter\(property => String\(property\.verification_status \|\| ""\)\.toLowerCase\(\) === "verified"\)/);
+ assert.match(core,/property\.verification_status/);
+ assert.match(core,/Verified by GDR/);
+ assert.match(core,/Pending GDR verification/);
+ assert.match(core,/Verification status unavailable/);
+ assert.match(core,/id="gdrOwnerInventorySummary"/);
+});
+
+test("Property management detail controls are limited to the authenticated owner of the selected property",()=>{
+ assert.match(core,/const isManagingOwnProperty = activeRole === "owner"[\s\S]*?String\(property\.owner_id\) === String\(currentOwnerProfile\.id\)/);
+ assert.match(core,/gdrOwnerDetailEditProperty/);
+ assert.match(core,/openPropertyEditor\(property\.id\)/);
+ assert.match(core,/gdrOwnerDetailDeleteProperty/);
+ assert.match(core,/deleteOwnerProperty\(property\.id\)/);
+ assert.match(core,/ownerManagementHtml/);
+});
+
+test("Property Studio confirms success only after the publish RPC returns a saved row and shows its details",()=>{
+ const publishStart=studio.indexOf("async function publish()");
+ const successStart=studio.indexOf("function showSuccess(property){");
+ const publish=studio.slice(publishStart,successStart);
+ assert.match(publish,/c\.rpc\("owner_publish_property_studio",params\)/);
+ assert.match(publish,/if\(error\|\|!data\)throw/);
+ assert.match(publish,/showSuccess\(data\)/);
+ assert.match(studio,/Your Property Has Been Listed Successfully!/);
+ assert.match(studio,/property\.title\|\|property\.name/);
+ assert.match(studio,/property\.address\|\|property\.location/);
+ assert.match(studio,/property\.rent/);
+ assert.match(studio,/gdrStudioViewInventory/);
+ assert.match(studioCss,/gdr-studio-success-property/);
+});
+
+test("Owner inventory loading, empty and error states are implemented with responsive portfolio styling",()=>{
+ assert.match(core,/gdr-owner-inventory-loading/);
+ assert.match(core,/gdr-owner-inventory-empty/);
+ assert.match(core,/gdr-owner-inventory-error/);
+ assert.match(core,/data-gdr-owner-inventory-retry/);
+ assert.match(ownerCss,/gdr-owner-inventory-summary/);
+ assert.match(ownerCss,/gdr-owner-inventory-skeleton/);
+ assert.match(ownerCss,/gdr-owner-property-management/);
+ assert.match(ownerCss,/@media\(max-width:620px\)/);
+ assert.match(ownerCss,/@media\(max-width:360px\)/);
+});
+
+test("Owner dashboard stylesheet cache version is synchronized with the Cloudflare deployment verifier",()=>{
+ assert.match(controller,/gdr-owner-command-center\.css\?v=20261213-owner-inventory1/);
+ assert.match(newWorkflowSource,/gdr-owner-command-center\.hotfix/);
+ assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix\.js\?v=20261213-owner-inventory1/);
+ assert.match(newWorkflowSource,/gdr-owner-command-center\.css\?v=20261213-owner-inventory1/);
 });
