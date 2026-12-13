@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="20261212-auto-pin-nearby-confirm1";
+const VERSION="20261213-owner-phone-multi-listing1";
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const state={
@@ -1640,7 +1640,17 @@ function showSuccess(property){
  const verification=String(property&&property.verification_status||"pending").toLowerCase();
  const verificationText=verification==="verified"?"Your listing is verified and ready for renters.":verification==="rejected"?"Your listing needs changes before it can be verified. Please review the status in My Properties.":"Your listing has been submitted and is awaiting verification. You can track its status in My Properties.";
  view.innerHTML=
-  '<div class="gdr-studio-success-mark">✓</div><span>GHARDEKHO PROPERTY STUDIO</span><h1>Your property has been submitted successfully.</h1><p>'+escapeHtml(verificationText)+'</p><div class="gdr-studio-success-id">Verification status <b>'+escapeHtml(verification.replace(/_/g," "))+'</b><br>Property reference <b>'+escapeHtml(property.id||"Saved")+'</b></div><button type="button" id="gdrStudioViewInventory">View My Properties</button><button type="button" class="gdr-studio-success-secondary" id="gdrStudioSuccessClose">Back to Dashboard</button>';
+  '<div class="gdr-studio-success-mark">✓</div><span>GHARDEKHO PROPERTY STUDIO</span><h1>Your property has been submitted successfully.</h1><p>'+escapeHtml(verificationText)+'</p><div class="gdr-studio-success-id">Verification status <b>'+escapeHtml(verification.replace(/_/g," "))+'</b><br>Property reference <b>'+escapeHtml(property.id||"Saved")+'</b></div><button type="button" id="gdrStudioAddAnotherProperty" class="gdr-studio-success-add-another">＋ Register Another Property</button><button type="button" id="gdrStudioViewInventory">View My Properties</button><button type="button" class="gdr-studio-success-secondary" id="gdrStudioSuccessClose">Back to Dashboard</button>';
+ $("#gdrStudioAddAnotherProperty")?.addEventListener("click",async()=>{
+  const button=$("#gdrStudioAddAnotherProperty");
+  if(button){button.disabled=true;button.textContent="Opening a new listing…";}
+  try{
+   await returnToOwnerDashboard(false);
+   await open();
+  }finally{
+   if(button&&button.isConnected){button.disabled=false;button.textContent="＋ Register Another Property";}
+  }
+ });
  $("#gdrStudioViewInventory")?.addEventListener("click",()=>returnToOwnerDashboard(true));
  $("#gdrStudioSuccessClose")?.addEventListener("click",()=>returnToOwnerDashboard(false));
 }
