@@ -4435,9 +4435,8 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                 property.id &&
                 currentUser &&
                 activeRole === "renter" &&
-                property.status === "verified" &&
-                property.verification_status === "verified" &&
-                property.owner_verified === true
+                property.status !== "occupied" &&
+                property.status !== "soon_available"
             ) {
                 const { data, error } = await supabaseClient.rpc(
                     "get_available_owner_contact_for_property",
@@ -4484,10 +4483,7 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
             const ownerContactVisible =
                 !!currentUser &&
                 activeRole === "renter" &&
-                !!owner?.phone &&
-                String(property.status || "") === "verified" &&
-                String(property.verification_status || "") === "verified" &&
-                String(owner.verification_status || "") === "verified";
+                !!owner?.phone;
             const ownerDialNumber = ownerContactDigits.length === 10
                 ? "+91" + ownerContactDigits
                 : ownerContactDigits.length === 12 && ownerContactDigits.startsWith("91")
@@ -4652,7 +4648,7 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                             <div class="renter-owner-details-grid">
                                 <div><span>Name</span><strong>${escapeHtml(owner?.name || "Not available")}</strong></div>
                                 <div><span>Phone</span><strong>${ownerPhoneHtml}</strong></div>
-                                <div><span>Availability</span><strong>${property.status === "verified" ? "Vacant" : escapeHtml(property.status || "Unavailable")}</strong></div>
+                                <div><span>Availability</span><strong>${ownerContactVisible ? "Vacant" : escapeHtml(property.status || "Unavailable")}</strong></div>
                                 <div><span>Property verification</span><strong>${property.verification_status === "verified" ? "✓ Verified Property" : "Pending verification"}</strong></div>
                             </div>
                         </div>
