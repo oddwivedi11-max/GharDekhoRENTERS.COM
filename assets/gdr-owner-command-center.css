@@ -969,6 +969,25 @@ html:has(#ownerDashboard),body:has(#ownerDashboard){min-height:100%;height:auto;
 
 
 
+/* Keep the portfolio summary stationary and make the property cards their own touch-scroll track. */
+#ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards{
+ grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));
+ gap:14px;width:100%;max-width:100%;min-width:0;
+}
+@media(max-width:620px){
+ #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards{
+  display:flex!important;flex-flow:row nowrap!important;align-items:stretch;
+  gap:12px!important;width:100%;max-width:100%;min-width:0;min-height:0;
+  padding:2px 2px 12px;overflow-x:auto!important;overflow-y:hidden!important;
+  scroll-snap-type:x mandatory;scroll-padding-inline:2px;overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:thin;
+ }
+ #ownerDashboard #ownerPropertiesContainer #ownerPropertiesCards>.owner-property-premium-card{
+  flex:0 0 min(88%,340px)!important;width:min(88%,340px)!important;max-width:340px!important;
+  scroll-snap-align:start;box-sizing:border-box;
+ }
+}
+
 /* Keep the inventory title and Add New Property action inside the portfolio section. */
 #ownerDashboard #ownerPropertiesContainer .gdr-owner-inventory-heading{
  grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;
