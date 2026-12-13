@@ -527,9 +527,9 @@ login_comment_old = '''        // Phone is a required login field, but it is NOT
          * A valid phone number is required in the form, but it is not used
          * as the authentication credential. Google is optional.
          */'''
-login_comment_new = '''        // Password login uses the registered Email + Password only.
-        // Indian mobile validation is required during account creation, not
-        // again on every login. Older and Google-created accounts remain usable.'''
+login_comment_new = '''        // Email and phone sign-in both create the same Supabase Auth session.
+        // Phone identity is resolved server-side; dashboard role checks below
+        // remain authoritative for both authentication methods.'''
 replace_once(login_comment_old, login_comment_new, "align login copy and validation with real credentials")
 
 # Allow Google sign-in without asking for a phone number. A new Google signup
