@@ -38,7 +38,10 @@ test('Google-discoverable admin login remains reachable through stable URLs', ()
   assert.ok(login.includes('<meta name="robots" content="index,follow'));
   assert.ok(login.includes('<meta name="googlebot" content="index,follow'));
   assert.ok(login.includes('"@type":"WebPage"'));
+  assert.ok(login.includes('"name":"GharDekho Renters Admin Login"'));
   assert.ok(login.includes('storageKey:"sb-gktmaiwqvtusnegevdle-auth-token"'));
+  assert.ok(login.includes('<title>GharDekho Renters Admin Login | Official Admin Portal</title>'));
+  assert.ok(login.includes('<h1>GharDekho Renters<br><em>Admin Login</em></h1>'));
   assert.ok(login.includes('<h2>Admin Login</h2>'));
   assert.ok(login.includes('signInWithPassword'));
   assert.ok(login.includes('window.location.replace("/admin/control.html?auth=1&admin_session=1")'));
