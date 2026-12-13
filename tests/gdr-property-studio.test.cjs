@@ -456,6 +456,6 @@ test("Successful listing offers a same-account Register Another Property action"
  assert.match(studio,/Register Another Property/);
  assert.match(studio,/await returnToOwnerDashboard\(false\);\s*await open\(\)/);
  assert.match(studio,/function resetNewListing\(preserveDraft\)/);
- assert.match(studio,/state\.submissionId=crypto\.randomUUID\(\)/);
+ assert.match(studio,/state.submissionId=uuid()/);
  assert.match(studio,/owner_publish_property_studio/);
 });
