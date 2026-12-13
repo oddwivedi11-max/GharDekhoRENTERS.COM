@@ -2,12 +2,17 @@ const { test, expect } = require('@playwright/test');
 
 test.describe('Dedicated Admin Login entry route', () => {
   test('shows the login form even when both external Supabase CDNs are unavailable', async ({ page }) => {
+    let authSdkRequests = 0;
+    page.on('request', request => {
+      if (/cdn\\.jsdelivr\\.net\\/npm\\/@supabase|unpkg\\.com\\/@supabase/.test(request.url())) authSdkRequests += 1;
+    });
     await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
     await page.route('https://unpkg.com/**', route => route.abort());
 
     await page.goto('/admin/', { waitUntil: 'domcontentloaded' });
 
     await expect(page.locator('main.shell')).toBeVisible();
+    expect(authSdkRequests).toBe(0);
     await expect(page.getByRole('heading', { name: 'Admin Login', exact: true })).toBeVisible();
     await expect(page.locator('#email')).toBeVisible();
     await expect(page.locator('#password')).toBeVisible();
@@ -15,6 +20,8 @@ test.describe('Dedicated Admin Login entry route', () => {
     await page.locator('#email').fill('dwivedijiod@gmail.com');
     await page.locator('#password').fill('synthetic-test-password');
     await page.locator('#btn').click();
+
+    await expect.poll(() => authSdkRequests).toBeGreaterThan(0);
 
     await expect(page.locator('#msg')).toContainText(
       'Secure admin sign-in could not load. Check your connection and try again.',
