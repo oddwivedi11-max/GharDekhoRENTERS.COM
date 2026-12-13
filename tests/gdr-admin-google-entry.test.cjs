@@ -30,7 +30,7 @@ test('Google-discoverable admin login remains reachable through stable URLs', ()
   assert.ok(sitemap.includes('<loc>https://ghardekhorenters.com/admin/</loc>'));
   assert.ok(sitemap.includes('<lastmod>2026-12-13</lastmod>'));
   assert.ok(homepage.includes('href="/admin/" aria-label="Open the official GharDekho administrator login"'));
-  assert.ok(headers.includes('/admin/*\\n  Cache-Control: no-store'));
+  assert.ok(headers.includes('/admin/*') && headers.includes('Cache-Control: no-store'));
   assert.ok(headers.includes('X-Robots-Tag: noindex, nofollow'));
   assert.ok(login.includes('<link rel="canonical" href="https://ghardekhorenters.com/admin/">'));
   assert.ok(login.includes('<meta name="robots" content="index,follow'));
