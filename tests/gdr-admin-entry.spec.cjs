@@ -8,7 +8,7 @@ test.describe('Dedicated Admin Login entry route', () => {
     await page.goto('/admin/', { waitUntil: 'domcontentloaded' });
 
     await expect(page.locator('main.shell')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Admin Login' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Admin Login', exact: true })).toBeVisible();
     await expect(page.locator('#email')).toBeVisible();
     await expect(page.locator('#password')).toBeVisible();
 
