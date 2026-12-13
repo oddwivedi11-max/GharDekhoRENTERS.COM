@@ -6104,7 +6104,7 @@ async function loadOwnerProperties() {
             return;
         }
 
-        container.innerHTML = summary + ownerPropertiesCache.map(function (property) {
+        container.innerHTML = summary + '<div id="ownerPropertiesCards" class="gdr-owner-property-card-track" aria-label="Your listed properties">' + ownerPropertiesCache.map(function (property) {
             const propertyId = escapeHtml(property.id);
             const title = property.title || property.name || "Rental Property";
             const address = property.address || property.location || "Location not specified";
@@ -6171,7 +6171,7 @@ async function loadOwnerProperties() {
                     '<div class="owner-occupancy-inline premium-occupancy" id="owner-occupancy-' + propertyId + '"><span class="small-text">Checking live occupancy…</span></div>' +
                 '</div>' +
             '</article>';
-        }).join("");
+        }).join("") + '</div>';
         bindOwnerInventoryAddProperty(container);
 
         container.querySelectorAll(".owner-view-property-btn").forEach(btn => {
