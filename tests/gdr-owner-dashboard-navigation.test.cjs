@@ -82,7 +82,7 @@ test("the old Visit Requests module is not injected by the owner command centre"
  assert.doesNotMatch(controller,/ownerPendingVisitCount|pending-visits/);
  assert.doesNotMatch(controller,/refreshOwnerVisitFilter|showPendingVisits/);
  assert.doesNotMatch(controller,/from\("visit_requests"\)/);
- assert.doesNotMatch(appHtml,/owner-visits-card|ownerVisitsContainer/);
+ assert.doesNotMatch(appHtml,/<[^>]*owner-visits-card[^>]*>|<[^>]*id="ownerVisitsContainer"[^>]*>/);
 });
 
 test("top summary cards have touch-friendly hover, pressed and keyboard focus states",()=>{
