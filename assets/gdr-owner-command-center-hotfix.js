@@ -6,7 +6,6 @@ let observer=null,observerFrame=0;
 let insightCache=null,insightCacheAt=0,insightLoading=null,insightOwnerId=null,insightMode="analytics",insightRange="monthly";
 const moduleMeta={
  properties:{eyebrow:"GDR PROPERTIES",title:"My Properties",subtitle:"Manage your listings, availability and property details."},
- visits:{eyebrow:"GDR VISITS",title:"Visit Requests",subtitle:"Review enquiries and manage property visits."},
  analytics:{eyebrow:"GDR ANALYTICS",title:"Owner Analytics",subtitle:"Verified property, tenancy, payment and enquiry figures from your account."},
  notifications:{eyebrow:"GDR NOTIFICATIONS",title:"Notifications",subtitle:"Account-specific updates derived from your latest property, visit and payment records."}
 };
@@ -66,20 +65,18 @@ async function fetchOwnerInsights(force){
   const results=await Promise.all([
    loadInsightRows(()=>client.from("properties").select("id,title,name,rent,status,verification_status,created_at,deleted_at").eq("owner_id",insightOwnerId).is("deleted_at",null).order("created_at",{ascending:false}).order("id",{ascending:false}),"properties"),
    loadInsightRows(()=>client.from("property_occupancies").select("id,property_id,renter_name,occupied_at,released_at,expected_move_out_at").eq("owner_id",insightOwnerId).order("occupied_at",{ascending:false}).order("id",{ascending:false}),"occupancies"),
-   loadInsightRows(()=>client.from("visit_requests").select("id,property_id,name,visit_date,visit_time,status,created_at").eq("owner_id",insightOwnerId).order("created_at",{ascending:false}).order("id",{ascending:false}),"visits"),
    loadInsightRows(()=>client.from("rent_payment_records").select("id,occupancy_id,property_id,billing_period,total_amount,status,created_at,verified_at,payment_date").eq("owner_id",insightOwnerId).order("created_at",{ascending:false}).order("id",{ascending:false}),"payments"),
    loadInsightRows(()=>client.from("owner_payment_settings").select("property_id,due_day,late_fee_amount,late_fee_grace_days").eq("owner_id",insightOwnerId).order("property_id",{ascending:true}),"payment settings"),
    loadInsightRows(()=>client.from("occupancy_charges").select("id,occupancy_id,amount,frequency,is_active,created_at").eq("owner_id",insightOwnerId).eq("is_active",true).order("created_at",{ascending:false}).order("id",{ascending:false}),"charges")
   ]);
-  const names=["properties","occupancies","visits","payments","payment settings","charges"];
+  const names=["properties","occupancies","payments","payment settings","charges"];
   const errors=results.map((result,index)=>result.error?names[index]+": "+result.error.message:null).filter(Boolean);
   const data={
    properties:results[0].data||[],
    occupancies:results[1].data||[],
-   visits:results[2].data||[],
-   payments:results[3].data||[],
-   settings:results[4].data||[],
-   charges:results[5].data||[],
+   payments:results[2].data||[],
+   settings:results[3].data||[],
+   charges:results[4].data||[],
    errors:[]
   };
   data.notifications=buildOwnerNotifications(data);
@@ -90,10 +87,9 @@ async function fetchOwnerInsights(force){
  return insightLoading;
 }
 function buildOwnerNotifications(data){
- const now=new Date(),recentCutoff=now.getTime()-30*86400000,items=[];
- const push=(id,type,title,detail,when,route)=>items.push({id,type,title,detail,when:when||null,route:route||"visits"});
+ const now=new Date(),items=[];
+ const push=(id,type,title,detail,when,route)=>items.push({id,type,title,detail,when:when||null,route:route||"properties"});
  const renterForPayment=payment=>data.occupancies.find(row=>row.id===payment.occupancy_id)?.renter_name||"Renter";
- data.visits.filter(v=>v.status==="pending"&&new Date(v.created_at||0).getTime()>=recentCutoff).forEach(v=>push("visit:"+v.id,"visit","New visit request",[(v.name||"A renter")+" requested a property visit",v.visit_date?insightDate(v.visit_date):""].filter(Boolean).join(" · "),v.created_at,"visits"));
  data.payments.filter(p=>p.status==="pending_verification").forEach(p=>push("payment:"+p.id,"payment","Payment awaiting verification",[renterForPayment(p),insightMoney(p.total_amount)].join(" · "),p.created_at,"payments"));
  data.properties.filter(p=>p.status==="pending"||p.verification_status==="pending").forEach(p=>push("property:"+p.id,"property","Property verification pending",p.title||p.name||"Your property listing",p.created_at,"properties"));
  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),moveoutHorizon=new Date(today.getTime()+14*86400000);
@@ -116,7 +112,6 @@ function analyticsMarkup(data){
  const properties=Array.isArray(data.properties)?data.properties:[];
  const occupancies=Array.isArray(data.occupancies)?data.occupancies:[];
  const payments=Array.isArray(data.payments)?data.payments:[];
- const visits=Array.isArray(data.visits)?data.visits:[];
  const active=occupancies.filter(o=>!o.released_at);
  const byProperty=new Map(properties.map(p=>[String(p.id),p]));
  const occupancyById=new Map(occupancies.map(o=>[String(o.id),o]));
@@ -137,7 +132,6 @@ function analyticsMarkup(data){
  const received=paidThisMonth.reduce((sum,p)=>sum+Number(p.total_amount||0),0);
  const awaiting=payments.filter(p=>String(p.status||"").toLowerCase()==="pending_verification");
  const pendingAmount=awaiting.reduce((sum,p)=>sum+Number(p.total_amount||0),0);
- const newVisits=visits.filter(v=>String(v.status||"").toLowerCase()==="pending");
  const cards=[
   ["Total properties",properties.length,"All active listings"],
   ["Available now",verifiedAvailable,"Verified and vacant"],
@@ -242,18 +236,12 @@ function analyticsMarkup(data){
   const moveOutLabel=moveOut&&Number.isFinite(moveOut.getTime())?" · expected out "+moveOut.toLocaleDateString("en-IN",{day:"numeric",month:"short"}):"";
   return '<div><span><b>'+insightEsc(occupancy.renter_name||"Active renter")+'</b><small>Active tenancy'+insightEsc(moveOutLabel)+'</small></span><strong>'+insightEsc(property?.title||property?.name||"Property")+'</strong></div>';
  }).join("");
- const visitRows=visits.slice(0,5).map(visit=>{
-  const raw=visit.visit_date||visit.created_at,parsed=raw?new Date(raw):null;
-  const when=parsed&&Number.isFinite(parsed.getTime())?parsed.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"Date not provided";
-  const property=byProperty.get(String(visit.property_id));
-  return '<div><span><b>'+insightEsc(visit.name||"Renter enquiry")+'</b><small>'+insightEsc(visit.status||"Status unavailable")+' · '+insightEsc(when)+'</small></span><strong>'+insightEsc(property?.title||property?.name||"Property enquiry")+'</strong></div>';
- }).join("");
  const rangeButtons=[["monthly","Monthly"],["quarterly","Quarterly"],["yearly","Yearly"]].map(row=>'<button type="button" data-insight-range="'+row[0]+'" aria-pressed="'+String(range===row[0])+'">'+row[1]+'</button>').join("");
  return '<div class="gdr-insight-kpi-grid">'+cards.map(card=>'<article class="gdr-insight-kpi"><span>'+insightEsc(card[0])+'</span><strong>'+insightEsc(card[1])+'</strong><small>'+insightEsc(card[2])+'</small></article>').join("")+'</div>'+
  '<div class="gdr-insight-two-col"><section class="gdr-insight-card"><div class="gdr-insight-card-head"><div><span>PORTFOLIO</span><h3>Property occupancy</h3></div><b>'+properties.length+'</b></div>'+donutMarkup+'</section>'+
  '<section class="gdr-insight-card"><div class="gdr-insight-card-head gdr-insight-revenue-head"><div><span>VERIFIED COLLECTIONS</span><h3>Revenue trend</h3></div><div class="gdr-insight-range-switch" role="group" aria-label="Revenue date range">'+rangeButtons+'</div></div><p class="gdr-insight-chart-summary">'+(paymentsUnavailable?"Payment history unavailable":insightMoney(revenueTotal)+" verified in selected period")+'</p>'+revenueChart+'</section></div>'+
  '<div class="gdr-insight-two-col"><section class="gdr-insight-card"><div class="gdr-insight-card-head"><div><span>RENTAL PERFORMANCE</span><h3>Expected and received</h3></div><b>₹</b></div>'+rentalBars+'</section>'+
- '<section class="gdr-insight-card"><div class="gdr-insight-card-head"><div><span>RENTERS & ENQUIRIES</span><h3>Account activity</h3></div><b>'+active.length+'</b></div><div class="gdr-insight-mini-list">'+(activeRenterRows||'<div class="gdr-insight-empty">No active renter records yet.</div>')+'</div><div class="gdr-insight-card-divider"></div><div class="gdr-insight-card-head"><div><span>VISIT REQUESTS</span><h3>Latest enquiries</h3></div><b>'+newVisits.length+'</b></div>'+(visitRows?'<div class="gdr-insight-mini-list">'+visitRows+'</div>':'<p class="gdr-insight-empty">No visit requests have been recorded yet.</p>')+'</section></div>'+
+ '<section class="gdr-insight-card"><div class="gdr-insight-card-head"><div><span>RENTERS & ENQUIRIES</span><h3>Account activity</h3></div><b>'+active.length+'</b></div><div class="gdr-insight-mini-list">'+(activeRenterRows||'<div class="gdr-insight-empty">No active renter records yet.</div>')+'</div>+'</section></div>'+
  '<section class="gdr-insight-card gdr-insight-full-card"><div class="gdr-insight-card-head"><div><span>LISTING BREAKDOWN</span><h3>Property-wise performance</h3></div><button type="button" data-insight-route="properties">Manage properties</button></div>'+(propertyRows?'<div class="gdr-insight-property-list">'+propertyRows+'</div>':'<p class="gdr-insight-empty">No property records are available yet.</p>')+'</section>'+
  ((data.errors||[]).length?'<p class="gdr-insight-partial">Some account data could not be loaded: '+insightEsc(data.errors.join(" · "))+'</p>':"");
 }
@@ -261,7 +249,7 @@ function analyticsMarkup(data){
 function notificationsMarkup(data){
  const store=notificationStore(),visible=data.notifications.filter(n=>!store.dismissed.includes(n.id)),unread=visible.filter(n=>!store.read.includes(n.id));
  return '<div class="gdr-insight-notification-toolbar"><div><strong>'+unread.length+' unread</strong><span>Updates are derived from existing owner records. Read/dismiss choices stay on this signed-in browser.</span></div><button type="button" data-insight-action="read-all" '+(unread.length?"":"disabled")+'>Mark all read</button></div>'+
- (visible.length?'<div class="gdr-insight-notification-list">'+visible.map(n=>{const read=store.read.includes(n.id);return '<article class="gdr-insight-notification '+(read?"is-read":"is-unread")+'"><span class="gdr-insight-notification-icon">'+({visit:"▣",payment:"₹",property:"⌂",renter:"♙",rent:"◷"}[n.type]||"•")+'</span><div class="gdr-insight-notification-copy"><b>'+insightEsc(n.title)+'</b><p>'+insightEsc(n.detail)+'</p><small>'+insightEsc(insightDate(n.when))+'</small></div><div class="gdr-insight-notification-actions">'+(!read?'<button type="button" data-insight-read="'+insightEsc(n.id)+'">Mark read</button>':'<span>Read</span>')+'<button type="button" data-insight-dismiss="'+insightEsc(n.id)+'" aria-label="Dismiss notification">Dismiss</button><button type="button" data-insight-route="'+insightEsc(n.route)+'">Open</button></div></article>';}).join("")+'</div>':'<div class="gdr-insight-empty"><strong>You\'re all caught up.</strong><p>New visit requests, payment submissions, property verification updates and upcoming renter dates will appear here when present in your records.</p></div>')+
+ (visible.length?'<div class="gdr-insight-notification-list">'+visible.map(n=>{const read=store.read.includes(n.id);return '<article class="gdr-insight-notification '+(read?"is-read":"is-unread")+'"><span class="gdr-insight-notification-icon">'+({visit:"▣",payment:"₹",property:"⌂",renter:"♙",rent:"◷"}[n.type]||"•")+'</span><div class="gdr-insight-notification-copy"><b>'+insightEsc(n.title)+'</b><p>'+insightEsc(n.detail)+'</p><small>'+insightEsc(insightDate(n.when))+'</small></div><div class="gdr-insight-notification-actions">'+(!read?'<button type="button" data-insight-read="'+insightEsc(n.id)+'">Mark read</button>':'<span>Read</span>')+'<button type="button" data-insight-dismiss="'+insightEsc(n.id)+'" aria-label="Dismiss notification">Dismiss</button><button type="button" data-insight-route="'+insightEsc(n.route)+'">Open</button></div></article>';}).join("")+'</div>':'<div class="gdr-insight-empty"><strong>You\'re all caught up.</strong><p>Payment submissions, property verification updates and upcoming renter dates will appear here when present in your records.</p></div>')+
  (data.errors.length?'<p class="gdr-insight-partial">Some account data could not be loaded: '+insightEsc(data.errors.join(" · "))+'</p>':'');
 }
 function ensureInsightsPanel(dash){
@@ -278,7 +266,7 @@ function ensureInsightsPanel(dash){
   if(action){const kind=action.dataset.insightAction;if(kind==="refresh"){await loadInsights(insightMode,true);}else if(kind==="read-all"){const store=notificationStore();store.read=(insightCache?.notifications||[]).map(n=>n.id);saveNotificationStore(store);renderInsightsPanel();}return;}
   if(read){const store=notificationStore();if(!store.read.includes(read.dataset.insightRead))store.read.push(read.dataset.insightRead);saveNotificationStore(store);renderInsightsPanel();return;}
   if(dismiss){const store=notificationStore();if(!store.dismissed.includes(dismiss.dataset.insightDismiss))store.dismissed.push(dismiss.dataset.insightDismiss);saveNotificationStore(store);renderInsightsPanel();return;}
-  if(route){const mode=route.dataset.insightRoute;if(mode==="payments"||mode==="renters")openExternal($("#ownerDashboard"),mode);else setMode($("#ownerDashboard"),mode==="properties"?"properties":"visits");}
+  if(route){const mode=route.dataset.insightRoute;if(mode==="payments"||mode==="renters")openExternal($("#ownerDashboard"),mode);else setMode($("#ownerDashboard"),"properties");}
  });}
  return panel;
 }
@@ -313,7 +301,6 @@ function ensureOwnerDashboardStatActions(dash){
   ["ownerPropertyCount","properties","Open all of your properties"],
   ["ownerAvailableCount","available","Show available properties"],
   ["ownerOccupiedCount","occupied","Show occupied properties"],
-  ["ownerPendingVisitCount","pending-visits","Show pending visit requests"]
  ];
  definitions.forEach(([counterId,action,label])=>{
   const counter=document.getElementById(counterId);
@@ -323,7 +310,7 @@ function ensureOwnerDashboardStatActions(dash){
   card.setAttribute("role","button");
   card.setAttribute("tabindex","0");
   card.setAttribute("aria-label",label);
-  card.setAttribute("aria-controls",action==="pending-visits"?"ownerVisitsContainer":"ownerPropertiesContainer");
+  card.setAttribute("aria-controls",action===""?"ownerVisitsContainer":"ownerPropertiesContainer");
  });
 }
 function ensureHome(dash){
@@ -335,7 +322,6 @@ function ensureHome(dash){
   '<button type="button" class="gdr-occ-card gdr-occ-pink" data-gdr-module="properties"><span class="gdr-occ-icon" aria-hidden="true">⌂</span><span class="gdr-occ-copy"><b>My Properties</b><small>Manage listings and availability</small><em><strong data-gdr-count="properties">0</strong> listed properties</em></span><span class="gdr-occ-arrow" aria-hidden="true">↗</span></button>'+
   '<button type="button" class="gdr-occ-card gdr-occ-rose" data-gdr-module="renters"><span class="gdr-occ-icon" aria-hidden="true">♙</span><span class="gdr-occ-copy"><b>Current Renters</b><small>Manage active tenants and tenancy</small><em><strong data-gdr-count="renters">0</strong> active renters</em></span><span class="gdr-occ-arrow" aria-hidden="true">↗</span></button>'+
   '<button type="button" class="gdr-occ-card gdr-occ-blue" data-gdr-module="payments"><span class="gdr-occ-icon" aria-hidden="true">₹</span><span class="gdr-occ-copy"><b>My Payments</b><small>Rent collection and UPI records</small><em>Payment management</em></span><span class="gdr-occ-arrow" aria-hidden="true">↗</span></button>'+
-  '<button type="button" class="gdr-occ-card gdr-occ-orange" data-gdr-module="visits"><span class="gdr-occ-icon" aria-hidden="true">▣</span><span class="gdr-occ-copy"><b>Visit Requests</b><small>Review and respond to enquiries</small><em><strong data-gdr-count="visits">0</strong> pending requests</em></span><span class="gdr-occ-arrow" aria-hidden="true">↗</span></button>'+
   '<button type="button" class="gdr-occ-card gdr-occ-teal" data-gdr-module="analytics"><span class="gdr-occ-icon" aria-hidden="true">▤</span><span class="gdr-occ-copy"><b>Owner Analytics</b><small>Portfolio, occupancy and income</small><em>Live account statistics</em></span><span class="gdr-occ-arrow" aria-hidden="true">↗</span></button>'+
   '<button type="button" class="gdr-occ-card gdr-occ-teal gdr-occ-notifications" data-gdr-module="notifications"><span class="gdr-occ-icon" aria-hidden="true">♢</span><span class="gdr-occ-copy"><b>Notifications</b><small>Enquiries, payments and due dates</small><em><strong data-gdr-count="notifications">0</strong> unread updates</em></span><span class="gdr-occ-arrow" aria-hidden="true">↗</span></button>'+
   '</div>';
@@ -357,9 +343,8 @@ function ensureHome(dash){
  return {home,header};
 }
 function setMode(dash,mode){
- if(mode==="home"||mode==="visits")dash.dataset.gdrOwnerVisitFilter="all";
  const {home,header}=ensureHome(dash);
- dash.classList.remove("gdr-owner-mode-home","gdr-owner-mode-properties","gdr-owner-mode-visits","gdr-owner-mode-analytics","gdr-owner-mode-notifications");
+ dash.classList.remove("gdr-owner-mode-home","gdr-owner-mode-properties","gdr-owner-mode-analytics","gdr-owner-mode-notifications");
  dash.classList.add("gdr-owner-mode-"+mode);
  home.hidden=mode!=="home";header.hidden=mode==="home";
  const insightPanel=ensureInsightsPanel(dash);
@@ -450,35 +435,6 @@ function refreshOwnerPropertyFilter(dash){
  if(empty.textContent!==emptyMessage)empty.textContent=emptyMessage;
  empty.hidden=false;
 }
-function refreshOwnerVisitFilter(dash){
- const container=dash&&dash.querySelector("#ownerVisitsContainer");
- if(!container)return;
- const selected=dash.dataset.gdrOwnerVisitFilter==="pending"?"pending":"all";
- const cards=Array.from(container.querySelectorAll(".premium-visit-card"));
- let visible=0;
- cards.forEach(card=>{
-  const status=card.querySelector(".premium-visit-status");
-  const match=selected==="all"||status?.classList.contains("pending");
-  card.hidden=!match;
-  card.setAttribute("aria-hidden",match?"false":"true");
-  if(match)visible++;
- });
- let empty=container.querySelector("[data-gdr-visit-filter-empty]");
- if(!empty){
-  empty=document.createElement("p");
-  empty.className="dashboard-empty gdr-owner-visit-filter-empty";
-  empty.dataset.gdrVisitFilterEmpty="1";
-  empty.setAttribute("role","status");
-  empty.hidden=true;
-  container.appendChild(empty);
- }
- const noRequests=Array.from(container.children).find(child=>child.tagName==="P"&&/no visit requests yet/i.test(child.textContent||""));
- const loadIssue=cards.length===0&&/unable to load|unable to verify|could not load|failed/i.test(container.textContent||"");
- const showEmpty=selected==="pending"&&visible===0&&!loadIssue;
- if(noRequests)noRequests.hidden=showEmpty;
- empty.hidden=!showEmpty;
- if(showEmpty&&empty.textContent!=="No pending visit requests right now.")empty.textContent="No pending visit requests right now.";
-}
 function applyOwnerDashboardStatAction(dash,action){
  if(!dash)return;
  if(action==="properties"||action==="available"||action==="occupied"){
@@ -487,22 +443,15 @@ function applyOwnerDashboardStatAction(dash,action){
   refreshOwnerPropertyFilter(dash);
   return;
  }
- if(action==="pending-visits"){
-  setMode(dash,"visits");
-  dash.dataset.gdrOwnerVisitFilter="pending";
-  refreshOwnerVisitFilter(dash);
- }
 }
 function updateCounts(dash){
- const p=countText("ownerPropertyCount"),v=countText("ownerPendingVisitCount");
- const pc=$('[data-gdr-count="properties"]',dash),rc=$('[data-gdr-count="renters"]',dash),vc=$('[data-gdr-count="visits"]',dash);
+ const p=countText("ownerPropertyCount");
+ const pc=$('[data-gdr-count="properties"]',dash),rc=$('[data-gdr-count="renters"]',dash);
  // Avoid replacing an identical text node: this module observes dashboard mutations,
  // so unconditional textContent writes can retrigger its own MutationObserver forever.
  setTextIfChanged(pc,p);
  setTextIfChanged(rc,renterCount());
- setTextIfChanged(vc,v);
  refreshOwnerPropertyFilter(dash);
- refreshOwnerVisitFilter(dash);
  refreshNotificationBadge();
 }
 function openExternal(dash,module){
@@ -568,7 +517,7 @@ function bind(dash){
   const card=e.target.closest("[data-gdr-module]");
   if(card&&dash.contains(card)){
    e.preventDefault();const m=card.dataset.gdrModule;
-   if(m==="properties"||m==="visits"||m==="analytics"||m==="notifications")setMode(dash,m);else openExternal(dash,m);
+   if(m==="properties"||m==="analytics"||m==="notifications")setMode(dash,m);else openExternal(dash,m);
    return;
   }
   if(e.target.closest("[data-gdr-owner-home]")){e.preventDefault();setMode(dash,"home");}
@@ -598,7 +547,7 @@ function styles(){
  link.media="all";
 }
 function hasRelevantOwnerMutation(records){
- const selector="#ownerPropertyCount,#ownerPendingVisitCount,#ownerPropertiesContainer,#ownerVisitsContainer,#ownerOccupancyContainer";
+ const selector="#ownerPropertyCount,#ownerPropertiesContainer,#ownerOccupancyContainer";
  return records.some(record=>{
   let target=record.target;
   if(target&&target.nodeType!==1)target=target.parentElement;
@@ -644,5 +593,5 @@ window.addEventListener("click",function(event){
  event.stopImmediatePropagation();
  setMode(dash,"home");
 },true);
-window.GDROwnerCommandCenter={refresh:init,showHome:function(){const d=$("#ownerDashboard");if(d)setMode(d,"home");},showProperties:function(filter){const d=$("#ownerDashboard");if(!d)return;d.dataset.gdrOwnerPropertyFilter=["all","available","occupied"].includes(filter)?filter:"all";setMode(d,"properties");refreshOwnerPropertyFilter(d);},showPendingVisits:function(){const d=$("#ownerDashboard");if(!d)return;setMode(d,"visits");d.dataset.gdrOwnerVisitFilter="pending";refreshOwnerVisitFilter(d);}};
+window.GDROwnerCommandCenter={refresh:init,showHome:function(){const d=$("#ownerDashboard");if(d)setMode(d,"home");},showProperties:function(filter){const d=$("#ownerDashboard");if(!d)return;d.dataset.gdrOwnerPropertyFilter=["all","available","occupied"].includes(filter)?filter:"all";setMode(d,"properties");refreshOwnerPropertyFilter(d);}};
 })();
