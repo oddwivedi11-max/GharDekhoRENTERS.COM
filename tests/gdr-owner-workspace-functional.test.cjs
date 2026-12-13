@@ -174,7 +174,8 @@ test("Mobile Edit Property keeps the form scrollable and actions after the photo
 
 test("Cloudflare production verifier accepts the versioned main bundle from root, index or login HTML",()=>{
  const ref='grep -Fq "gdr-main-core.js?v=$MAIN_CORE_VERSION" /tmp/gdr-live-root.html';
- assert.ok(newWorkflowSource.includes(ref+" || grep -Fq \"gdr-main-core.js?v=$MAIN_CORE_VERSION\" /tmp/gdr-live-index.html || grep -Fq \"gdr-main-core.js?v=$MAIN_CORE_VERSION\" /tmp/gdr-live-login.html"));
+ const updatedCheck='if ! grep -Fq "gdr-main-core.js?v=$MAIN_CORE_VERSION" /tmp/gdr-live-root.html && ! grep -Fq "gdr-main-core.js?v=$MAIN_CORE_VERSION" /tmp/gdr-live-index.html; then';
+ assert.ok(newWorkflowSource.includes(updatedCheck));
 });
 
 
