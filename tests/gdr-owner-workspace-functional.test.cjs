@@ -240,10 +240,10 @@ test("Owner inventory loading, empty and error states are implemented with respo
 });
 
 test("Owner dashboard stylesheet cache version is synchronized with the Cloudflare deployment verifier",()=>{
- assert.match(controller,/gdr-owner-command-center\.css\?v=20261213-owner-inventory3/);
+ assert.match(controller,/gdr-owner-command-center\.css\?v=20261213-direct-owner-contact1/);
  assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix/);
  assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix\.js\?v=20261213-direct-owner-contact1/);
- assert.match(newWorkflowSource,/gdr-owner-command-center\.css\?v=20261213-owner-inventory3/);
+ assert.match(newWorkflowSource,/gdr-owner-command-center\.css\?v=20261213-direct-owner-contact1/);
 });
 
 test("Owner property filter does not leave a blank dashed placeholder in the normal inventory view",()=>{
