@@ -189,8 +189,8 @@ test("My Properties inventory is paginated, owner-scoped, ordered consistently a
 });
 
 test("Owner portfolio metrics and verification labels are derived from saved property fields",()=>{
- assert.match(core,/ownerPropertiesCache\.filter\(property => String\(property\.verification_status \|\| ""\)\.toLowerCase\(\) === "pending"\)/);
- assert.match(core,/ownerPropertiesCache\.filter\(property => String\(property\.verification_status \|\| ""\)\.toLowerCase\(\) === "verified"\)/);
+ assert.match(core,/rows.filter\(property => String\(property\.verification_status \|\| ""\)\.toLowerCase\(\) === "pending"\)/);
+ assert.match(core,/rows.filter\(property => String\(property\.verification_status \|\| ""\)\.toLowerCase\(\) === "verified"\)/);
  assert.match(core,/property\.verification_status/);
  assert.match(core,/Verified by GDR/);
  assert.match(core,/Pending GDR verification/);
@@ -236,7 +236,7 @@ test("Owner inventory loading, empty and error states are implemented with respo
 
 test("Owner dashboard stylesheet cache version is synchronized with the Cloudflare deployment verifier",()=>{
  assert.match(controller,/gdr-owner-command-center\.css\?v=20261213-owner-inventory1/);
- assert.match(newWorkflowSource,/gdr-owner-command-center\.hotfix/);
+ assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix/);
  assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix\.js\?v=20261213-owner-inventory1/);
  assert.match(newWorkflowSource,/gdr-owner-command-center\.css\?v=20261213-owner-inventory1/);
 });
