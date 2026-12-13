@@ -124,7 +124,7 @@ test("Property Studio drafts never persist address, PIN or precise coordinates",
  
 test("Studio layout is loaded from a separately deployed text fragment asset", () => {
   assert.match(studio, /gdr-property-studio\.txt\?v=\"\+VERSION/);
-  assert.match(studio, /const VERSION="20261212-auto-pin-nearby-confirm1"/);
+  assert.match(studio, /const VERSION="20261213-owner-phone-multi-listing1"/);
   assert.ok(read("assets/gdr-property-studio.txt").includes('<section class="gdr-studio-panel" data-gdr-studio-panel="4" hidden>'));
   assert.doesNotMatch(read("assets/gdr-property-studio.txt"), /^\s*data-gdr-studio-panel="4" hidden>/m);
   assert.match(read("assets/gdr-property-studio.txt"), /gdrStudioPhotoFiles/);
@@ -449,4 +449,13 @@ test("Top step tabs open the exact selected page while Next and Publish retain v
   assert.match(publish,/for\(let i=0;i<4;i\+\+\)/);
   assert.match(publish,/validateStep\(i,\{strictLocation:true\}\)/);
   assert.match(studioCss,/\.gdr-studio-step:focus-visible/);
+});
+
+test("Successful listing offers a same-account Register Another Property action",()=>{
+ assert.match(studio,/id="gdrStudioAddAnotherProperty"/);
+ assert.match(studio,/Register Another Property/);
+ assert.match(studio,/await returnToOwnerDashboard\(false\);\s*await open\(\)/);
+ assert.match(studio,/function resetNewListing\(preserveDraft\)/);
+ assert.match(studio,/state.submissionId=uuid()/);
+ assert.match(studio,/owner_publish_property_studio/);
 });

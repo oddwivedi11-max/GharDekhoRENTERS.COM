@@ -74,8 +74,8 @@ jobs:
               ("gdr-map-experience.css", "20261212-owner-exact-location1"),
               ("gdr-main-core.js", main_core_version),
               ("gdr-auth-unified.js", "20261211-auth-unified1"),
-              ("gdr-property-studio.js", "20261212-auto-pin-nearby-confirm1"),
-              ("gdr-property-studio.css", "20261212-owner-nearby-shortlist1"),
+              ("gdr-property-studio.js", "20261213-owner-phone-multi-listing1"),
+              ("gdr-property-studio.css", "20261213-owner-multi-listing1"),
               ("gdr-owner-property-archive.js", "20261109-soft-archive1"),
           ]
           for asset, version in assets:
@@ -85,7 +85,7 @@ jobs:
               if count != expected_count:
                   raise SystemExit("Could not safely version existing asset: " + asset)
           # Publish one authoritative Property Studio stylesheet link.
-          new_studio_css = '/assets/gdr-property-studio.css?v=20261212-owner-nearby-shortlist1'
+          new_studio_css = '/assets/gdr-property-studio.css?v=20261213-owner-multi-listing1'
           source, removed_studio_links = re.subn(
               r'(?m)^\s*<link rel="stylesheet" href="/assets/gdr-property-studio\.css(?:\?v=[^"]*)?">\s*\n?',
               '',
@@ -113,6 +113,8 @@ jobs:
           PYTHONPYCACHEPREFIX=/tmp/gdr-pycache python3 -m py_compile scripts/rehydrate-gdr-main-core.py scripts/extract-gdr-main-core.py scripts/patch-owner-dashboard-refresh.py scripts/patch-property-studio.py scripts/patch-auth-login-flow.py
           node --check assets/gdr-auth-unified.js
           node --test tests/gdr-auth-unified.test.cjs
+          node --check tests/gdr-phone-login.test.cjs
+          node --test tests/gdr-phone-login.test.cjs
           node --check assets/gdr-property-studio.js
           node --test tests/gdr-property-studio-voice.test.cjs
           node --check assets/gdr-rental-suite.js

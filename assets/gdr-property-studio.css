@@ -517,3 +517,14 @@ html:has(#ownerDashboard),body:has(#ownerDashboard){scroll-behavior:smooth}
  .gdr-studio-category-icon{width:40px;height:40px}
  .gdr-studio-name-counter{align-items:flex-start;flex-direction:column}
 }
+
+/* Clear same-account multi-listing action on a successful submission. */
+.gdr-studio-success .gdr-studio-success-add-another{
+ background:#e9f2eb!important;
+ border-color:#9bb6a0!important;
+ color:#194a32!important;
+ margin-right:8px;
+}
+.gdr-studio-success .gdr-studio-success-add-another:hover{
+ background:#dcebdd!important;
+}

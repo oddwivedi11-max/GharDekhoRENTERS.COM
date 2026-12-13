@@ -38,6 +38,9 @@ test("changing Owner/Renter while signing up does not force the Login tab", () =
 test("password login authenticates with email and password and retries profile loading", () => {
   const source = functionSource("async function loginUser()", "// Keep auth actions available");
   assert.match(source, /signInWithPassword\(\{ email, password \}\)/);
+  assert.match(source, /functions\.invoke\("phone-password-login"/);
+  assert.match(source, /auth\.setSession\(\{/);
+  assert.match(source, /const isPhoneLogin/);
   assert.equal((source.match(/loadOwnProfileWithRetry\(\)/g) || []).length, 2);
   assert.match(source, /This email already has a Renter account/);
   assert.match(source, /window\.confirm\(/);
