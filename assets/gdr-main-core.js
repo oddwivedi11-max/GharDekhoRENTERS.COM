@@ -4537,6 +4537,10 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                                 <span class="detail-meta-value">${escapeHtml(formatPropertyLocation(property.location || property.address || "Not specified"))}</span>
                             </div>
                             <div class="detail-meta-item">
+                                <span class="detail-meta-label">Full address</span>
+                                <span class="detail-meta-value">${escapeHtml(property.address || property.location || "Address not provided")}</span>
+                            </div>
+                            <div class="detail-meta-item">
                                 <span class="detail-meta-label">Stay type</span>
                                 <span class="detail-meta-value">${property.property_type === "apartment" ? "Apartment / Flat" : property.property_type === "independent_house" ? "Independent House" : property.property_type === "villa" ? "Villa" : property.property_type === "other" ? "Other" : property.listing_type === "pg" ? "🛏️ PG" : property.listing_type === "hostel" ? "🏫 Hostel" : "🏠 Home"}</span>
                             </div>
