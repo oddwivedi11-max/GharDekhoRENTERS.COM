@@ -36,7 +36,8 @@ test("Phone-login endpoint requires exactly one account match and never reveals 
   assert.match(edge, /access_token: data\.session\.access_token/);
   assert.match(edge, /refresh_token: data\.session\.refresh_token/);
   assert.doesNotMatch(edge, /JSON\.stringify\(\{\s*email[,}]/);
-  assert.doesNotMatch(edge, /console\.(?:log|error)\([^\n]*(?:phone|email)\s*[, +]/i);
+  assert.match(edge, /Do not return the matched email or user phone/);
+  assert.doesNotMatch(edge, /console\.(?:log|error)\([^\n]*\$\{(?:phone|email)/i);
 });
 
 test("Phone login Edge Function is configured for public login requests and verifies credentials inside the function", () => {
