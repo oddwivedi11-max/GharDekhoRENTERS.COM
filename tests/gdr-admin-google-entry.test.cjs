@@ -15,6 +15,7 @@ test('Google-discoverable admin login remains reachable through stable URLs', ()
   const headers = read('_headers');
 
   for (const route of [
+    '/admin/ /admin/index.html 200',
     '/admin /admin/ 301',
     '/admin/control /admin/control.html 301',
     '/admin/control/ /admin/control.html 301',
@@ -44,5 +45,6 @@ test('Google-discoverable admin login remains reachable through stable URLs', ()
   assert.ok(login.includes('<h1>GharDekho Renters<br><em>Admin Login</em></h1>'));
   assert.ok(login.includes('<h2>Admin Login</h2>'));
   assert.ok(login.includes('signInWithPassword'));
+  assert.ok(!login.includes('ensureSupabaseClient().catch(()=>{})'), 'Admin login must not preload a third-party SDK before first paint.');
   assert.ok(login.includes('window.location.replace("/admin/control.html?auth=1&admin_session=1")'));
 });
