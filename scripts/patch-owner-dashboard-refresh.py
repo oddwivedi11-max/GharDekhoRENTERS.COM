@@ -60,6 +60,12 @@ def replace_once(old, new, label):
         ) and "async function fetchOwnerInventoryRows(ownerId)" in source and 'rpc("get_my_owner_properties")' in source:
             print(f"Already applied by the paginated owner inventory helper: {label}")
             return
+        if label == "owner profile fallback in My Properties" and "async function fetchOwnerInventoryRows(ownerId)" in source and "getMyOwnerProfileShared()" in source and "fallbackOwner" in source:
+            print(f"Already handled by the current owner inventory loader: {label}")
+            return
+        if label == "prevent property action clicks from bubbling into image/file controls" and ".owner-view-property-btn" in source and "event.stopImmediatePropagation();" in source and ".owner-edit-property-btn" in source and ".owner-delete-property-btn" in source:
+            print(f"Already handled by the current owner card action handlers: {label}")
+            return
         raise SystemExit(f"Stopped safely for {label}: original and corrected text not found")
     if count != 1:
         raise SystemExit(f"Stopped safely for {label}: expected 1 original match, found {count}")
