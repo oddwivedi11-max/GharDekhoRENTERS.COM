@@ -10,6 +10,7 @@ const patcher = read("scripts/patch-auth-login-flow.py");
 const html = read("index.html");
 const edge = read("supabase/functions/phone-password-login/index.ts");
 const migration = read("supabase/migrations/20261213132500_owner_phone_login_multi_property_support.sql");
+const functionConfig = read("supabase/config.toml");
 const studio = read("assets/gdr-property-studio.js");
 
 test("Login accepts a registered email or Indian phone number and restores the normal Supabase session", () => {
@@ -36,6 +37,12 @@ test("Phone-login endpoint requires exactly one account match and never reveals 
   assert.match(edge, /refresh_token: data\.session\.refresh_token/);
   assert.doesNotMatch(edge, /JSON\.stringify\(\{\s*email[,}]/);
   assert.doesNotMatch(edge, /console\.(?:log|error)\([^\n]*(?:phone|email)\s*[, +]/i);
+});
+
+test("Phone login Edge Function is configured for public login requests and verifies credentials inside the function", () => {
+  assert.match(functionConfig, /\[functions\.phone-password-login\]/);
+  assert.match(functionConfig, /verify_jwt = false/);
+  assert.match(edge, /SUPABASE_SERVICE_ROLE_KEY/);
 });
 
 test("Phone-login endpoint normalizes Indian numbers and limits browser origins", () => {
