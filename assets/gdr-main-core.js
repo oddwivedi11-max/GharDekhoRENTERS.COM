@@ -6159,10 +6159,38 @@ async function loadOwnerCurrentRenters(properties) {
     const container = document.getElementById("ownerOccupancyContainer");
     if (!container) return;
 
+    const ownerPropertiesForFallback = Array.isArray(properties) ? properties : [];
     const { data: rows, error } = await supabaseClient.rpc("get_my_current_renters");
     if (error) {
         console.error("Current renters error:", error);
-        container.innerHTML = '<p class="dashboard-empty">Unable to load current renters right now.</p>';
+        container.innerHTML = '<p class="dashboard-empty">Unable to load current renters right now. Property availability could not be refreshed.</p>';
+        ownerPropertiesForFallback.forEach(property => {
+            const card = document.querySelector('.owner-property-premium-card[data-property-id="' + CSS.escape(String(property.id)) + '"]');
+            if (!card) return;
+            const badge = card.querySelector(".owner-property-photo-badge");
+            if (badge) {
+                badge.textContent = "Availability unavailable";
+                badge.className = "owner-property-photo-badge unknown";
+            }
+            const bottom = card.querySelector(".owner-property-status-text");
+            if (bottom) {
+                bottom.textContent = "Status unavailable";
+                bottom.className = "owner-property-status-text unknown";
+            }
+            const occupancy = card.querySelector(".owner-occupancy-inline");
+            if (occupancy) {
+                occupancy.dataset.liveStatus = "unknown";
+                occupancy.innerHTML = '<span class="gd-live-occupancy-label">Live tenancy could not be checked. Retry by refreshing the dashboard.</span>';
+            }
+        });
+        ["ownerAvailableCount", "ownerOccupiedCount"].forEach(id => {
+            const element = document.getElementById(id);
+            if (element) element.textContent = "—";
+        });
+        ["available", "occupied"].forEach(key => {
+            const element = document.querySelector('#gdrOwnerInventorySummary [data-inventory-count="' + key + '"]');
+            if (element) element.textContent = "—";
+        });
         return;
     }
 
@@ -6186,39 +6214,45 @@ async function loadOwnerCurrentRenters(properties) {
         // admin verification. Verification and occupancy are separate states.
         // A property with no active renter is vacant even while verification
         // is still pending.
-        const effective = type === "home"
-            ? (hasActive ? "occupied" : "available")
-            : (hasActive && Number(property.available_beds || 0) <= 0
-                ? "occupied"
-                : hasActive
-                    ? "partially_occupied"
-                    : "available");
+        const isVacatingSoon = property.status === "soon_available" && hasActive;
+        const effective = isVacatingSoon
+            ? "soon_available"
+            : type === "home"
+                ? (hasActive ? "occupied" : "available")
+                : (hasActive && Number(property.available_beds || 0) <= 0
+                    ? "occupied"
+                    : hasActive
+                        ? "partially_occupied"
+                        : "available");
 
-        if (effective === "occupied") occupiedCount++;
+        if (effective === "occupied" || effective === "soon_available") occupiedCount++;
         if (effective === "available" || effective === "partially_occupied") availableCount++;
 
         const propertyCard = document.querySelector('.owner-property-premium-card[data-property-id="'+CSS.escape(String(property.id))+'"]');
         if (propertyCard) {
             const isOccupied = effective === "occupied" || effective === "partially_occupied";
+            const isSoon = effective === "soon_available";
             const statusText = effective === "occupied"
                 ? "OCCUPIED"
                 : effective === "partially_occupied"
                     ? "PARTIALLY OCCUPIED"
-                    : "VACANT";
+                    : isSoon
+                        ? "VACATING SOON"
+                        : "VACANT";
+            const statusClass = isOccupied ? "occupied" : isSoon ? "soon" : "available";
 
-            // Keep the property card itself in sync with the live occupancy
-            // result. Do not rely on the properties.status value for display,
-            // because that value can lag behind the active rental record.
+            // Live tenancy records are authoritative for occupancy. GDR verification
+            // remains a separate badge and is never overwritten by this update.
             const photoBadge = propertyCard.querySelector(".owner-property-photo-badge");
             if (photoBadge) {
                 photoBadge.textContent = statusText;
-                photoBadge.className = "owner-property-photo-badge " + (isOccupied ? "occupied" : "available");
+                photoBadge.className = "owner-property-photo-badge " + statusClass;
             }
 
             const bottomStatus = propertyCard.querySelector(".owner-property-status-text");
             if (bottomStatus) {
                 bottomStatus.textContent = statusText;
-                bottomStatus.className = "owner-property-status-text " + (isOccupied ? "occupied" : "vacant");
+                bottomStatus.className = "owner-property-status-text " + (isOccupied ? "occupied" : isSoon ? "soon" : "vacant");
             }
 
             const occupancyEl = propertyCard.querySelector(".owner-occupancy-inline");
@@ -6228,7 +6262,9 @@ async function loadOwnerCurrentRenters(properties) {
                     ? '<button type="button" class="gd-live-occupancy-btn occupied" disabled>● OCCUPIED</button><span class="gd-live-occupancy-label">Currently rented</span>'
                     : effective === "partially_occupied"
                         ? '<button type="button" class="gd-live-occupancy-btn occupied" disabled>● PARTIALLY OCCUPIED</button><span class="gd-live-occupancy-label">Some beds occupied</span>'
-                        : '<button type="button" class="gd-live-occupancy-btn vacant" disabled>● VACANT</button><span class="gd-live-occupancy-label">Available to rent</span>';
+                        : isSoon
+                            ? '<button type="button" class="gd-live-occupancy-btn soon" disabled>● VACATING SOON</button><span class="gd-live-occupancy-label">A move-out notice is active</span>'
+                            : '<button type="button" class="gd-live-occupancy-btn vacant" disabled>● VACANT</button><span class="gd-live-occupancy-label">No active tenancy</span>';
             }
         }
     });
@@ -6237,6 +6273,10 @@ async function loadOwnerCurrentRenters(properties) {
     const ownerOccupiedCountEl = document.getElementById("ownerOccupiedCount");
     if (ownerAvailableCountEl) ownerAvailableCountEl.textContent = String(availableCount);
     if (ownerOccupiedCountEl) ownerOccupiedCountEl.textContent = String(occupiedCount);
+    const summaryAvailable = document.querySelector('#gdrOwnerInventorySummary [data-inventory-count="available"]');
+    const summaryOccupied = document.querySelector('#gdrOwnerInventorySummary [data-inventory-count="occupied"]');
+    if (summaryAvailable) summaryAvailable.textContent = String(availableCount);
+    if (summaryOccupied) summaryOccupied.textContent = String(occupiedCount);
 
     window.__gdCurrentRenters = activeRows.map(row => ({
         ...row,
