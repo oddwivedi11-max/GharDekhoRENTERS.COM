@@ -571,7 +571,7 @@ function bind(dash){
  });
 }
 function styles(){
- const href="/assets/gdr-owner-command-center.css?v=20261213-owner-inventory1";
+ const href="/assets/gdr-owner-command-center.css?v=20261213-owner-inventory2";
  let link=$("#gdrOwnerCommandCenterStyle");
  if(!link){
   link=document.querySelector('link[rel="stylesheet"][href*="gdr-owner-command-center.css"]');
