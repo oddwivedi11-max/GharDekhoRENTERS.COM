@@ -25,6 +25,31 @@ jobs:
         with:
           persist-credentials: true
 
+      - name: Configure Geoapify browser autocomplete key
+        env:
+          GEOAPIFY_API_KEY: ${{ secrets.GEOAPIFY_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          key = os.environ.get("GEOAPIFY_API_KEY", "").strip()
+          if not key:
+              raise SystemExit(
+                  "Missing GEOAPIFY_API_KEY GitHub Actions secret. "
+                  "Add it in Settings > Secrets and variables > Actions."
+              )
+
+          config = Path("assets/gdr-location-config.js")
+          config.write_text(
+              "/* Generated during deployment from the restricted browser-key secret. */\n"
+              "window.GDR_GEOAPIFY_API_KEY = " + json.dumps(key) + ";\n",
+              encoding="utf-8",
+          )
+          print("Geoapify browser autocomplete key configured.")
+          PY
+
       - name: Prepare main app bundle for legacy patch scripts
         run: python3 scripts/rehydrate-gdr-main-core.py
 

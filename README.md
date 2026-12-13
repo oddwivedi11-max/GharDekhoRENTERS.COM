@@ -27,3 +27,13 @@ A second GitHub Pages workflow exists. Verify which deployment actually serves t
 ## Database
 
 The Supabase schema and policies are not fully represented by the repository migrations. Inspect current production definitions read-only first. Prepare database changes as migrations and obtain approval before applying them to production.
+
+## Location search providers
+
+The renter map, owner map picker, and Property Studio share the same place-autocomplete function. The Leaflet/OpenStreetMap map implementation is independent and is not replaced by the search provider.
+
+- Configure a Geoapify Address Autocomplete browser key in `assets/gdr-location-config.js` to use Geoapify first.
+- Restrict the key to the production HTTP referrers and to the Address Autocomplete API; configure daily quotas.
+- The Geoapify free plan currently advertises 3,000 credits per day, no credit card, and a 5 requests/second limit. Geoapify attribution is displayed with its suggestions.
+- When the key is absent, invalid, over quota, or returns no India results, the existing Photon/OpenStreetMap search remains the fallback.
+- Geoapify free-tier availability is quota-limited; it is not an unlimited or guaranteed-uptime service.

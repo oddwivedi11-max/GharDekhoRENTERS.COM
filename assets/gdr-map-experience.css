@@ -944,3 +944,6 @@ body.gdr-owner-nearby-open> :not(#gdrOwnerNearbyExperience){display:none!importa
 .gd-owner-edit-location small{display:block;color:#61756c;font-size:11px;line-height:1.45}
 .gd-owner-edit-location button{justify-self:start;min-height:40px}
 @media(max-width:620px){.gd-owner-edit-location .gd-editor-grid{grid-template-columns:1fr 1fr}#gdrOwnerMapPicker.gdr-owner-map-picker--edit-modal{padding:10px!important;border-radius:14px!important}.gd-owner-edit-location button{width:100%}}
+
+.gdr-map-suggestion-attribution{padding:7px 10px 5px;color:#71817b;font-size:10px;line-height:1.35;border-top:1px solid #edf2ef;margin-top:4px}
+.gdr-map-suggestion-attribution a{color:#08745e;font-weight:800;text-decoration:underline;text-underline-offset:2px}
