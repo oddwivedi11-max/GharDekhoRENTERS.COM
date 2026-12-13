@@ -388,7 +388,7 @@
     const copy=node("div","");
     copy.append(node("h4","",p.title||p.name||"Rental property"),node("p","",[p.location,p.address].filter(Boolean).join(", ")||"Location details available"),node("p","gdr-map-rent",money(p.rent)+" / month"));
     const meta=[p.bhk?p.bhk+" BHK":"",p.furnishing||"",p.listing_type&&p.listing_type!=="home"?p.listing_type.toUpperCase():"Home",Number.isFinite(p.gdrDistanceKm)?p.gdrDistanceKm.toFixed(1)+" km away":""].filter(Boolean).join(" · ");
-    copy.append(node("p","",meta));if(Number.isFinite(Number(p.gdrMatchScore)))copy.append(node("p","gdr-map-match-score",p.gdrMatchScore+"% preference match"));copy.append(node("p","",statusOf(p)+" · "+(p.owner_verified?"Verified owner":"Owner verification pending")+" · Owner contact is shared only through the approved visit flow."));
+    copy.append(node("p","",meta));if(Number.isFinite(Number(p.gdrMatchScore)))copy.append(node("p","gdr-map-match-score",p.gdrMatchScore+"% preference match"));copy.append(node("p","",statusOf(p)+" · "+(p.owner_verified?"Verified owner":"Owner verification pending")+" · Owner contact is shown directly on GDR-verified vacant listings."));
     main.append(img,copy);
     const actions=node("div","gdr-map-preview-actions"),details=node("button","gdr-map-details-btn","View details"),favorite=node("button","gdr-map-details-btn","♡ Save"),compare=node("button","gdr-map-compare-btn","＋ Compare"),close=node("button","gdr-map-dismiss-btn","Close");
     details.type="button";details.addEventListener("click",()=>{
@@ -449,7 +449,7 @@
     selectProperty(p,false);
     if(typeof window.openPropertyDetails==="function"){window.openPropertyDetails(p.id);return;}
     if(typeof window.openPropertyDetailsModal==="function"){window.openPropertyDetailsModal(p.id);return;}
-    if(requestContact)setStatus("Owner contact is shared through the approved visit/request flow. Open View details to continue.");
+    if(requestContact)setStatus("Open property details to see direct owner contact when the listing is GDR-verified and vacant.");
   }
   function renderList(rows){
     const panel=$("gdrMapListPanel");if(!panel)return;panel.replaceChildren();
@@ -478,7 +478,7 @@
       const actions=node("div","gdr-map-list-actions");
       const details=node("button","gdr-map-list-action gdr-map-list-action-primary","View details");
       details.type="button";details.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openMapResultDetails(p,false);});
-      const contact=node("button","gdr-map-list-action","Contact / request visit");
+      const contact=node("button","gdr-map-list-action","Contact owner");
       contact.type="button";contact.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openMapResultDetails(p,true);});
       actions.append(details,contact);item.append(b,actions);panel.append(item);
     });
