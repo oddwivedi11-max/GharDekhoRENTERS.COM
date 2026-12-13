@@ -19,10 +19,9 @@ test("Nearby Homes uses the actual owner nearby launcher as its fallback",()=>{
  assert.match(rental,/gdr-map-experience\.js\?owner-nearby-retry=1/);
 });
 
-test("properties and visits views hide dashboard-only payment and nearby launch cards",()=>{
+test("the properties view hides dashboard-only payment and nearby launch cards",()=>{
  assert.match(styles,/gdr-owner-mode-properties>#gdrPaymentsOpen/);
  assert.match(styles,/gdr-owner-mode-properties>#gdrOwnerNearbyCard/);
- assert.match(styles,/gdr-owner-mode-visits>#gdrPaymentsOpen/);
 });
 
 test("owner shortcuts use distinct colour treatments with a forest-green workspace",()=>{
@@ -38,7 +37,6 @@ test("owner Nearby Properties has one launch card, not a second command-centre s
  assert.doesNotMatch(controller,/data-gdr-module="nearby"/);
  assert.match(rental,/function addOwnerNearbyAction\(\)/);
  assert.match(styles,/gdr-owner-mode-properties>#gdrOwnerNearbyCard/);
- assert.match(styles,/gdr-owner-mode-visits>#gdrOwnerNearbyCard/);
 });
 
 
@@ -55,13 +53,12 @@ test("workspace heading uses the requested high-contrast premium palette",()=>{
  assert.match(styles,/font-size:clamp\(32px,3\.1vw,38px\)/);
 });
 
-test("the four top owner summary cards expose accessible click and keyboard actions",()=>{
+test("the three property summary cards expose accessible click and keyboard actions",()=>{
  assert.match(controller,/function ensureOwnerDashboardStatActions\(dash\)/);
  for(const [counter,action] of [
   ["ownerPropertyCount","properties"],
   ["ownerAvailableCount","available"],
-  ["ownerOccupiedCount","occupied"],
-  ["ownerPendingVisitCount","pending-visits"]
+  ["ownerOccupiedCount","occupied"]
  ]){
   assert.match(controller,new RegExp('\\["'+counter+'","'+action+'"'));
  }
@@ -79,13 +76,13 @@ test("My Properties, Available and Occupied top cards open the matching inventor
  assert.match(controller,/data-gdr-owner-property-filter/);
 });
 
-test("Pending Visits top card opens only pending requests without changing the other visit shortcuts",()=>{
- assert.match(controller,/function refreshOwnerVisitFilter\(dash\)/);
- assert.match(controller,/querySelectorAll\("\.premium-visit-card"\)/);
- assert.match(controller,/status\?\.classList\.contains\("pending"\)/);
- assert.match(controller,/dash\.dataset\.gdrOwnerVisitFilter="pending"/);
- assert.match(controller,/No pending visit requests right now\./);
- assert.match(controller,/refreshOwnerVisitFilter\(dash\)/);
+test("the old Visit Requests module is not injected by the owner command centre",()=>{
+ assert.doesNotMatch(controller,/data-gdr-module="visits"/);
+ assert.doesNotMatch(controller,/title:"Visit Requests"/);
+ assert.doesNotMatch(controller,/ownerPendingVisitCount|pending-visits/);
+ assert.doesNotMatch(controller,/refreshOwnerVisitFilter|showPendingVisits/);
+ assert.doesNotMatch(controller,/from\("visit_requests"\)/);
+ assert.doesNotMatch(appHtml,/owner-visits-card|ownerVisitsContainer/);
 });
 
 test("top summary cards have touch-friendly hover, pressed and keyboard focus states",()=>{
