@@ -414,7 +414,7 @@ function refreshOwnerPropertyFilter(dash){
  const counts={
   all:cards.length,
   available:cards.filter(card=>statusOf(card)?.classList.contains("available")).length,
-  occupied:cards.filter(card=>statusOf(card)?.classList.contains("occupied")).length
+  occupied:cards.filter(card=>statusOf(card)?.classList.contains("occupied")||statusOf(card)?.classList.contains("soon")).length
  };
  const selected=["all","available","occupied"].includes(dash.dataset.gdrOwnerPropertyFilter)?dash.dataset.gdrOwnerPropertyFilter:"all";
  dash.dataset.gdrOwnerPropertyFilter=selected;
@@ -428,7 +428,7 @@ function refreshOwnerPropertyFilter(dash){
  let visible=0;
  cards.forEach(card=>{
   const badge=statusOf(card);
-  const match=selected==="all"||(selected==="available"&&badge?.classList.contains("available"))||(selected==="occupied"&&badge?.classList.contains("occupied"));
+  const match=selected==="all"||(selected==="available"&&badge?.classList.contains("available"))||(selected==="occupied"&&(badge?.classList.contains("occupied")||badge?.classList.contains("soon")));
   card.hidden=!match;
   card.setAttribute("aria-hidden",match?"false":"true");
   if(match)visible++;
@@ -571,7 +571,7 @@ function bind(dash){
  });
 }
 function styles(){
- const href="/assets/gdr-owner-command-center.css?v=20261113-nearby-button-3d1";
+ const href="/assets/gdr-owner-command-center.css?v=20261213-owner-inventory1";
  let link=$("#gdrOwnerCommandCenterStyle");
  if(!link){
   link=document.querySelector('link[rel="stylesheet"][href*="gdr-owner-command-center.css"]');
