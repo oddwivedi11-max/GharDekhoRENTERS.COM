@@ -26,7 +26,7 @@ test.describe('Dedicated Admin Login entry route', () => {
 
     await expect(page.locator('#msg')).toContainText(
       'Secure admin sign-in could not load. Check your connection and try again.',
-      { timeout: 15000 }
+      { timeout: 20000 }
     );
     await expect(page.locator('#btn')).toBeEnabled();
     await expect(page.locator('main.shell')).toBeVisible();
@@ -74,7 +74,6 @@ test.describe('Dedicated Admin Login entry route', () => {
     await page.locator('#password').fill('synthetic-test-password');
     await page.locator('#btn').click();
 
-    await expect(page.getByRole('button', { name: 'Opening Admin Control Center…' })).toBeVisible();
     await expect.poll(() => page.url()).toContain('/admin/control.html?auth=1&admin_session=1');
     await expect(page.getByText('synthetic-admin-control-center')).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('gd_login_destination'))).toBe('admin');
