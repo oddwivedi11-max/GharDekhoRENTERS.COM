@@ -45,6 +45,13 @@ def replace_once(old, new, label):
             return
         # The current owner inventory loader uses an explicit role check without
         # relying on whichever portal is active in a multi-role account.
+        if label == "allow owner inventory refresh for multi-role accounts":
+            start = source.find("async function loadOwnerProperties()")
+            end = source.find("async function loadOwnerCurrentRenters(properties)", start)
+            owner_loader = source[start:end] if start >= 0 and end > start else ""
+            if 'if (!currentUser || !accountHasRole("owner")) return;' in owner_loader and 'activeRole !== "owner"' not in owner_loader:
+                print(f"Already applied by the current owner inventory loader: {label}")
+                return
         if label == "remove active-role gate from owner property inventory":
             start = source.find("async function loadOwnerProperties()")
             end = source.find("async function loadOwnerCurrentRenters(properties)", start)
