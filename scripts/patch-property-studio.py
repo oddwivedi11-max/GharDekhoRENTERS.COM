@@ -280,7 +280,7 @@ image_var_new = '''            const photos = Array.isArray(property.photo_urls)
                 : "";'''
 replace_once_in_region(
     "async function openPropertyDetails(propertyId) {",
-    "\n        function openVisitForm()",
+    "\n        /* Direct owner contact replaces the former visit-request workflow. */",
     image_var,
     image_var_new,
     "read multiple uploaded property photos"
