@@ -966,3 +966,40 @@ html:has(#ownerDashboard),body:has(#ownerDashboard){min-height:100%;height:auto;
  #ownerDashboard #ownerPropertiesContainer .premium-property-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  #ownerDashboard #ownerPropertiesContainer .premium-property-actions button:last-child{grid-column:1/-1}
 }
+
+
+
+/* Keep the inventory title and Add New Property action inside the portfolio section. */
+#ownerDashboard #ownerPropertiesContainer .gdr-owner-inventory-heading{
+ grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;
+ padding:4px 0 9px;border-bottom:1px solid #edf1ed;
+}
+#ownerDashboard .gdr-owner-inventory-heading>div{min-width:0}
+#ownerDashboard .gdr-owner-inventory-heading>div>span{
+ color:#7d8c80;font-size:9px;font-weight:900;letter-spacing:.14em;
+}
+#ownerDashboard .gdr-owner-inventory-heading h4{
+ margin:4px 0;color:#173f2d;font-size:17px;font-weight:900;line-height:1.2;
+}
+#ownerDashboard .gdr-owner-inventory-heading p{
+ margin:0;color:#748277;font-size:11px;line-height:1.45;
+}
+#ownerDashboard .gdr-owner-inventory-heading button{
+ flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:42px;
+ max-width:100%;padding:9px 14px;border:1px solid #185c3d;border-radius:11px;
+ background:#185e3e;color:#fff;font-size:11px;font-weight:900;line-height:1.2;
+ white-space:normal;overflow-wrap:anywhere;box-shadow:0 3px 0 #0e422c;cursor:pointer;
+}
+/* Filter chips wrap naturally instead of forcing sideways scrolling. */
+#ownerDashboard .gdr-owner-property-filters{
+ display:flex!important;flex-wrap:wrap!important;overflow:visible!important;
+ max-width:100%!important;min-width:0!important;white-space:normal!important;
+}
+#ownerDashboard .gdr-owner-property-filters button{flex:0 1 auto!important}
+@media(max-width:620px){
+ #ownerDashboard #ownerPropertiesContainer .gdr-owner-inventory-heading{
+  align-items:stretch;flex-direction:column;gap:10px;
+ }
+ #ownerDashboard .gdr-owner-inventory-heading button{width:100%}
+ #ownerDashboard .gdr-owner-property-filters{flex-wrap:wrap!important;overflow:visible!important}
+}
