@@ -1855,7 +1855,8 @@ async function loginUser() {
     const isEmailLogin = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     const loginPhone = normalizePhone(loginIdentifier);
     const phoneDigits = loginPhone.replace(/^\+91/, "");
-    const isPhoneLogin = !isEmailLogin
+    const isPhoneIdentifier = !/[A-Za-z@]/.test(loginIdentifier);
+    const isPhoneLogin = !isEmailLogin && isPhoneIdentifier
         && /^\+91[6-9]\d{9}$/.test(loginPhone)
         && !/^([0-9])\1{9}$/.test(phoneDigits);
     const password = document.getElementById("userPassword").value;
