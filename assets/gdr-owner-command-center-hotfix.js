@@ -433,11 +433,22 @@ function refreshOwnerPropertyFilter(dash){
   card.setAttribute("aria-hidden",match?"false":"true");
   if(match)visible++;
  });
+ const shouldShowEmpty=selected!=="all"&&visible===0;
  let empty=container.querySelector("[data-gdr-filter-empty]");
- if(!empty){empty=document.createElement("p");empty.className="dashboard-empty gdr-owner-filter-empty";empty.dataset.gdrFilterEmpty="1";empty.hidden=true;container.appendChild(empty);}
- empty.hidden=!(selected!=="all"&&visible===0);
+ if(!shouldShowEmpty){
+  if(empty)empty.remove();
+  return;
+ }
+ if(!empty){
+  empty=document.createElement("p");
+  empty.className="dashboard-empty gdr-owner-filter-empty";
+  empty.dataset.gdrFilterEmpty="1";
+  empty.setAttribute("role","status");
+  container.appendChild(empty);
+ }
  const emptyMessage=selected==="available"?"No available properties right now.":"No occupied properties right now.";
- if(!empty.hidden&&empty.textContent!==emptyMessage)empty.textContent=emptyMessage;
+ if(empty.textContent!==emptyMessage)empty.textContent=emptyMessage;
+ empty.hidden=false;
 }
 function refreshOwnerVisitFilter(dash){
  const container=dash&&dash.querySelector("#ownerVisitsContainer");
@@ -571,7 +582,7 @@ function bind(dash){
  });
 }
 function styles(){
- const href="/assets/gdr-owner-command-center.css?v=20261213-owner-inventory2";
+ const href="/assets/gdr-owner-command-center.css?v=20261213-owner-inventory3";
  let link=$("#gdrOwnerCommandCenterStyle");
  if(!link){
   link=document.querySelector('link[rel="stylesheet"][href*="gdr-owner-command-center.css"]');
