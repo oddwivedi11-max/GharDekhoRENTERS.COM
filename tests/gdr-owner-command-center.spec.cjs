@@ -51,7 +51,7 @@ test("owner command center keeps dashboard sections in separate modules", async 
   await expect(page.locator("#ownerDashboard .owner-visits-card, #ownerDashboard #ownerVisitsContainer")).toHaveCount(0);
   await mode("analytics");
   expect(await page.locator("#gdrOwnerInsightsPanel").evaluate(el => el.hidden)).toBe(false);
-  expect(await page.locator("#ownerDashboard > .owner-visits-card").evaluate(el => getComputedStyle(el).display)).toBe("none");
+  await expect(page.locator("#ownerDashboard .owner-visits-card, #ownerDashboard #ownerVisitsContainer")).toHaveCount(0);
   await mode("notifications");
   expect(await page.locator("#gdrOwnerInsightsPanel").evaluate(el => el.hidden)).toBe(false);
 });
