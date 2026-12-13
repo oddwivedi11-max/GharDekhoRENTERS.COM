@@ -139,6 +139,16 @@
       btn.textContent="Enter Admin Control Center →";
     }
 
+    function withTimeout(promise, milliseconds, message){
+      let timer;
+      return Promise.race([
+        promise,
+        new Promise((_, reject)=>{
+          timer=window.setTimeout(()=>reject(new Error(message)),milliseconds);
+        })
+      ]).finally(()=>window.clearTimeout(timer));
+    }
+
     form.addEventListener("submit",async event=>{
       event.preventDefault();
       const email=document.getElementById("email").value.trim().toLowerCase();
@@ -154,29 +164,47 @@
       btn.textContent="Loading secure sign-in…";
 
       try{
-        const client=await ensureSupabaseClient();
+        const client=await withTimeout(
+          ensureSupabaseClient(),
+          15000,
+          "Secure sign-in library timed out. Please try again."
+        );
         btn.textContent="Authenticating…";
-        const {data,error}=await client.auth.signInWithPassword({email,password});
+        const {data,error}=await withTimeout(
+          client.auth.signInWithPassword({email,password}),
+          15000,
+          "Admin sign-in timed out. Please try again."
+        );
         if(error||!data.user){
           msg.textContent=error?.message||"Login failed.";
           resetButton();
           return;
         }
 
-        sessionStorage.setItem("gd_login_destination","admin");
-        sessionStorage.setItem("gd_pending_login_role","admin");
-        sessionStorage.setItem("gd_active_role","admin");
-        sessionStorage.setItem("gd_admin_authenticated_redirect","1");
-        localStorage.setItem("gd_login_destination","admin");
-        localStorage.setItem("gd_active_role","admin");
-
-        const {data:persistedSession,error:sessionError}=await client.auth.getSession();
-        if(sessionError||!persistedSession?.session||persistedSession.session.user?.id!==data.user.id){
-          msg.textContent="Admin session could not be persisted. Please try again.";
+        // signInWithPassword already returns the persisted session.
+        // Avoid a second getSession() lock/read, which can stall this handoff
+        // in browsers with another GharDekho tab using the same auth storage.
+        const authenticatedSession=data.session;
+        if(!authenticatedSession?.access_token||authenticatedSession.user?.id!==data.user.id){
+          msg.textContent="Admin session was not returned by secure sign-in. Please try again.";
           resetButton();
           return;
         }
 
+        try{
+          sessionStorage.setItem("gd_login_destination","admin");
+          sessionStorage.setItem("gd_pending_login_role","admin");
+          sessionStorage.setItem("gd_active_role","admin");
+          sessionStorage.setItem("gd_admin_authenticated_redirect","1");
+          localStorage.setItem("gd_login_destination","admin");
+          localStorage.setItem("gd_active_role","admin");
+        }catch(storageError){
+          msg.textContent="Browser storage is blocked. Enable site storage and try again.";
+          resetButton();
+          return;
+        }
+
+        btn.textContent="Opening Admin Control Center…";
         window.location.replace("/admin/control.html?auth=1&admin_session=1");
       }catch(error){
         console.error("Admin sign-in initialization failed:",error);
