@@ -10755,35 +10755,58 @@ html.gd-login-route body.gd-auth-page #loginSection{display:grid!important;visib
 <script id="ghardekho-login-route-hard-final-js">
 (function(){
   function forceLoginRoute(){
-    if(String(window.location.hash||'').toLowerCase() !== '#login') return;
+    const hash=String(window.location.hash||"").toLowerCase();
+    if(hash !== "#login" && hash !== "#signup") return;
+
+    // The Owner/Renter public CTA opens the shared #login page container,
+    // then deliberately switches its form mode to #signup. Legacy route
+    // guards must preserve that explicit mode instead of forcing Sign In.
+    const signupWasActive =
+      window.__gdAuthMode === "signup" ||
+      (window.history && window.history.state && window.history.state.mode === "signup") ||
+      hash === "#signup";
+
     window.__gdAuthRequested = true;
-    document.documentElement.classList.add('gd-login-route');
-    document.body.classList.add('gd-auth-page');
-    const ids=['loggedOutLanding','homeSection','propertiesSection','dashboardSection','visitSection','propertyDetails'];
+    document.documentElement.classList.add("gd-login-route");
+    document.body.classList.add("gd-auth-page");
+
+    const ids=["loggedOutLanding","homeSection","propertiesSection","dashboardSection","visitSection","propertyDetails"];
     ids.forEach(function(id){
       const el=document.getElementById(id);
-      if(el) el.style.setProperty('display','none','important');
+      if(el) el.style.setProperty("display","none","important");
     });
-    const login=document.getElementById('loginSection');
+
+    const login=document.getElementById("loginSection");
     if(login){
-      login.style.setProperty('display','grid','important');
-      login.style.setProperty('visibility','visible','important');
-      login.style.setProperty('opacity','1','important');
+      login.style.setProperty("display","grid","important");
+      login.style.setProperty("visibility","visible","important");
+      login.style.setProperty("opacity","1","important");
     }
-    const role=sessionStorage.getItem('gd_pending_login_role') === 'owner' ? 'owner' : 'renter';
+
+    const role=sessionStorage.getItem("gd_pending_login_role") === "owner" ? "owner" : "renter";
     try{
       pendingLoginRole=role;
       activeRole=role;
-      sessionStorage.setItem('gd_active_role',role);
+      sessionStorage.setItem("gd_active_role",role);
     }catch(e){}
-    if(typeof setAuthLoginMode==='function') setAuthLoginMode(true);
-    if(typeof applyLoginRolePresentation==='function') applyLoginRolePresentation(role);
+
+    if(signupWasActive){
+      if(typeof showSignUpPage === "function") showSignUpPage();
+      else if(typeof setAuthLoginMode === "function") setAuthLoginMode(false);
+      if(typeof applyLoginRolePresentation === "function") applyLoginRolePresentation(role);
+    }else{
+      if(typeof showSignInPage === "function") showSignInPage();
+      else if(typeof setAuthLoginMode === "function") setAuthLoginMode(true);
+      if(typeof applyLoginRolePresentation === "function") applyLoginRolePresentation(role);
+    }
+
     requestAnimationFrame(function(){
-      if(login) login.scrollIntoView({behavior:'auto',block:'start'});
-      const email=document.getElementById('userEmail');
-      if(email) email.focus({preventScroll:true});
+      if(login) login.scrollIntoView({behavior:"auto",block:"start"});
+      const field=document.getElementById(signupWasActive ? "userName" : "userEmail");
+      if(field) field.focus({preventScroll:true});
     });
   }
+
   window.gdrForceLoginRoute=forceLoginRoute;
   window.addEventListener('hashchange',forceLoginRoute);
   window.addEventListener('pageshow',forceLoginRoute);
