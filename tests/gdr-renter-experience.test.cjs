@@ -11,6 +11,7 @@ const mapMigration = fs.readFileSync('supabase/migrations/20261107120000_availab
 const assistantSearchMigration = fs.readFileSync('supabase/migrations/20261107150000_gdr_assistant_server_search.sql', 'utf8');
 const cityLocalitySearchMigration = fs.readFileSync('supabase/migrations/20261107162245_expand_assistant_city_locality_search.sql', 'utf8');
 const bhopalLocalityAreaSearchMigration = fs.readFileSync('supabase/migrations/20261211193710_bhopal_locality_area_search.sql', 'utf8');
+const pendingUnverifiedListingsMigration = fs.readFileSync('supabase/migrations/20261214140000_show_pending_unverified_listings_with_availability_warning.sql', 'utf8');
 const rentalSuite = fs.readFileSync('assets/gdr-rental-suite-v2.js', 'utf8');
 const css = fs.readFileSync('assets/gdr-renter-experience.css', 'utf8');
 const workflow = fs.readFileSync('.github/workflows/deploy-cloudflare.yml', 'utf8');
@@ -710,7 +711,7 @@ test('Hindi request "भोपाल पटेल नगर में जित�
   assert.equal(p.stayType, '');
 });
 
-test('Patel Nagar Bhopal assistant search returns only real available records with accurate coordinates', () => {
+test('Patel Nagar Bhopal assistant search keeps pending unverified leads visible with unknown bed availability', () => {
   const filterStart = js.indexOf('function normalizedPropertyBhk(row){');
   const filterEnd = js.indexOf('async function searchAssistantListings', filterStart);
   assert.ok(filterStart >= 0 && filterEnd > filterStart, 'shared inventory filter is present');
@@ -724,12 +725,13 @@ test('Patel Nagar Bhopal assistant search returns only real available records wi
   const inventory = [
     {id:'patel-pending-home',title:'liitle one house',location:'Patel Nagar, Bhopal, Madhya Pradesh',address:'Patel Nagar, Bhopal',latitude:23.2557212,longitude:77.5021024,status:'pending',verification_status:'pending',owner_verified:true,listing_type:'home',rent:7000},
     {id:'patel-pending-hostel',title:'dwivedi house ji',location:'Patel Nagar, Bhopal, Madhya Pradesh',address:'Patel Nagar, Bhopal',latitude:23.2557212,longitude:77.5021024,status:'pending',verification_status:'pending',owner_verified:true,listing_type:'hostel',available_beds:24,rent:8000},
+    {id:'patel-pending-pg-unknown-beds',title:'pending PG lead',location:'Patel Nagar, Bhopal, Madhya Pradesh',address:'Patel Nagar, Bhopal',latitude:23.2557212,longitude:77.5021024,status:'pending',verification_status:'pending',owner_verified:false,listing_type:'pg',available_beds:0,rent:6500},
     {id:'patel-verified-home',title:'om house',location:'Patel Nagar, Bhopal, Madhya Pradesh',address:'Patel Nagar, Bhopal',latitude:23.2557212,longitude:77.5021024,status:'verified',verification_status:'verified',owner_verified:true,listing_type:'home',rent:9000},
     {id:'wrong-delhi-coordinate',title:'Lalu bhai home',location:'Patel Nagar, Bhopal, Madhya Pradesh',address:'Patel Nagar, Bhopal',latitude:28.6450127,longitude:77.1692817,status:'pending',verification_status:'pending',owner_verified:true,listing_type:'hostel',available_beds:7,rent:7000},
     {id:'occupied-patel-home',title:'occupied home',location:'Patel Nagar, Bhopal',latitude:23.2557212,longitude:77.5021024,status:'occupied',verification_status:'verified',owner_verified:true,listing_type:'home',rent:7000}
   ];
   const rows = helpers.filterAssistantListings(inventory,{location:intent.location});
-  assert.deepEqual(Array.from(rows,row=>row.id),['patel-pending-home','patel-pending-hostel','patel-verified-home']);
+  assert.deepEqual(Array.from(rows,row=>row.id),['patel-pending-home','patel-pending-hostel','patel-pending-pg-unknown-beds','patel-verified-home']);
 });
 
 
@@ -779,9 +781,12 @@ test('Live and legacy Explore Nearby exclude occupied homes from available-home 
   assert.match(legacy, /\["occupied", "rejected", "removed", "deleted", "unavailable"\]\.includes\(status\)/);
 });
 
-test('city-wide map search tells renters why pending or occupied homes are not public results', () => {
-  assert.match(map, /verified and available home found in/);
-  assert.match(map, /Pending listings remain hidden until owner and property verification are complete; occupied homes are excluded\./);
+test('city-wide map search shows pending leads with a clear GDR verification warning', () => {
+  assert.match(map, /rental listing found in/);
+  assert.match(map, /New\/pending listings are visible but are not verified by GDR/);
+  assert.match(map, /occupied listings are excluded/);
+  assert.match(map, /pendingLead=status==="pending"&&verification==="pending"/);
+  assert.match(map, /safeForDirectContact=String\(p\.status\|\|""\)\.toLowerCase\(\)==="verified"/);
 });
 
 test('Bhopal area-only search matches only locality-labelled listings inside Bhopal while retaining verified-only visibility', () => {
@@ -1383,4 +1388,27 @@ test('all three homepage search buttons use a typed city before falling back to 
   assert.match(live, /resolveTypedSearchLocation\(typedLocation\)/);
   assert.match(live, /Number\(document\.getElementById\("radiusSelect"\)\?\.value \|\| 3\)/);
   assert.match(core, /radiusOverride = null/);
+});
+
+test('unverified pending PG leads with zero or unknown beds remain visible, but verified empty PGs stay hidden', () => {
+  const normalizerStart = js.indexOf('function normalizeSearchText(value){');
+  const filterStart = js.indexOf('function filterAssistantListings(rows,prefs){');
+  const filterEnd = js.indexOf('async function searchAssistantListings', filterStart);
+  assert.ok(normalizerStart >= 0 && filterStart > normalizerStart && filterEnd > filterStart);
+  const helper = vm.runInNewContext(js.slice(normalizerStart, filterStart) + js.slice(filterStart, filterEnd) + '; filterAssistantListings');
+  const rows = helper([
+    {id:'pending-zero-bed-pg',location:'Indore, Madhya Pradesh',status:'pending',verification_status:'pending',owner_verified:false,listing_type:'pg',available_beds:0,rent:5000},
+    {id:'pending-unknown-bed-hostel',location:'Indore, Madhya Pradesh',status:'pending',verification_status:'pending',owner_verified:false,listing_type:'hostel',available_beds:null,rent:6000},
+    {id:'verified-zero-bed-pg',location:'Indore, Madhya Pradesh',status:'verified',verification_status:'verified',owner_verified:true,listing_type:'pg',available_beds:0,rent:7000},
+    {id:'occupied-pg',location:'Indore, Madhya Pradesh',status:'occupied',verification_status:'verified',owner_verified:true,listing_type:'pg',available_beds:5,rent:7000}
+  ],{location:'Indore'});
+  assert.deepEqual(Array.from(rows,row=>row.id),['pending-zero-bed-pg','pending-unknown-bed-hostel']);
+  assert.match(core,/Not verified by GDR/);
+  assert.match(core,/Availability not confirmed/);
+  assert.match(core,/get_available_owner_contact_for_property/);
+  assert.match(map,/Availability unconfirmed/);
+  assert.match(map,/safeForDirectContact/);
+  assert.match(pendingUnverifiedListingsMigration,/p\.status = ''pending'' and p\.verification_status = ''pending''/);
+  assert.match(pendingUnverifiedListingsMigration,/search_public_properties_for_assistant/);
+  assert.match(pendingUnverifiedListingsMigration,/get_available_map_properties_in_bounds/);
 });
