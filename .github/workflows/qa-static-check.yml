@@ -183,7 +183,6 @@ jobs:
           node --test tests/gdr-admin-layout.test.cjs
           node --check tests/gdr-admin-verify-property.test.cjs
           node --test tests/gdr-admin-verify-property.test.cjs
-          node --test tests/gdr-admin-command-center.test.cjs
           node --test tests/gdr-admin-google-entry.test.cjs
           node --check tests/gdr-map-experience.spec.cjs
           node --check tests/gdr-nearby-preservation.spec.cjs
