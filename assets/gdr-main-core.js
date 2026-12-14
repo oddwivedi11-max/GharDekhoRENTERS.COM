@@ -7157,7 +7157,7 @@ async function loadRenterNearbyHomes() {
         // Preserve the existing Nearby radius options while rejecting malformed values.
         const radiusKm = Number.isFinite(requestedRadiusKm)
             ? Math.min(20, Math.max(1, requestedRadiusKm))
-            : 3;
+            : 5;
         const listingType = document.getElementById("listingTypeSelect")?.value || "";
 
         if (!navigator.geolocation) {
