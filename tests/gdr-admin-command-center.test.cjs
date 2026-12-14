@@ -99,9 +99,10 @@ test('dedicated /admin/ login route renders without a render-blocking Supabase C
 test('Workers static assets resolve the Admin folder index explicitly', () => {
   const config = read('wrangler.jsonc');
   const redirects = read('_redirects');
+  const adminLogin = read('admin/index.html');
   assert.match(config, /"html_handling":\s*"auto-trailing-slash"/);
   assert.ok(redirects.split('\n').includes('/admin /admin/ 301'), 'the no-slash admin URL has a canonical destination');
   assert.ok(!redirects.split('\n').some(line => /^\/admin\/control\/?\s/.test(line)), 'legacy Admin control paths must not redirect back to .html and recreate the Workers redirect loop');
-  assert.ok(html.includes('/admin/control?auth=1&admin_session=1'), 'the dedicated Admin login hands off to the canonical clean route');
+  assert.ok(adminLogin.includes('/admin/control?auth=1&admin_session=1'), 'the dedicated Admin login hands off to the canonical clean route');
 });
 
