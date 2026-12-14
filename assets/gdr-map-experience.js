@@ -516,7 +516,7 @@
         setStatus(listRows.length+" matching homes remain available in the list. No properties are pinned in the current map view.");
         const expand=$("gdrMapExpandRadius");if(expand)expand.hidden=true;return;
       }
-      clearPreview();setStatus("No verified homes or PGs found in this area yet. The GDR team is working on it.");
+      clearPreview();setStatus("No rental listings found in this area yet. Try a nearby locality or expand the search radius.");
       if (typeof window.showGdrVerifiedInventoryComingSoon === "function") window.showGdrVerifiedInventoryComingSoon(state.resolvedQuery || "this area");
       const expand=$("gdrMapExpandRadius");if(expand)expand.hidden=false;return;
     }
