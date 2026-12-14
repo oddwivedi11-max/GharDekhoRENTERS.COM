@@ -196,10 +196,19 @@ jobs:
           python3 scripts/extract-gdr-main-core.py
           python3 - <<'PY'
           from pathlib import Path
+          import os
           html = Path("index.html").read_text(encoding="utf-8")
           expected = 'gdr-location-config.js?v=20261213-direct-owner-contact1'
           if html.count(expected) != 1:
               raise SystemExit("Geoapify config cache URL was not preserved in the final deploy HTML.")
+          main_core = 'gdr-main-core.js?v=build-' + os.environ["GITHUB_SHA"][:12]
+          if html.count(main_core) != 2:
+              raise SystemExit("Main-core preload and script URLs are not both versioned for this commit.")
+          if html.count('rel="preload" as="script" href="/assets/' + main_core + '"') != 1:
+              raise SystemExit("Main-core preload URL does not match the current build.")
+          if html.count('<script src="/assets/' + main_core + '"></script>') != 1:
+              raise SystemExit("Main-core script URL does not match the current build.")
+          print("Verified matching cache-busted main-core preload and script URLs.")
           print("Verified the final deploy HTML points to the cache-busted Geoapify configuration.")
           PY
           node --test tests/gdr-performance-loading.test.cjs
@@ -259,7 +268,9 @@ jobs:
             exit 1
           fi
 
-          purge_payload='{"files":["https://ghardekhorenters.com/","https://ghardekhorenters.com/index.html","https://ghardekhorenters.com/login","https://ghardekhorenters.com/admin/","https://ghardekhorenters.com/admin/index.html","https://ghardekhorenters.com/admin/control.html","https://ghardekhorenters.com/admin-login","https://ghardekhorenters.com/admin-login/","https://ghardekhorenters.com/admin/login","https://ghardekhorenters.com/sitemap.xml","https://ghardekhorenters.com/robots.txt"]}'
+          # Purge all edge-cached HTML/asset variants: some production cache
+          # rules ignore query strings, so targeted URLs can leave stale HTML.
+          purge_payload='{"purge_everything":true}'
           purge_response="$(curl --silent --show-error -w '\n%{http_code}' -X POST \
             "https://api.cloudflare.com/client/v4/zones/$zone_id/purge_cache" \
             -H "Authorization: Bearer $CF_API_TOKEN" \
@@ -272,7 +283,7 @@ jobs:
             printf '%s\n' "$purge_body" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({"errors":d.get("errors",[]),"messages":d.get("messages",[])},indent=2))' || true
             exit 1
           fi
-          echo "Cloudflare accepted a targeted cache purge for the GharDekho root, index and login HTML URLs."
+          echo "Cloudflare accepted a full-zone cache purge so stale HTML variants cannot survive the deployment."
 
       - name: Verify deployed production assets
         shell: bash
@@ -280,6 +291,7 @@ jobs:
           set -euo pipefail
           trap 'echo "FAILED at line $LINENO: $BASH_COMMAND"' ERR
           VERIFIED_BASE_URL=""
+          EXPECTED_MAIN_CORE="gdr-main-core.js?v=build-${GITHUB_SHA:0:12}"
           for candidate in "https://ghardekhorenters.com" "https://ghardekhorenters-com.od-dwivedi11.workers.dev"; do
             echo "Checking deployed HTML on $candidate"
             if ! curl --retry 3 --retry-delay 2 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "$candidate/?__gdr_verify=$GITHUB_SHA" -o /tmp/gdr-live-root.html; then
@@ -291,22 +303,32 @@ jobs:
             if ! curl --retry 3 --retry-delay 2 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "$candidate/login?__gdr_verify=$GITHUB_SHA" -o /tmp/gdr-live-login.html; then
               continue
             fi
+            owner_current=false
+            renter_current=false
+            main_core_current=false
             if grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-root.html \
               || grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-index.html \
               || grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-login.html; then
-              if grep -q 'gdr-renter-experience.js?v=20261214-bhopal-radius-fallback1' /tmp/gdr-live-root.html \
-                || grep -q 'gdr-renter-experience.js?v=20261214-bhopal-radius-fallback1' /tmp/gdr-live-index.html \
-                || grep -q 'gdr-renter-experience.js?v=20261214-bhopal-radius-fallback1' /tmp/gdr-live-login.html; then
-                VERIFIED_BASE_URL="$candidate"
-                break
-              fi
-              echo "The owner assets are current but renter HTML is stale on $candidate; trying the next origin."
-            else
-              echo "Required Owner Command Center asset version was not found on $candidate."
+              owner_current=true
             fi
+            if grep -q 'gdr-renter-experience.js?v=20261214-bhopal-radius-fallback1' /tmp/gdr-live-root.html \
+              || grep -q 'gdr-renter-experience.js?v=20261214-bhopal-radius-fallback1' /tmp/gdr-live-index.html \
+              || grep -q 'gdr-renter-experience.js?v=20261214-bhopal-radius-fallback1' /tmp/gdr-live-login.html; then
+              renter_current=true
+            fi
+            if grep -Fq "$EXPECTED_MAIN_CORE" /tmp/gdr-live-root.html \
+              || grep -Fq "$EXPECTED_MAIN_CORE" /tmp/gdr-live-index.html \
+              || grep -Fq "$EXPECTED_MAIN_CORE" /tmp/gdr-live-login.html; then
+              main_core_current=true
+            fi
+            if [[ "$owner_current" == true && "$renter_current" == true && "$main_core_current" == true ]]; then
+              VERIFIED_BASE_URL="$candidate"
+              break
+            fi
+            echo "Origin $candidate current-version checks: owner=$owner_current renter=$renter_current main-core=$main_core_current; trying next origin."
           done
           if [[ -z "$VERIFIED_BASE_URL" ]]; then
-            echo "Neither the custom domain nor workers.dev returned the expected Owner Command Center asset version."
+            echo "Neither the custom domain nor workers.dev returned current Owner, Renter and main-core asset versions."
             exit 1
           fi
           BASE_URL="$VERIFIED_BASE_URL"
@@ -454,7 +476,14 @@ jobs:
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "https://ghardekhorenters.com/?__gdr_custom_verify=$GITHUB_SHA" -o /tmp/gdr-custom-root.html
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "https://ghardekhorenters.com/index.html?__gdr_custom_verify=$GITHUB_SHA" -o /tmp/gdr-custom-index.html
           if ! grep -q 'gdr-renter-experience.js?v=20261214-bhopal-radius-fallback1' /tmp/gdr-custom-root.html && ! grep -q 'gdr-renter-experience.js?v=20261214-bhopal-radius-fallback1' /tmp/gdr-custom-index.html; then
-            echo "Custom production domain still serves stale renter HTML after the targeted cache purge."
+            echo "Custom production domain still serves stale renter HTML after the full-zone cache purge."
+            exit 1
+          fi
+          if ! grep -Fq "$EXPECTED_MAIN_CORE" /tmp/gdr-custom-root.html && ! grep -Fq "$EXPECTED_MAIN_CORE" /tmp/gdr-custom-index.html; then
+            echo "Custom production domain still serves a stale main-core bundle after the full-zone cache purge."
+            echo "Expected: $EXPECTED_MAIN_CORE"
+            echo "Root: $(grep -Eo 'gdr-main-core.js[^" ]*' /tmp/gdr-custom-root.html | head -2 | tr '\n' ' ')"
+            echo "Index: $(grep -Eo 'gdr-main-core.js[^" ]*' /tmp/gdr-custom-index.html | head -2 | tr '\n' ' ')"
             exit 1
           fi
           grep -q 'gdr-map-experience.js' /tmp/gdr-live-login.html
