@@ -1387,7 +1387,7 @@ test('all three homepage search buttons use a typed city before falling back to 
   const live = core.slice(liveStart, liveEnd);
   assert.match(live, /liveNearbySearchMode/);
   assert.match(live, /resolveTypedSearchLocation\(typedLocation\)/);
-  assert.match(live, /Number\(document\.getElementById\("radiusSelect"\)\?\.value \|\| 3\)/);
+  assert.match(live, /Number\(document\.getElementById\("radiusSelect"\)\?\.value \|\| 5\)/);
   assert.match(core, /radiusOverride = null/);
 });
 
