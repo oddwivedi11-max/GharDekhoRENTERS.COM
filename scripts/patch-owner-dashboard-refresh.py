@@ -21,6 +21,9 @@ def replace_once(old, new, label):
         if label == "show pending status on public property cards" and 'property.status === "pending"' in source and 'property.status === "soon_available"' in source and ("Vacating Soon" in source or "Soon Available" in source):
             print(f"Already applied: {label}")
             return
+        if label == "show truthful owner verification status on public cards" and 'property.owner_verified' in source and 'Owner not verified' in source and 'owner-badge' in source:
+            print(f"Already applied with explicit unverified-owner copy: {label}")
+            return
         if label == "replace owner Nearby shortcut with Current Renters dashboard entry" and "gdr-owner-entry-grid" in source and "ownerCurrentRentersBtn" in source:
             print(f"Already applied: {label}")
             return
