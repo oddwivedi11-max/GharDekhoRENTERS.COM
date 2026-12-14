@@ -12458,16 +12458,46 @@ async function renderActiveDashboard() {
         }
 
         async function verifyAdminProperty(propertyId) {
-            if(!isAdminAccount()) return showAdminDenied();
-            if(!propertyId) return showMessage("backendMessage","Property ID is missing.","error");
+            if(!isAdminAccount()) {
+                showAdminDenied();
+                return false;
+            }
+            if(!propertyId) {
+                const message = document.getElementById("adminDataMessage");
+                if(message) {
+                    message.textContent = "Property ID is missing. Refresh the Admin data and try again.";
+                    message.className = "small-text error";
+                }
+                return false;
+            }
+
+            const message = document.getElementById("adminDataMessage");
             try {
-                const { error } = await supabaseClient.rpc("admin_set_property_verification", { p_property_id: propertyId, p_status: "verified" });
+                const { data, error } = await supabaseClient.rpc("admin_set_property_verification", {
+                    p_property_id: propertyId,
+                    p_status: "verified"
+                });
                 if(error) throw error;
+                if(!data || data.success !== true) {
+                    throw new Error("The database did not confirm that this property was verified.");
+                }
+
+                if(message) {
+                    message.textContent = "Property verified successfully. ✓";
+                    message.className = "small-text success";
+                }
                 showMessage("backendMessage","Property verified successfully. ✓","success");
                 await Promise.allSettled([loadAdminDashboard(),loadProperties()]);
+                return true;
             } catch(error) {
                 console.error("Property verification error:", error);
-                showMessage("backendMessage",getSafeErrorMessage(error,"Property verification failed. Admin RLS/RPC may need to allow verification updates."),"error");
+                const safeMessage = getSafeErrorMessage(error,"Property verification failed. Please refresh the Admin data and try again.");
+                if(message) {
+                    message.textContent = safeMessage;
+                    message.className = "small-text error";
+                }
+                showMessage("backendMessage",safeMessage,"error");
+                return false;
             }
         }
 
@@ -15375,6 +15405,78 @@ function updateStayTypeFields() {
             const dashboard = document.getElementById("adminDashboard");
             const refreshBtn = document.getElementById("adminRefreshBtn");
 
+            // Admin property rows are replaced with innerHTML after every data
+            // refresh. Delegate their actions from document capture so Verify
+            // Property remains clickable when rows are rendered or replaced.
+            if (document.documentElement.dataset.gdrAdminActionDelegationV2 !== "1") {
+                document.documentElement.dataset.gdrAdminActionDelegationV2 = "1";
+                document.addEventListener("click", async function gdrAdminActionDelegationV2(event) {
+                    const target = event.target && event.target.closest ? event.target : null;
+                    const button = target?.closest("#adminDashboard [data-admin-action]");
+                    if (!button || button.disabled) return;
+
+                    const action = String(button.dataset.adminAction || "");
+                    const id = String(button.dataset.id || "");
+                    if (!action) return;
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+
+                    if (action === "verify-property") {
+                        const originalText = button.textContent;
+                        const message = document.getElementById("adminDataMessage");
+                        if (!isAdminAccount()) {
+                            showAdminDenied();
+                            return;
+                        }
+                        if (!id) {
+                            if (message) {
+                                message.textContent = "Property ID is missing. Refresh the Admin data and try again.";
+                                message.className = "small-text error";
+                            }
+                            return;
+                        }
+
+                        button.disabled = true;
+                        button.setAttribute("aria-busy", "true");
+                        button.textContent = "Verifying...";
+                        if (message) {
+                            message.textContent = "Verifying this property…";
+                            message.className = "small-text";
+                        }
+
+                        const verified = await verifyAdminProperty(id);
+                        if (!verified && button.isConnected) {
+                            button.disabled = false;
+                            button.removeAttribute("aria-busy");
+                            button.textContent = originalText || "✓ Verify Property";
+                        }
+                        return;
+                    }
+
+                    try {
+                        switch (action) {
+                            case "edit-property": openAdminPropertyEditor(id); break;
+                            case "edit-owner": openAdminOwnerEditor(id); break;
+                            case "verify-owner": await verifyAdminOwner(id); break;
+                            case "reject-owner": await rejectAdminOwner(id); break;
+                            case "revoke-owner": await revokeAdminOwner(id); break;
+                            case "release-occupancy": await releaseAdminOccupancy(id); break;
+                            case "delete-property": await deleteAdminProperty(id); break;
+                            default: return;
+                        }
+                    } catch (error) {
+                        console.error("Admin action failed:", action, error);
+                        const message = document.getElementById("adminDataMessage");
+                        if (message) {
+                            message.textContent = getSafeErrorMessage(error, "Admin action failed. Please try again.");
+                            message.className = "small-text error";
+                        }
+                    }
+                }, true);
+            }
+
             if (refreshBtn && refreshBtn.dataset.adminBound !== "1") {
                 refreshBtn.dataset.adminBound = "1";
                 refreshBtn.addEventListener("click", async function(event) {
@@ -15510,7 +15612,6 @@ function updateStayTypeFields() {
                     }
                 }
             }, true);
-            document.getElementById("adminDashboard")?.addEventListener("click",function(e){const btn=e.target.closest("[data-admin-action]");if(!btn)return;const id=btn.dataset.id,action=btn.dataset.adminAction;if(action==="edit-property")openAdminPropertyEditor(id);else if(action==="edit-owner")openAdminOwnerEditor(id);else if(action==="verify-property")verifyAdminProperty(id);else if(action==="verify-owner")verifyAdminOwner(id);else if(action==="reject-owner")rejectAdminOwner(id);else if(action==="revoke-owner")revokeAdminOwner(id);else if(action==="release-occupancy")releaseAdminOccupancy(id);else if(action==="delete-property")deleteAdminProperty(id);});
             // Tab switching is handled by bindAdminControls() using event delegation,
             // so it still works when the Admin dashboard is opened after startup.["adminPropertySearch","adminOwnerSearch","adminRenterSearch","adminVisitSearch","adminConnectionSearch"].forEach(id=>document.getElementById(id)?.addEventListener("input",adminRender));
             const signupBtn = document.getElementById("signupBtn");
