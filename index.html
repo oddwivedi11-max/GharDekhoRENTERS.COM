@@ -9331,7 +9331,7 @@ body.gd-profile-editor-lock .gd-property-editor.active{display:grid!important}
             <li><span>04</span> Keep track of renters and payments</li>
           </ul>
           <div class="gdr-v2-flow"><b>List</b><i>→</i><b>Connect</b><i>→</i><b>Manage</b></div>
-          <button type="button" class="gdr-v2-cta gdr-v2-cta-owner" onclick="openLoginAs('owner')">List Your Property <span>↗</span></button>
+          <button type="button" class="gdr-v2-cta gdr-v2-cta-owner" onclick="openSignupAs('owner')">List Your Property <span>↗</span></button>
         </article>
       </div>
       <p class="gdr-v2-footer-note">A simpler rental experience for everyone. <strong>Welcome to GharDekho.</strong></p>
@@ -9426,7 +9426,7 @@ body.gd-profile-editor-lock .gd-property-editor.active{display:grid!important}
           <li>Contact owners directly on verified vacant listings</li>
           <li>Edit your renter profile anytime</li>
         </ul>
-        <button type="button" onclick="openLoginAs('renter')" class="gd-auth-continue gd-auth-continue-renter">Continue as Renter <span>→</span></button>
+        <button type="button" onclick="openSignupAs('renter')" class="gd-auth-continue gd-auth-continue-renter">Continue as Renter <span>→</span></button>
       </article>
       <article class="gd-auth-info-card gd-auth-info-owner">
         <div class="gd-auth-info-icon">⌂</div>
@@ -9440,7 +9440,7 @@ body.gd-profile-editor-lock .gd-property-editor.active{display:grid!important}
           <li>See current renters and occupancy</li>
           <li>Edit your owner profile anytime</li>
         </ul>
-        <button type="button" onclick="openLoginAs('owner')" class="gd-auth-continue gd-auth-continue-owner">Continue as Owner <span>→</span></button>
+        <button type="button" onclick="openSignupAs('owner')" class="gd-auth-continue gd-auth-continue-owner">Continue as Owner <span>→</span></button>
       </article>
     </div>
     <div class="gd-auth-gateway-features">
@@ -10443,12 +10443,12 @@ button:not(:disabled){pointer-events:auto!important;cursor:pointer!important}
     const renter=document.querySelector('#loggedOutLanding .gd-renter-choice');
     if(renter && renter.dataset.gdRepairBound!=='1'){
       renter.dataset.gdRepairBound='1';renter.removeAttribute('onclick');
-      renter.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(typeof openLoginAs==='function')openLoginAs('renter');},true);
+      renter.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(typeof openSignupAs==='function')openSignupAs('renter');},true);
     }
     const owner=document.querySelector('#loggedOutLanding .gd-owner-choice');
     if(owner && owner.dataset.gdRepairBound!=='1'){
       owner.dataset.gdRepairBound='1';owner.removeAttribute('onclick');
-      owner.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(typeof openLoginAs==='function')openLoginAs('owner');},true);
+      owner.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(typeof openSignupAs==='function')openSignupAs('owner');},true);
     }
     const explore=document.querySelector('#homeSection .gd-home-v6-actions button:first-child');
     if(explore && explore.dataset.gdRepairBound!=='1'){
@@ -10683,73 +10683,33 @@ body.gd-owner-explore-mode #ownerDashboard{display:none!important}
    * globally visible; it falls back to opening the auth form directly.
    */
   function openRoleDirect(role){
-    /*
-     * HARD ROLE -> LOGIN ROUTE
-     * Do not call the generic openLoginAs wrapper here. That wrapper has
-     * several legacy compatibility layers around the auth gateway and can
-     * leave the browser on #signup. A role choice is unambiguously a LOGIN
-     * action, so open the actual email/password form directly.
-     */
-    const selectedRole = role === 'owner' ? 'owner' : 'renter';
-    try{
+    const selectedRole = role === "owner" ? "owner" : "renter";
+
+    // First-time role cards go straight to the matching Sign Up form.
+    // Returning users use the separate header Login button or Login tab.
+    if (typeof window.openSignupAs === "function") {
+      return window.openSignupAs(selectedRole);
+    }
+    if (typeof window.openLoginAs === "function") {
+      return window.openLoginAs(selectedRole, "signup");
+    }
+
+    // Defensive fallback for a partially loaded page: keep the selected role
+    // and request Sign Up instead of silently forcing a new user to Login.
+    try {
       pendingLoginRole = selectedRole;
       activeRole = selectedRole;
-      sessionStorage.setItem('gd_pending_login_role', selectedRole);
-      sessionStorage.setItem('gd_active_role', selectedRole);
-      localStorage.setItem('gd_preferred_role', selectedRole);
-    }catch(err){ console.warn('GharDekho role state storage failed:',err); }
-
-    const login=document.getElementById('loginSection');
-    const landing=document.getElementById('loggedOutLanding');
-    const home=document.getElementById('homeSection');
-    const props=document.getElementById('propertiesSection');
-    const gateway=document.getElementById('gdAuthGateway');
-    const form=document.getElementById('gdAuthFormShell');
-    if(!login) return;
-
-    window.__gdAuthRequested=true;
-    document.body.classList.add('gd-auth-page');
-    if(landing) landing.style.display='none';
-    if(home) home.style.display='none';
-    if(props) props.style.display='none';
-    login.style.display='block';
-    if(gateway) gateway.style.display='none';
-    if(form) form.style.display='grid';
-
-    const owner=document.getElementById('roleOwner');
-    const renter=document.getElementById('roleRenter');
-    if(owner) owner.checked=selectedRole==='owner';
-    if(renter) renter.checked=selectedRole!=='owner';
-
-    /*
-     * Force SIGN-IN mode. Never let a role CTA inherit the signup hash/state.
-     */
-    if(typeof window.setAuthLoginMode === 'function'){
-      try{ window.setAuthLoginMode(true); }catch(err){}
+      sessionStorage.setItem("gd_pending_login_role", selectedRole);
+      sessionStorage.setItem("gd_active_role", selectedRole);
+      localStorage.setItem("gd_preferred_role", selectedRole);
+    } catch (error) {
+      console.warn("GharDekho role state storage failed:", error);
     }
-    if(typeof window.applyLoginRolePresentation === 'function'){
-      try{ window.applyLoginRolePresentation(selectedRole); }catch(err){}
-    }
-    const title=document.getElementById('premiumAuthTitle');
-    const intro=document.getElementById('premiumAuthIntro');
-    const brand=document.getElementById('gdAuthBrandText');
-    const hint=document.getElementById('loginRoleHint');
-    const benefit=document.getElementById('gdAuthBenefit3');
-    if(title) title.textContent=selectedRole==='owner'?'Welcome back, Owner':'Welcome back, Renter';
-    if(intro) intro.textContent=selectedRole==='owner'?'Sign in to manage properties, listings and renter visits.':'Sign in to discover homes, save properties and manage visits.';
-    if(brand) brand.textContent=selectedRole==='owner'?'A premium workspace for owners to list, edit and manage their rental properties.':'A polished rental experience for discovering homes and arranging visits.';
-    if(benefit) benefit.textContent=selectedRole==='owner'?'Manage your listings with ease':'Find homes that fit your needs';
-    if(hint) hint.textContent=selectedRole==='owner'?'Owner selected. Your saved account role is checked after login.':'Renter selected. Your saved account role is checked after login.';
-
-    try{ history.replaceState({gdAuth:true,mode:'signin'},'', '#login'); }catch(err){}
-    if(typeof window.clearAuthFormFields === 'function'){
-      try{ window.clearAuthFormFields(); }catch(err){}
-    }
-    requestAnimationFrame(function(){
-      if(login) login.scrollIntoView({behavior:'auto',block:'start'});
-      const email=document.getElementById('userEmail');
-      if(email) email.focus({preventScroll:true});
-    });
+    const owner = document.getElementById("roleOwner");
+    const renter = document.getElementById("roleRenter");
+    if (owner) owner.checked = selectedRole === "owner";
+    if (renter) renter.checked = selectedRole === "renter";
+    if (typeof window.showSignUpPage === "function") window.showSignUpPage();
   }
 
   window.__gdOpenRole=openRoleDirect;
@@ -10795,35 +10755,58 @@ html.gd-login-route body.gd-auth-page #loginSection{display:grid!important;visib
 <script id="ghardekho-login-route-hard-final-js">
 (function(){
   function forceLoginRoute(){
-    if(String(window.location.hash||'').toLowerCase() !== '#login') return;
+    const hash=String(window.location.hash||"").toLowerCase();
+    if(hash !== "#login" && hash !== "#signup") return;
+
+    // The Owner/Renter public CTA opens the shared #login page container,
+    // then deliberately switches its form mode to #signup. Legacy route
+    // guards must preserve that explicit mode instead of forcing Sign In.
+    const signupWasActive =
+      window.__gdAuthMode === "signup" ||
+      (window.history && window.history.state && window.history.state.mode === "signup") ||
+      hash === "#signup";
+
     window.__gdAuthRequested = true;
-    document.documentElement.classList.add('gd-login-route');
-    document.body.classList.add('gd-auth-page');
-    const ids=['loggedOutLanding','homeSection','propertiesSection','dashboardSection','visitSection','propertyDetails'];
+    document.documentElement.classList.add("gd-login-route");
+    document.body.classList.add("gd-auth-page");
+
+    const ids=["loggedOutLanding","homeSection","propertiesSection","dashboardSection","visitSection","propertyDetails"];
     ids.forEach(function(id){
       const el=document.getElementById(id);
-      if(el) el.style.setProperty('display','none','important');
+      if(el) el.style.setProperty("display","none","important");
     });
-    const login=document.getElementById('loginSection');
+
+    const login=document.getElementById("loginSection");
     if(login){
-      login.style.setProperty('display','grid','important');
-      login.style.setProperty('visibility','visible','important');
-      login.style.setProperty('opacity','1','important');
+      login.style.setProperty("display","grid","important");
+      login.style.setProperty("visibility","visible","important");
+      login.style.setProperty("opacity","1","important");
     }
-    const role=sessionStorage.getItem('gd_pending_login_role') === 'owner' ? 'owner' : 'renter';
+
+    const role=sessionStorage.getItem("gd_pending_login_role") === "owner" ? "owner" : "renter";
     try{
       pendingLoginRole=role;
       activeRole=role;
-      sessionStorage.setItem('gd_active_role',role);
+      sessionStorage.setItem("gd_active_role",role);
     }catch(e){}
-    if(typeof setAuthLoginMode==='function') setAuthLoginMode(true);
-    if(typeof applyLoginRolePresentation==='function') applyLoginRolePresentation(role);
+
+    if(signupWasActive){
+      if(typeof showSignUpPage === "function") showSignUpPage();
+      else if(typeof setAuthLoginMode === "function") setAuthLoginMode(false);
+      if(typeof applyLoginRolePresentation === "function") applyLoginRolePresentation(role);
+    }else{
+      if(typeof showSignInPage === "function") showSignInPage();
+      else if(typeof setAuthLoginMode === "function") setAuthLoginMode(true);
+      if(typeof applyLoginRolePresentation === "function") applyLoginRolePresentation(role);
+    }
+
     requestAnimationFrame(function(){
-      if(login) login.scrollIntoView({behavior:'auto',block:'start'});
-      const email=document.getElementById('userEmail');
-      if(email) email.focus({preventScroll:true});
+      if(login) login.scrollIntoView({behavior:"auto",block:"start"});
+      const field=document.getElementById(signupWasActive ? "userName" : "userEmail");
+      if(field) field.focus({preventScroll:true});
     });
   }
+
   window.gdrForceLoginRoute=forceLoginRoute;
   window.addEventListener('hashchange',forceLoginRoute);
   window.addEventListener('pageshow',forceLoginRoute);
@@ -10966,7 +10949,7 @@ body.gd-auth-page header{z-index:20000!important}
         e.preventDefault();
         e.stopImmediatePropagation();
         const role=el.classList.contains("gd-auth-continue-owner")?"owner":"renter";
-        if(typeof openLoginAs==="function") openLoginAs(role);
+        if(typeof openSignupAs==="function") openSignupAs(role);
         else if(window.__gdOpenRole) window.__gdOpenRole(role);
       },true);
     });
@@ -12821,7 +12804,7 @@ function bind(){
       event.stopPropagation();
       event.stopImmediatePropagation();
 
-      if (typeof openLoginAs === "function") openLoginAs(role);
+      if (typeof openSignupAs === "function") openSignupAs(role);
       return;
     }
 
@@ -12990,28 +12973,39 @@ body.gd-auth-page #gdAuthFormShell input{
    * the wrong screen. Keep the Login tab active; Signup remains available
    * through the visible Signup tab.
    */
-  window.openLoginAs = function(role){
-    const signupWasActive = window.location.hash === "#signup" ||
-      (window.history && window.history.state && window.history.state.mode === "signup");
+  window.openLoginAs = function(role, requestedMode){
     const selectedRole = role === "owner" ? "owner" : "renter";
-    if(typeof originalOpenLoginAs === "function") originalOpenLoginAs(selectedRole);
+    const requestedSignup = requestedMode === "signup";
+    const signupWasActive = requestedSignup ||
+      window.location.hash === "#signup" ||
+      (window.history && window.history.state && window.history.state.mode === "signup");
+
+    // Forward the explicit mode to the original auth function. The prior
+    // wrapper dropped this second argument, so openSignupAs() silently became
+    // a Sign In call after the wrapper replaced the global openLoginAs.
+    const result = typeof originalOpenLoginAs === "function"
+      ? originalOpenLoginAs(selectedRole, requestedSignup ? "signup" : undefined)
+      : undefined;
+
     requestAnimationFrame(function(){
       const owner=document.getElementById("roleOwner");
       const renter=document.getElementById("roleRenter");
       if(owner) owner.checked = selectedRole === "owner";
       if(renter) renter.checked = selectedRole === "renter";
+
       if(signupWasActive && typeof window.showSignUpPage === "function"){
         window.showSignUpPage();
-        document.getElementById("userName")?.focus();
+        document.getElementById("userName")?.focus({preventScroll:true});
       }else{
         if(typeof window.showSignInPage === "function") window.showSignInPage();
-        document.getElementById("userEmail")?.focus();
+        document.getElementById("userEmail")?.focus({preventScroll:true});
       }
     });
+    return result;
   };
 
   /*
-   * All public Explore Homes CTAs must enter the Renter sign-in flow.
+   * All public Explore Homes CTAs must enter the Renter Sign Up flow.
    * Do not expose the property inventory before renter authentication.
    */
   window.gdrOpenPublicExplore = function(event){
@@ -13021,7 +13015,7 @@ body.gd-auth-page #gdAuthFormShell input{
     }
 
     if(typeof window.openLoginAs === "function"){
-      window.openLoginAs("renter");
+      window.openSignupAs("renter");
     }else if(typeof window.openLoginSection === "function"){
       window.openLoginSection("renter");
     }else{
@@ -14684,7 +14678,7 @@ body.gd-renter-find-page-open #renterFindHomeSection{
       btn.dataset.gdMobileBound="1";
       btn.addEventListener("click",function(e){
         e.preventDefault(); e.stopPropagation();
-        run(function(){openLoginAs("renter");});
+        run(function(){openSignupAs("renter");});
       });
     });
     document.querySelectorAll('[data-gd-action="owner"], .gd-hero-cta-owner').forEach(function(btn){
@@ -14692,7 +14686,7 @@ body.gd-renter-find-page-open #renterFindHomeSection{
       btn.dataset.gdMobileBound="1";
       btn.addEventListener("click",function(e){
         e.preventDefault(); e.stopPropagation();
-        run(function(){openLoginAs("owner");});
+        run(function(){openSignupAs("owner");});
       });
     });
 
@@ -14700,12 +14694,12 @@ body.gd-renter-find-page-open #renterFindHomeSection{
     document.querySelectorAll(".gd-auth-continue-renter").forEach(function(btn){
       if(btn.dataset.gdMobileBound==="1") return;
       btn.dataset.gdMobileBound="1";
-      btn.addEventListener("click",function(e){e.preventDefault();run(function(){openLoginAs("renter");});});
+      btn.addEventListener("click",function(e){e.preventDefault();run(function(){openSignupAs("renter");});});
     });
     document.querySelectorAll(".gd-auth-continue-owner").forEach(function(btn){
       if(btn.dataset.gdMobileBound==="1") return;
       btn.dataset.gdMobileBound="1";
-      btn.addEventListener("click",function(e){e.preventDefault();run(function(){openLoginAs("owner");});});
+      btn.addEventListener("click",function(e){e.preventDefault();run(function(){openSignupAs("owner");});});
     });
 
     /* Mobile bottom navigation */

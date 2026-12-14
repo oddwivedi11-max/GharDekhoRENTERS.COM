@@ -12,6 +12,39 @@ function functionSource(signature, nextSignature) {
   return html.slice(start, end);
 }
 
+test("new-user Owner/Renter entry opens Sign Up directly while existing-user Login stays on Sign In", () => {
+  const entry = functionSource("async function openLoginAs(role, requestedMode)", "function openPrivateAdminAccess()");
+  assert.match(entry, /const selectedAuthMode = requestedMode === "signup" \? "signup" : "signin"/);
+  assert.match(entry, /if \(selectedAuthMode === "signup"\) \{\s*showSignUpPage\(\)/);
+  assert.match(entry, /else \{\s*showSignInPage\(\)/);
+  assert.match(entry, /async function openSignupAs\(role\)/);
+  assert.match(entry, /return openLoginAs\(role, "signup"\)/);
+  assert.match(entry, /window\.openSignupAs = openSignupAs/);
+
+  assert.match(html, /id="loginBtn" type="button" onclick="openLoginAs\('renter'\)"/);
+  assert.match(html, /class="gdr-v2-cta gdr-v2-cta-owner" onclick="openSignupAs\('owner'\)"/);
+  assert.match(html, /<button(?=[^>]*class="[^"]*gd-auth-continue-renter")(?=[^>]*onclick="openSignupAs\('renter'\)")/);
+  assert.match(html, /<button(?=[^>]*class="[^"]*gd-auth-continue-owner")(?=[^>]*onclick="openSignupAs\('owner'\)")/);
+  assert.match(html, /if \(typeof openSignupAs === "function"\) openSignupAs\(role\)/);
+  assert.match(html, /window\.openSignupAs\("renter"\)/);
+  assert.match(html, /openLoginAs\("renter"\)/, "mobile Account and returning-user login still use Sign In");
+  const legacyRoleCards = functionSource("function openRoleDirect(role)", "window.__gdOpenRole=openRoleDirect;");
+  assert.match(legacyRoleCards, /window\.openSignupAs\(selectedRole\)/);
+  assert.match(legacyRoleCards, /window\.openLoginAs\(selectedRole, "signup"\)/);
+  assert.doesNotMatch(legacyRoleCards, /setAuthLoginMode\(true\)/);
+  const wrapper = functionSource("window.openLoginAs = function(role, requestedMode)", "/*\n   * All public Explore Homes CTAs");
+  assert.match(wrapper, /const requestedSignup = requestedMode === "signup"/);
+  assert.match(wrapper, /originalOpenLoginAs\(selectedRole, requestedSignup \? "signup" : undefined\)/);
+  assert.match(wrapper, /if\(signupWasActive && typeof window\.showSignUpPage/);
+  assert.match(wrapper, /window\.showSignInPage\(\)/);
+  const routeGuard = functionSource("function forceLoginRoute()", "window.gdrForceLoginRoute=forceLoginRoute;");
+  assert.match(routeGuard, /const signupWasActive =/);
+  assert.match(routeGuard, /window\.__gdAuthMode === "signup"/);
+  assert.match(routeGuard, /if\s*\(signupWasActive\)\s*\{\s*if\s*\(typeof showSignUpPage/);
+  assert.match(routeGuard, /else\{\s*if\(typeof showSignInPage/);
+  assert.match(routeGuard, /signupWasActive \? "userName" : "userEmail"/);
+});
+
 test("phone is required during account creation, never during sign-in", () => {
   const source = functionSource("function setAuthLoginMode(isLoginMode)", "function showSignInPage()");
   assert.match(source, /window\.__gdAuthMode = mode/);

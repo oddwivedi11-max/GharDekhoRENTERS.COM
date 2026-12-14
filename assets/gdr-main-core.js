@@ -406,8 +406,9 @@ function openLoginSection(role){
     requestAnimationFrame(()=>e.scrollIntoView({behavior:"smooth",block:"start"}));
     return false;
 }
-async function openLoginAs(role){
+async function openLoginAs(role, requestedMode){
     const selectedRole = role === "owner" ? "owner" : "renter";
+    const selectedAuthMode = requestedMode === "signup" ? "signup" : "signin";
 
     // Public Renter/Owner entry ALWAYS exits Admin mode.
     window.__gdAdminLoginRequested = false;
@@ -453,9 +454,23 @@ async function openLoginAs(role){
     if(r) r.checked = selectedRole === "renter";
 
     bindLoginRoleControls();
+
+    // New-user role CTAs explicitly request Sign Up. The regular Login button,
+    // mobile Account entry, logout recovery and protected dashboard actions
+    // continue to call openLoginAs(role) and therefore remain on Login.
+    if (selectedAuthMode === "signup") {
+        showSignUpPage();
+    } else {
+        showSignInPage();
+    }
     applyLoginRolePresentation(selectedRole);
-    showSignInPage();
 }
+
+async function openSignupAs(role){
+    return openLoginAs(role, "signup");
+}
+window.openSignupAs = openSignupAs;
+
 function openPrivateAdminAccess(){
     // Admin access is intentionally not exposed on the public login screen.
     // The URL is only an entry point; Supabase admin authorization remains required.
@@ -7590,8 +7605,8 @@ function updateStayTypeFields() {
             // Use JavaScript listeners as the primary action so the landing-page
             // role buttons still work when inline handlers are blocked by a CSP.
             if (topLoginBtn) topLoginBtn.addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); openLoginSection(); });
-            if (renterRoleChoice) renterRoleChoice.addEventListener("click", () => openLoginAs("renter"));
-            if (ownerRoleChoice) ownerRoleChoice.addEventListener("click", () => openLoginAs("owner"));
+            if (renterRoleChoice) renterRoleChoice.addEventListener("click", () => openSignupAs("renter"));
+            if (ownerRoleChoice) ownerRoleChoice.addEventListener("click", () => openSignupAs("owner"));
 
             if (signupBtn) signupBtn.addEventListener("click", signupUser);
             if (loginSubmitBtn) loginSubmitBtn.addEventListener("click", function(e) {

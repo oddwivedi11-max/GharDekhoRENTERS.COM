@@ -9,6 +9,63 @@ async function openAuth(page, role) {
   await expect(page.locator("#gdAuthFormShell")).toBeVisible();
 }
 
+test.describe("GharDekho new-user and returning-user entry", () => {
+  test("Find a Home opens the Renter Sign Up form directly", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.waitForFunction(() => typeof window.openSignupAs === "function");
+    await page.locator(".gdr-v2-cta-renter").click();
+
+    await expect(page.locator("#gdAuthFormShell")).toBeVisible();
+    await expect(page.locator("#premiumAuthTitle")).toHaveText("Create your Renter account");
+    await expect(page.locator("#signupBtn")).toBeVisible();
+    await expect(page.locator("#loginSubmitBtn")).toBeHidden();
+    await expect(page.locator("#userName")).toBeVisible();
+    await expect(page.locator("#gdLoginPhoneField")).toBeVisible();
+    expect(await page.locator("#userPhone").evaluate(input => input.required)).toBe(true);
+    expect(await page.locator("#roleRenter").isChecked()).toBe(true);
+  });
+
+  test("List Your Property opens the Owner Sign Up form directly", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.waitForFunction(() => typeof window.openSignupAs === "function");
+    await page.locator(".gdr-v2-cta-owner").click();
+
+    await expect(page.locator("#gdAuthFormShell")).toBeVisible();
+    await expect(page.locator("#premiumAuthTitle")).toHaveText("Create your Owner account");
+    await expect(page.locator("#signupBtn")).toBeVisible();
+    await expect(page.locator("#loginSubmitBtn")).toBeHidden();
+    await expect(page.locator("#userName")).toBeVisible();
+    await expect(page.locator("#gdLoginPhoneField")).toBeVisible();
+    expect(await page.locator("#userPhone").evaluate(input => input.required)).toBe(true);
+    expect(await page.locator("#roleOwner").isChecked()).toBe(true);
+  });
+
+  test("returning users can tap the header Login button and go straight to Sign In", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.locator("#loginBtn").click();
+
+    await expect(page.locator("#gdAuthFormShell")).toBeVisible();
+    await expect(page.locator("#premiumAuthTitle")).toHaveText("Welcome back, Renter");
+    await expect(page.locator("#loginSubmitBtn")).toBeVisible();
+    await expect(page.locator("#signupBtn")).toBeHidden();
+    await expect(page.locator("#gdLoginPhoneField")).toBeHidden();
+    expect(await page.locator("#userPhone").evaluate(input => input.required)).toBe(false);
+  });
+
+  test("new-user Sign Up screen keeps a direct Login tab for existing accounts", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.locator(".gdr-v2-cta-owner").click();
+    await expect(page.locator("#premiumAuthTitle")).toHaveText("Create your Owner account");
+    await page.locator("#authSignInTab").click();
+
+    await expect(page.locator("#premiumAuthTitle")).toHaveText("Welcome back, Owner");
+    await expect(page.locator("#loginSubmitBtn")).toBeVisible();
+    await expect(page.locator("#signupBtn")).toBeHidden();
+    await expect(page.locator("#gdLoginPhoneField")).toBeHidden();
+    expect(await page.locator("#userPhone").evaluate(input => input.required)).toBe(false);
+  });
+});
+
 test.describe("GharDekho Owner/Renter authentication", () => {
   test("Owner and Renter sign-in both hide the phone field; only Sign Up requires it", async ({ page }) => {
     for (const role of ["renter", "owner"]) {
