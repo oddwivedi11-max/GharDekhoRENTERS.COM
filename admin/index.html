@@ -28,6 +28,14 @@
     .card{padding:48px 42px;display:flex;flex-direction:column;justify-content:center}.kicker{font-size:11px;font-weight:900;letter-spacing:.16em;color:#0b675b}.card h2{margin:10px 0 8px;font-size:32px;color:#102d29}.card .sub{margin:0 0 28px;color:#6a7975}
     label{display:block;margin:16px 0 8px;font-size:12px;font-weight:900;color:#35514b}.input{width:100%;height:52px;border:1px solid #cfded9;border-radius:14px;padding:0 15px;font-size:15px;outline:none}.input:focus{border-color:#0b675b;box-shadow:0 0 0 4px rgba(11,103,91,.1)}
     button{width:100%;height:54px;margin-top:22px;border:0;border-radius:15px;background:#073f39;color:#fff;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 12px 25px rgba(7,63,57,.2)}button:disabled{opacity:.65;cursor:wait}
+    .google-btn{width:100%;height:54px;margin:0 0 18px;display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid #d5dfdc;border-radius:15px;background:#fff;color:#243a35;font-weight:850;font-size:15px;cursor:pointer;box-shadow:0 6px 18px rgba(7,49,44,.07)}
+    .google-btn:hover{background:#f8fbfa;border-color:#aebfba}
+    .google-btn:disabled{opacity:.65;cursor:wait}
+    .google-btn svg{width:20px;height:20px;flex:0 0 20px}
+    .google-divider{display:flex;align-items:center;gap:12px;margin:2px 0 4px;color:#81908b;font-size:10px;font-weight:900;letter-spacing:.16em}
+    .google-divider:before,.google-divider:after{content:"";height:1px;flex:1;background:#e5ece9}
+    .google-msg{min-height:20px;margin:-7px 0 14px;font-size:12px;font-weight:700;color:#b13c2c;line-height:1.5}
+    .google-msg.success{color:#16714e}
     .password-wrap{position:relative}.password-wrap .input{padding-right:82px}.password-toggle{position:absolute;right:8px;top:8px;width:64px;height:36px;margin:0;border-radius:10px;background:#eaf2ef;color:#075c50;box-shadow:none;font-size:12px}.password-toggle:hover{background:#dcebe6}
     #msg{min-height:22px;margin:16px 0 0;font-size:13px;font-weight:700;color:#b13c2c}.secure{margin-top:26px;padding-top:18px;border-top:1px solid #e7eeeb;font-size:11px;color:#7b8985;line-height:1.6}
     @media(max-width:760px){.shell{grid-template-columns:1fr}.brand{padding:30px}.brand h1{margin:48px 0 12px;font-size:3rem}.card{padding:34px 24px}}
@@ -44,7 +52,13 @@
     <section class="card">
       <span class="kicker">RESTRICTED ACCESS</span>
       <h2>Admin Login</h2>
-      <p class="sub">GharDekho Renters Admin Login is the official secure sign-in for authorized administrators. Use your approved administrator email and password.</p>
+      <p class="sub">Sign in securely with the approved Google account, or use your administrator email and password.</p>
+      <button class="google-btn" id="googleBtn" type="button">
+        <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.89c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.38 37.92 46.98 31.8 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Continue with Google
+      </button>
+      <div class="google-msg" id="googleMsg" role="status" aria-live="polite"></div>
+      <div class="google-divider"><span>OR USE ADMIN EMAIL</span></div>
       <form id="form">
         <label for="email">ADMIN EMAIL</label>
         <input class="input" id="email" type="email" autocomplete="username" placeholder="admin email" required>
@@ -65,6 +79,8 @@
     const msg=document.getElementById("msg");
     const passwordInput=document.getElementById("password");
     const togglePassword=document.getElementById("togglePassword");
+    const googleBtn=document.getElementById("googleBtn");
+    const googleMsg=document.getElementById("googleMsg");
 
     let supabaseClient=null;
     let supabaseClientPromise=null;
@@ -148,6 +164,108 @@
         })
       ]).finally(()=>window.clearTimeout(timer));
     }
+
+    function setGoogleMessage(message,success=false){
+      googleMsg.textContent=message||"";
+      googleMsg.classList.toggle("success",!!success);
+    }
+
+    function markAdminSession(){
+      try{
+        sessionStorage.setItem("gd_login_destination","admin");
+        sessionStorage.setItem("gd_pending_login_role","admin");
+        sessionStorage.setItem("gd_active_role","admin");
+        sessionStorage.setItem("gd_admin_authenticated_redirect","1");
+        localStorage.setItem("gd_login_destination","admin");
+        localStorage.setItem("gd_active_role","admin");
+        sessionStorage.removeItem("gd_pending_admin_google_oauth");
+      }catch(storageError){
+        throw new Error("Browser storage is blocked. Enable site storage and try again.");
+      }
+    }
+
+    function verifyGoogleAdmin(user){
+      const email=String(user?.email||"").trim().toLowerCase();
+      const appMeta=user?.app_metadata||{};
+      const providers=Array.isArray(appMeta.providers)
+        ? appMeta.providers.map(value=>String(value||"").toLowerCase())
+        : [];
+      const usedGoogle=String(appMeta.provider||"").toLowerCase()==="google" || providers.includes("google");
+      if(email!==ADMIN_EMAIL){
+        throw new Error("This Google account is not authorized for GDR Admin. Choose the approved administrator Google account.");
+      }
+      if(!usedGoogle){
+        throw new Error("Please use Continue with Google to verify the administrator account.");
+      }
+      if(!user.email_confirmed_at && !user.confirmed_at){
+        throw new Error("Google did not confirm this email address. Verify the account and try again.");
+      }
+    }
+
+    async function handleGoogleAdminCallback(){
+      const query=new URLSearchParams(window.location.search);
+      const hash=new URLSearchParams(String(window.location.hash||"").replace(/^#/,""));
+      const hasCallback=query.has("code")||hash.has("access_token")||query.has("error")||hash.has("error");
+      if(!hasCallback)return;
+
+      const callbackError=query.get("error_description")||hash.get("error_description")||query.get("error")||hash.get("error");
+      if(callbackError){
+        setGoogleMessage("Google sign-in could not be completed: "+callbackError);
+        try{sessionStorage.removeItem("gd_pending_admin_google_oauth");}catch(e){}
+        window.history.replaceState({},document.title,window.location.pathname);
+        return;
+      }
+
+      googleBtn.disabled=true;
+      googleBtn.textContent="Verifying Google account…";
+      setGoogleMessage("Verifying your Google account securely…");
+
+      try{
+        const client=await withTimeout(ensureSupabaseClient(),15000,"Secure Google sign-in could not load. Please try again.");
+        const {data,error}=await withTimeout(client.auth.getUser(),15000,"Google account verification timed out. Please try again.");
+        if(error)throw error;
+        if(!data?.user)throw new Error("Google sign-in did not return an authenticated account.");
+        verifyGoogleAdmin(data.user);
+        markAdminSession();
+        window.history.replaceState({},document.title,window.location.pathname);
+        setGoogleMessage("Google account verified. Opening Admin Control Center…",true);
+        window.location.replace("/admin/control.html?auth=1&admin_session=1");
+      }catch(error){
+        console.error("GDR Admin Google sign-in failed:",error);
+        try{sessionStorage.removeItem("gd_pending_admin_google_oauth");}catch(e){}
+        window.history.replaceState({},document.title,window.location.pathname);
+        setGoogleMessage(error.message||"Google sign-in failed. Please try again.");
+        googleBtn.disabled=false;
+        googleBtn.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.89c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.38 37.92 46.98 31.8 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google';
+      }
+    }
+
+    googleBtn.addEventListener("click",async()=>{
+      googleBtn.disabled=true;
+      googleBtn.textContent="Connecting to Google…";
+      setGoogleMessage("Choose the approved administrator Google account.");
+      try{
+        const client=await withTimeout(ensureSupabaseClient(),15000,"Secure Google sign-in could not load. Please try again.");
+        sessionStorage.setItem("gd_pending_admin_google_oauth","1");
+        const {error}=await client.auth.signInWithOAuth({
+          provider:"google",
+          options:{
+            redirectTo:window.location.origin+"/admin/",
+            queryParams:{prompt:"select_account"}
+          }
+        });
+        if(error)throw error;
+        // Supabase redirects the current tab to Google and returns to /admin/.
+      }catch(error){
+        console.error("Could not start GDR Admin Google sign-in:",error);
+        try{sessionStorage.removeItem("gd_pending_admin_google_oauth");}catch(e){}
+        setGoogleMessage(error.message||"Google sign-in could not be started. Please try again.");
+        googleBtn.disabled=false;
+        googleBtn.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.89c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.38 37.92 46.98 31.8 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google';
+      }
+    });
+
+    handleGoogleAdminCallback();
 
     form.addEventListener("submit",async event=>{
       event.preventDefault();
