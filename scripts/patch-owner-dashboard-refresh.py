@@ -24,6 +24,22 @@ def replace_once(old, new, label):
         if label == "show truthful owner verification status on public cards" and 'property.owner_verified' in source and 'Owner not verified' in source and 'owner-badge' in source:
             print(f"Already applied with explicit unverified-owner copy: {label}")
             return
+        if label == "validate selected Nearby radius":
+            nearby_start = source.find("async function loadRenterNearbyHomes()")
+            nearby_end = source.find("function bindRenterSavedPropertiesShortcut", nearby_start)
+            nearby_loader = source[nearby_start:nearby_end] if nearby_start >= 0 and nearby_end > nearby_start else ""
+            if (
+                'const requestedRadiusKm = Number(document.getElementById("radiusSelect")?.value || 5);' in nearby_loader
+                and "Math.min(20, Math.max(1, requestedRadiusKm))" in nearby_loader
+                and "Number.isFinite(requestedRadiusKm)" in nearby_loader
+                and ": 5;" in nearby_loader
+            ):
+                print(f"Already applied with the validated 5 km default: {label}")
+                return
+        if label == "enforce exact Nearby distance boundary":
+            if "Number.isFinite(distanceKm) && distanceKm >= 0 && distanceKm <= radiusKm" in source:
+                print(f"Already applied with exact distance filtering: {label}")
+                return
         if label == "replace owner Nearby shortcut with Current Renters dashboard entry" and "gdr-owner-entry-grid" in source and "ownerCurrentRentersBtn" in source:
             print(f"Already applied: {label}")
             return
