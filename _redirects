@@ -1,6 +1,4 @@
 /admin /admin/ 301
-/admin/control /admin/control.html 301
-/admin/control/ /admin/control.html 301
 /favicon.ico /favicon.svg 302
 /admin-login /admin/ 301
 /admin-login/ /admin/ 301
