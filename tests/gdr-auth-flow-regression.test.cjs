@@ -23,8 +23,8 @@ test("new-user Owner/Renter entry opens Sign Up directly while existing-user Log
 
   assert.match(html, /id="loginBtn" type="button" onclick="openLoginAs\('renter'\)"/);
   assert.match(html, /class="gdr-v2-cta gdr-v2-cta-owner" onclick="openSignupAs\('owner'\)"/);
-  assert.match(html, /class="gd-auth-continue gd-auth-continue-renter" onclick="openSignupAs\('renter'\)"/);
-  assert.match(html, /class="gd-auth-continue gd-auth-continue-owner" onclick="openSignupAs\('owner'\)"/);
+  assert.match(html, /<button(?=[^>]*class="[^"]*gd-auth-continue-renter")(?=[^>]*onclick="openSignupAs\('renter'\)")/);
+  assert.match(html, /<button(?=[^>]*class="[^"]*gd-auth-continue-owner")(?=[^>]*onclick="openSignupAs\('owner'\)")/);
   assert.match(html, /if \(typeof openSignupAs === "function"\) openSignupAs\(role\)/);
   assert.match(html, /window\.openSignupAs\("renter"\)/);
   assert.match(html, /openLoginAs\("renter"\)/, "mobile Account and returning-user login still use Sign In");
