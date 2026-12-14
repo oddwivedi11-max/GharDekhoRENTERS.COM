@@ -32,6 +32,12 @@ test("new-user Owner/Renter entry opens Sign Up directly while existing-user Log
   assert.match(legacyRoleCards, /window\.openSignupAs\(selectedRole\)/);
   assert.match(legacyRoleCards, /window\.openLoginAs\(selectedRole, "signup"\)/);
   assert.doesNotMatch(legacyRoleCards, /setAuthLoginMode\(true\)/);
+  const routeGuard = functionSource("function forceLoginRoute()", "window.gdrForceLoginRoute=forceLoginRoute;");
+  assert.match(routeGuard, /const signupWasActive =/);
+  assert.match(routeGuard, /window\.__gdAuthMode === "signup"/);
+  assert.match(routeGuard, /if \(signupWasActive\) \{\s*if\(typeof showSignUpPage/);
+  assert.match(routeGuard, /else\{\s*if\(typeof showSignInPage/);
+  assert.match(routeGuard, /signupWasActive \? "userName" : "userEmail"/);
 });
 
 test("phone is required during account creation, never during sign-in", () => {
