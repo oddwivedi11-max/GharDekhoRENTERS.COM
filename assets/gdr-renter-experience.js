@@ -101,7 +101,8 @@ function filterAssistantListings(rows,prefs){
   const allowed=!unavailable&&((verification==="verified"&&row.owner_verified===true)||(verification==="pending"&&status==="pending"));
   if(!allowed)return false;
   const type=String(row.listing_type||"home").toLowerCase();
-  if((type==="pg"||type==="hostel")&&(num(row.available_beds)===null||num(row.available_beds)<=0))return false;
+  const pendingUnverifiedLead=status==="pending"&&verification==="pending";
+  if((type==="pg"||type==="hostel")&&(num(row.available_beds)===null||num(row.available_beds)<=0)&&!pendingUnverifiedLead)return false;
   const postalCode=String(row.pincode||"").replace(/\D/g,"");
   const postalMatch=!!(selected&&Array.isArray(selected.postalPrefixes)&&selected.postalPrefixes.some(prefix=>postalCode.startsWith(prefix)));
   const hay=normalizeSearchText([row.area,row.location,row.address,postalCode].filter(Boolean).join(" ")),words=hay.split(" ");
