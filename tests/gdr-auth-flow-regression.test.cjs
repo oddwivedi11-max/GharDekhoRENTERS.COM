@@ -12,6 +12,24 @@ function functionSource(signature, nextSignature) {
   return html.slice(start, end);
 }
 
+test("new-user Owner/Renter entry opens Sign Up directly while existing-user Login stays on Sign In", () => {
+  const entry = functionSource("async function openLoginAs(role, requestedMode)", "function openPrivateAdminAccess()");
+  assert.match(entry, /const selectedAuthMode = requestedMode === "signup" \? "signup" : "signin"/);
+  assert.match(entry, /if \(selectedAuthMode === "signup"\) \{\s*showSignUpPage\(\)/);
+  assert.match(entry, /else \{\s*showSignInPage\(\)/);
+  assert.match(entry, /async function openSignupAs\(role\)/);
+  assert.match(entry, /return openLoginAs\(role, "signup"\)/);
+  assert.match(entry, /window\.openSignupAs = openSignupAs/);
+
+  assert.match(html, /id="loginBtn" type="button" onclick="openLoginAs\('renter'\)"/);
+  assert.match(html, /class="gdr-v2-cta gdr-v2-cta-owner" onclick="openSignupAs\('owner'\)"/);
+  assert.match(html, /class="gd-auth-continue gd-auth-continue-renter" onclick="openSignupAs\('renter'\)"/);
+  assert.match(html, /class="gd-auth-continue gd-auth-continue-owner" onclick="openSignupAs\('owner'\)"/);
+  assert.match(html, /if \(typeof openSignupAs === "function"\) openSignupAs\(role\)/);
+  assert.match(html, /window\.openSignupAs\("renter"\)/);
+  assert.match(html, /openLoginAs\("renter"\)/, "mobile Account and returning-user login still use Sign In");
+});
+
 test("phone is required during account creation, never during sign-in", () => {
   const source = functionSource("function setAuthLoginMode(isLoginMode)", "function showSignInPage()");
   assert.match(source, /window\.__gdAuthMode = mode/);
