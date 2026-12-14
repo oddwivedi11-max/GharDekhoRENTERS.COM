@@ -3615,8 +3615,7 @@ async function renderActiveDashboard() {
             if (!container) return;
 
             if (!properties || !properties.length) {
-                container.innerHTML = '<div class="empty-state"><h3>No verified homes here yet</h3><p>The GDR team is working on this area. Very soon, you will have all verified homes and PGs here.</p></div>';
-                if (typeof window.showGdrVerifiedInventoryComingSoon === "function") window.showGdrVerifiedInventoryComingSoon();
+                container.innerHTML = '<div class="empty-state"><h3>No matching rental properties found</h3><p>Try a nearby locality, increase the search radius, or remove one of the filters and search again.</p></div>';
                 if (pagination) pagination.innerHTML = "";
                 return;
             }
@@ -4075,8 +4074,122 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
             return false;
         }
 
+        async function searchNearbyBhopalLocalityProperties(locationQuery, filters) {
+            const normalize = value => {
+                const fn = window.GDRRenterExperience?.normalizeSearchText;
+                return typeof fn === "function"
+                    ? fn(value)
+                    : String(value || "").toLowerCase().normalize("NFKC").replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+            };
+            const query = normalize(locationQuery);
+            const bhopalLocalities = [
+                "patel nagar", "patel naga", "pate nagar", "pate ngar", "indrapuri", "indripuri",
+                "chhatrasal nagar", "minal residency", "minal", "huzur tahsil",
+                "huzur tehsil", "manak vihar", "gopal nagar", "sonagiri", "mp nagar",
+                "arera colony", "shivaji nagar", "tt nagar", "kolar road",
+                "jamunia kalan", "bairagarh", "ayodhya bypass", "ayodhya nagar",
+                "hoshangabad road", "shahpura", "saket nagar", "gulmohar colony",
+                "bawadia kalan", "nehru nagar", "chuna bhatti", "ashoka garden",
+                "karond", "kotra sultanabad"
+            ];
+            const otherCities = ["indore", "jabalpur", "gwalior", "ujjain", "singrauli", "rewa", "satna", "dewas", "sidhi"];
+            const hasOtherCity = otherCities.some(city => (" " + query + " ").includes(" " + city + " "));
+            const isBhopalLocality = !hasOtherCity &&
+                bhopalLocalities.some(area => (" " + query + " ").includes(" " + area + " "));
+            if (!isBhopalLocality) return { rows: [], radiusKm: 10 };
+
+            const f = filters || {};
+            // This RPC does not return renter gender/food preferences. Never relax
+            // either explicit preference during the automatic location fallback.
+            if ((f.genderPreference && String(f.genderPreference).toLowerCase() !== "any") || f.foodPreference) {
+                return { rows: [], radiusKm: 10 };
+            }
+            const mapApi = window.GDRMapExperience;
+            if (!mapApi || typeof mapApi.resolveMapQuery !== "function" || !supabaseClient?.rpc) {
+                return { rows: [], radiusKm: 10 };
+            }
+            const point = await mapApi.resolveMapQuery(String(locationQuery || "").trim());
+            const lat = Number(point && point.lat), lng = Number(point && point.lng);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+                return { rows: [], radiusKm: 10 };
+            }
+
+            // Exact locality matches always win. Only when they are empty do we
+            // expand to a transparent 10 km radius around the geocoded locality.
+            const radiusKm = 10;
+            const latDelta = radiusKm / 111.32;
+            const lngDelta = radiusKm / (111.32 * Math.max(0.15, Math.cos(lat * Math.PI / 180)));
+            const hasMinRent = f.minBudget !== null && f.minBudget !== undefined && Number.isFinite(Number(f.minBudget));
+            const minRent = hasMinRent ? Number(f.minBudget) : null;
+            const maxCandidates = [f.quickBudget, f.maxBudget]
+                .filter(value => value !== null && value !== undefined && String(value).trim() !== "")
+                .map(Number).filter(Number.isFinite);
+            const maxRent = maxCandidates.length ? Math.min(...maxCandidates) : null;
+            const selectedBhk = String(f.bhk || "");
+            const pBhk = selectedBhk && Number(selectedBhk) < 5 ? Number(selectedBhk) : null;
+            const response = await supabaseClient.rpc("get_available_map_properties_in_bounds", {
+                p_south: Math.max(-90, lat - latDelta),
+                p_west: Math.max(-180, lng - lngDelta),
+                p_north: Math.min(90, lat + latDelta),
+                p_east: Math.min(180, lng + lngDelta),
+                p_center_lat: lat,
+                p_center_lng: lng,
+                p_radius_km: radiusKm,
+                p_min_rent: minRent,
+                p_max_rent: maxRent,
+                p_bhk: pBhk,
+                p_listing_type: f.listingType || null,
+                p_property_type: f.propertyType || null,
+                p_furnishing: f.furnishing || null,
+                p_limit: 200
+            });
+            if (response && response.error) throw response.error;
+
+            const existingById = new Map((Array.isArray(allProperties) ? allProperties : [])
+                .filter(row => row && row.id != null)
+                .map(row => [String(row.id), row]));
+            const hasMaxBudget = f.maxBudget !== null && f.maxBudget !== undefined && String(f.maxBudget).trim() !== "";
+            const rows = (Array.isArray(response && response.data) ? response.data : [])
+                .filter(row => {
+                    if (!row || row.id == null) return false;
+                    const status = String(row.status || "").toLowerCase();
+                    const verification = String(row.verification_status || "").toLowerCase();
+                    if (verification === "verified" && row.owner_verified !== true) return false;
+                    if (verification === "pending" && status !== "pending") return false;
+                    if (verification !== "verified" && verification !== "pending") return false;
+                    if (status !== "pending" && status !== "verified") return false;
+                    const distance = Number(row.distance_km);
+                    if (!Number.isFinite(distance) || distance > radiusKm) return false;
+                    const rent = Number(row.rent);
+                    if (hasMinRent && rent < Number(f.minBudget)) return false;
+                    if (f.quickBudget && rent > Number(f.quickBudget)) return false;
+                    if (hasMaxBudget) {
+                        const exclusive = ["5000", "10000", "15000", "20000", "30000"].includes(String(f.maxPreset || ""));
+                        if (exclusive ? rent >= Number(f.maxBudget) : rent > Number(f.maxBudget)) return false;
+                    }
+                    if (selectedBhk) {
+                        const n = Number(row.bhk);
+                        const isFivePlus = selectedBhk === "5+" || Number(selectedBhk) === 5;
+                        if (isFivePlus ? n < 5 : n !== Number(selectedBhk)) return false;
+                    }
+                    if (f.listingType && String(row.listing_type || "home") !== f.listingType) return false;
+                    if (f.propertyType && String(row.property_type || "").toLowerCase() !== String(f.propertyType).toLowerCase()) return false;
+                    if (f.furnishing && row.furnishing && String(row.furnishing).toLowerCase() !== String(f.furnishing).toLowerCase()) return false;
+                    if (f.propertyStatus === "vacant" && status !== "pending" && status !== "verified") return false;
+                    if (f.roomType && String(row.room_type || "").toLowerCase() !== String(f.roomType).toLowerCase()) return false;
+                    return true;
+                })
+                .map(row => Object.assign({}, existingById.get(String(row.id)) || {}, row, {
+                    listing_type: row.listing_type || "home",
+                    distanceKm: Number(row.distance_km)
+                }))
+                .sort((a, b) => a.distanceKm - b.distanceKm);
+            return { rows, radiusKm };
+        }
+
         async function filterProperties() {
-            const location = String(document.getElementById("locationInput")?.value || "").trim().toLowerCase();
+            const locationQuery = String(document.getElementById("locationInput")?.value || "").trim();
+            const location = locationQuery.toLowerCase();
             const listingType = document.getElementById("listingTypeSelect")?.value || "";
             const renterPropertyType = document.getElementById("renterSearchPropertyType")?.value || "";
             const bhk = document.getElementById("bhkSelect")?.value || "";
@@ -4244,6 +4357,8 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
             // vacancy filters; never turn "Vacant only" into occupied results.
             let finalResults = filtered;
             let pinFallbackUsed = false;
+            let localityFallbackUsed = false;
+            let localityFallbackRadius = 0;
             if (!finalResults.length && pinTerms.length) {
                 const pin = pinTerms[0];
                 const pinOnlyMatches = pinInventoryMatches.filter(function(property) {
@@ -4260,6 +4375,32 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                 }
             }
 
+            if (!finalResults.length && !pinTerms.length) {
+                try {
+                    const nearby = await searchNearbyBhopalLocalityProperties(locationQuery, {
+                        minBudget,
+                        maxBudget,
+                        maxPreset: document.getElementById("renterMaxBudgetPreset")?.value || "",
+                        quickBudget: budget,
+                        listingType,
+                        propertyType: renterPropertyType,
+                        bhk,
+                        furnishing,
+                        propertyStatus,
+                        roomType: renterRoomType,
+                        genderPreference: renterGenderPreference,
+                        foodPreference: renterFoodPreference
+                    });
+                    if (nearby.rows.length) {
+                        finalResults = nearby.rows;
+                        localityFallbackUsed = true;
+                        localityFallbackRadius = nearby.radiusKm;
+                    }
+                } catch (fallbackError) {
+                    console.warn("Bhopal locality radius fallback was unavailable; keeping the exact-search result.", fallbackError);
+                }
+            }
+
             currentPropertyPage = 1;
             renderProperties(finalResults);
             if (pinFallbackUsed) {
@@ -4267,6 +4408,13 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
                     "backendMessage",
                     "Found " + finalResults.length + " properties in PIN " + pinTerms[0] +
                     ". Your selected budget, BHK or furnishing filters were hiding them, so we are showing the PIN's listings. Check each home's rent, configuration and availability before proceeding.",
+                    "info"
+                );
+            } else if (localityFallbackUsed) {
+                showMessage(
+                    "backendMessage",
+                    "No exact listing was found in " + locationQuery + ". Showing " + finalResults.length +
+                    " available properties within " + localityFallbackRadius + " km of that locality.",
                     "info"
                 );
             } else if (!finalResults.length && pinTerms.length) {

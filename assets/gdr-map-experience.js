@@ -7,7 +7,7 @@
     renterMap:null, ownerMap:null, renterLayer:null, radiusCircle:null,
     ownerMarker:null, ownerSelection:null, ownerPinManuallyConfirmed:false, pendingOwnerMapCenter:null,
     ownerMapPickerOriginalParent:null, ownerMapPickerOriginalNextSibling:null, renterPin:null, inventory:[], boundsRows:[], visible:[],
-    searchCenter:null, radiusKm:5, searchUsesRadius:false, viewportRpc:null, loadedOnce:false, resolvedQuery:"", mapSearchId:0, locationSearchId:0,
+    searchCenter:null, radiusKm:5, radiusManuallySet:false, searchUsesRadius:false, viewportRpc:null, loadedOnce:false, resolvedQuery:"", mapSearchId:0, locationSearchId:0,
     geolocationAttempted:false, searchTimer:null, searchController:null,
     ownerSearchTimer:null, ownerSearchController:null, ownerLocationSearchId:0,
     currentPrefs:{}, selectedPropertyId:null, markerById:new Map(), lastSearchBounds:null,
@@ -716,7 +716,7 @@
   }
   function normalizedText(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
   const BHOPAL_LOCALITY_ALIASES=[
-    {area:"patel nagar",names:["patel nagar"]},
+    {area:"patel nagar",names:["patel nagar","patel naga","pate nagar","pate ngar"]},
     {area:"indrapuri",names:["indrapuri","indripuri"]},
     {area:"chhatrasal nagar",names:["chhatrasal nagar"]},
     {area:"minal residency",names:["minal residency","minal"]},
@@ -1096,7 +1096,13 @@
     const kind=String(pointProperties.type||pointProperties.osm_value||"").toLowerCase();
     const cityLike=["city","town","administrative","district","county"].includes(kind);
     const bhopalArea=resolveBhopalAreaQuery(query||point.label);
-    const searchCityWide=cityLike||!!bhopalArea;
+    const searchCityWide=cityLike&&!bhopalArea;
+    if(bhopalArea&&!state.radiusManuallySet){
+      state.radiusKm=10;
+      const radiusInput=$("gdrMapRadius"),radiusLabel=$("gdrMapRadiusValue");
+      if(radiusInput)radiusInput.value="10";
+      if(radiusLabel)radiusLabel.textContent="10 km";
+    }
     const label=bhopalArea?bhopalArea.label:(cityLike
       ?[pointProperties.city||pointProperties.town||pointProperties.name||pointProperties.district||point.label||query,pointProperties.state||pointProperties.region,"India"].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(", ")
       :String(point.label||query||"Selected location"));
@@ -1206,6 +1212,7 @@
     const next=Number(value);
     if(!Number.isFinite(next)){throw new Error("Choose a valid search radius.");}
     state.radiusKm=Math.max(.5,Math.min(10,next));
+    state.radiusManuallySet=true;
     const input=$("gdrMapRadius"),label=$("gdrMapRadiusValue");
     if(input)input.value=String(state.radiusKm);
     if(label)label.textContent=state.radiusKm<1?Math.round(state.radiusKm*1000)+" m":state.radiusKm+" km";
@@ -1715,7 +1722,7 @@ function closeOwnerMapPicker(){
     }
     $("gdrMapBackBtn")?.addEventListener("click",closeRenterMap);
     $("gdrMapSearchAreaBtn")?.addEventListener("click",()=>{const query=String($("gdrMapPlaceSearch")?.value||"").trim();if(query)searchTypedMapLocation();else if(Array.isArray(state.browseInventory))renderBrowseViewport();else searchRenterArea(undefined,state.searchUsesRadius);});$("gdrMapLocateBtn")?.addEventListener("click",locateRenter);
-    const radiusInput=$("gdrMapRadius");if(radiusInput){radiusInput.min="0.5";radiusInput.max="10";radiusInput.step="0.5";radiusInput.addEventListener("input",e=>{state.radiusKm=Math.max(.5,Math.min(10,Number(e.target.value)||5));const label=$("gdrMapRadiusValue");if(label)label.textContent=state.radiusKm<1?Math.round(state.radiusKm*1000)+" m":state.radiusKm+" km";});}
+    const radiusInput=$("gdrMapRadius");if(radiusInput){radiusInput.min="0.5";radiusInput.max="10";radiusInput.step="0.5";radiusInput.addEventListener("input",e=>{state.radiusManuallySet=true;state.radiusKm=Math.max(.5,Math.min(10,Number(e.target.value)||5));const label=$("gdrMapRadiusValue");if(label)label.textContent=state.radiusKm<1?Math.round(state.radiusKm*1000)+" m":state.radiusKm+" km";});}
     $("gdrMapRadius")?.addEventListener("change",()=>{if(state.renterMap&&state.searchCenter)searchRenterArea(undefined,state.searchUsesRadius);});
     $("gdrMapListToggle")?.addEventListener("click",()=>{const l=$("gdrMapLayout"),panel=$("gdrMapListPanel");if(!l)return;const on=!l.classList.contains("gdr-list-mode");l.classList.toggle("gdr-list-mode",on);if(panel)panel.hidden=!on;$("gdrMapListToggle").setAttribute("aria-pressed",String(on));$("gdrMapViewToggle").setAttribute("aria-pressed",String(!on));if(state.renterMap)requestAnimationFrame(()=>state.renterMap.invalidateSize());});
     $("gdrMapViewToggle")?.addEventListener("click",()=>{const l=$("gdrMapLayout"),panel=$("gdrMapListPanel");if(!l)return;l.classList.remove("gdr-list-mode");if(panel)panel.hidden=true;$("gdrMapListToggle").setAttribute("aria-pressed","false");$("gdrMapViewToggle").setAttribute("aria-pressed","true");if(state.renterMap)requestAnimationFrame(()=>state.renterMap.invalidateSize());});

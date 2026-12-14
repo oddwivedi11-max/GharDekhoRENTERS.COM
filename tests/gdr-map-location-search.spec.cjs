@@ -201,7 +201,7 @@ test.describe('Map location search uses the requested place, not a stale invento
     expect(script).toContain('else if(kind==="renter")searchTypedMapLocation();');
     expect(script).not.toContain('$("#gdrMapPlaceSearch")?.addEventListener("keydown"');
     expect(script).toContain('state.renterMap.setView(state.searchCenter,targetZoom,{animate:false})');
-    expect(script).toContain('radiusInput.addEventListener("input",e=>{state.radiusKm=Math.max(.5,Math.min(10,Number(e.target.value)||5));');
+    expect(script).toContain('radiusInput.addEventListener("input",e=>{state.radiusManuallySet=true;state.radiusKm=Math.max(.5,Math.min(10,Number(e.target.value)||5));');
     expect(script).toContain('$("gdrMapRadius")?.addEventListener("change",()=>{if(state.renterMap&&state.searchCenter)searchRenterArea(undefined,state.searchUsesRadius);})');
     expect(script).toContain('state.renterMap.on("click",e=>{');
     expect(script).toContain("state.searchUsesRadius=true;");
@@ -239,6 +239,8 @@ test.describe('Map location search uses the requested place, not a stale invento
     expect(script).toContain('const query=String($("gdrMapPlaceSearch")?.value||"").trim();if(query)searchTypedMapLocation();else if(Array.isArray(state.browseInventory))renderBrowseViewport();else searchRenterArea(undefined,state.searchUsesRadius);');
     expect(script).toContain('function withTimeout(promise,timeoutMs,message)');
     expect(script).toContain('City-wide home search timed out. Please retry or choose a nearby locality.');
+    expect(script).toContain('const searchCityWide=cityLike&&!bhopalArea;');
+    expect(script).toContain('if(bhopalArea&&!state.radiusManuallySet){');
     expect(script).toContain('p_search_text:citySearchText.slice(0,200)');
     expect(script).toContain('pointProperties.city||pointProperties.town||pointProperties.district');
     expect(script).toContain('if(locationSearchId===state.locationSearchId&&button){button.disabled=false;button.textContent="Search this area";}');
@@ -261,11 +263,15 @@ test.describe('Map location search uses the requested place, not a stale invento
     await page.waitForFunction(() => window.GDRMapExperience && typeof window.GDRMapExperience.buildPlaceSearchQueries === 'function');
     const queries = await page.evaluate(() => ({
       patel: window.GDRMapExperience.buildPlaceSearchQueries('Patel Nagar', 'owner'),
+      patelTypo: window.GDRMapExperience.buildPlaceSearchQueries('Patel Naga', 'owner'),
+      patelPunctuation: window.GDRMapExperience.buildPlaceSearchQueries('Pate Ngar', 'owner'),
       jamunia: window.GDRMapExperience.buildPlaceSearchQueries('Jamunia Kalan', 'owner'),
       hostel: window.GDRMapExperience.buildPlaceSearchQueries('Solitaire Boys Hostel', 'owner', { pin: '462022' }),
       singrauli: window.GDRMapExperience.buildPlaceSearchQueries('Hostel', 'owner', { pin: '486886' })
     }));
     expect(queries.patel[0]).toBe('Patel Nagar, Bhopal, Madhya Pradesh, India');
+    expect(queries.patelTypo[0]).toBe('Patel Nagar, Bhopal, Madhya Pradesh, India');
+    expect(queries.patelPunctuation[0]).toBe('Patel Nagar, Bhopal, Madhya Pradesh, India');
     expect(queries.jamunia[0]).toBe('Jamunia Kalan, Bhopal, Madhya Pradesh, India');
     expect(queries.hostel[0]).toContain('462022, Bhopal, Madhya Pradesh, India');
     expect(queries.singrauli[0]).toBe('Hostel, 486886, India');

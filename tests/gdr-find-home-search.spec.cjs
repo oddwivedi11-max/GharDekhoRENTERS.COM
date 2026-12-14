@@ -40,6 +40,10 @@ test.describe('Renter Find Home premium search regression', () => {
     expect(checks.smoothStylePresent).toBe(true);
     expect(source).toContain('editDistanceAtMostOne');
     expect(source).toContain('pinDistrictMatch');
+    expect(source).toContain('async function searchNearbyBhopalLocalityProperties');
+    expect(source).toContain('get_available_map_properties_in_bounds');
+    expect(source).toContain('No exact listing was found in');
+    expect(source).toContain('No matching rental properties found');
     expect(checks.nearbyFeaturePreserved).toBe(true);
     expect(checks.pageWidth).toBeLessThanOrEqual(checks.mobileWidth + 1);
   });
