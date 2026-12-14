@@ -41,11 +41,19 @@ test.describe('GDR Nearby preservation and radius safety', () => {
     expect(source).toContain('get_nearby_properties');
   });
 
-  test('retains the existing Nearby radius options', async ({ page }) => {
+  test('retains the homepage radius options and defaults renter Live Nearby to 5 km', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
     const values = await page.locator('#radiusSelect option').evaluateAll(options =>
       options.map(option => option.value)
     );
     expect(values).toEqual(['3', '5', '10', '15', '20']);
+
+    const liveNearbyValues = await page.locator('#renterLiveNearbyRadius option').evaluateAll(options =>
+      options.map(option => option.value)
+    );
+    expect(liveNearbyValues).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    await expect(page.locator('#renterLiveNearbyRadius')).toHaveValue('5');
+    const source = await readLoadedScripts(page);
+    expect(source).toContain('byId("renterLiveNearbyRadius")?.value||5');
   });
 });
