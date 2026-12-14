@@ -387,8 +387,11 @@
     img.alt="Property photograph";img.loading="lazy";img.src=safeImage(p.image_url||(Array.isArray(p.photo_urls)?p.photo_urls[0]:""))||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Crect width='100%25' height='100%25' fill='%23e9f1ee'/%3E%3C/svg%3E";
     const copy=node("div","");
     copy.append(node("h4","",p.title||p.name||"Rental property"),node("p","",[p.location,p.address].filter(Boolean).join(", ")||"Location details available"),node("p","gdr-map-rent",money(p.rent)+" / month"));
-    const meta=[p.bhk?p.bhk+" BHK":"",p.furnishing||"",p.listing_type&&p.listing_type!=="home"?p.listing_type.toUpperCase():"Home",Number.isFinite(p.gdrDistanceKm)?p.gdrDistanceKm.toFixed(1)+" km away":""].filter(Boolean).join(" · ");
-    copy.append(node("p","",meta));if(Number.isFinite(Number(p.gdrMatchScore)))copy.append(node("p","gdr-map-match-score",p.gdrMatchScore+"% preference match"));copy.append(node("p","",statusOf(p)+" · "+(p.owner_verified?"Verified owner":"Owner verification pending")+" · Owner contact is shown directly on GDR-verified vacant listings."));
+    const pendingGdrReview=String(p.status||"").toLowerCase()==="pending"||String(p.verification_status||"").toLowerCase()==="pending";
+    const availabilityUnconfirmed=pendingGdrReview&&(p.listing_type==="pg"||p.listing_type==="hostel")&&Number(p.available_beds||0)<=0;
+    const meta=[p.bhk?p.bhk+" BHK":"",p.furnishing||"",p.listing_type&&p.listing_type!=="home"?p.listing_type.toUpperCase():"Home",Number.isFinite(p.gdrDistanceKm)?p.gdrDistanceKm.toFixed(1)+" km away":"",availabilityUnconfirmed?"Availability unconfirmed":""].filter(Boolean).join(" · ");
+    copy.append(node("p","",meta));if(Number.isFinite(Number(p.gdrMatchScore)))copy.append(node("p","gdr-map-match-score",p.gdrMatchScore+"% preference match"));
+    copy.append(node("p","",pendingGdrReview?"⚠ Not verified by GDR. Do not pay before verification. Owner contact is locked until verification.":statusOf(p)+" · "+(p.owner_verified?"Verified owner":"Owner verification pending")+" · Owner contact is shown only on GDR-verified vacant listings."));
     main.append(img,copy);
     const actions=node("div","gdr-map-preview-actions"),details=node("button","gdr-map-details-btn","View details"),favorite=node("button","gdr-map-details-btn","♡ Save"),compare=node("button","gdr-map-compare-btn","＋ Compare"),close=node("button","gdr-map-dismiss-btn","Close");
     details.type="button";details.addEventListener("click",()=>{
@@ -455,7 +458,7 @@
     const panel=$("gdrMapListPanel");if(!panel)return;panel.replaceChildren();
     if(!rows.length){
       if (typeof window.showGdrVerifiedInventoryComingSoon === "function") window.showGdrVerifiedInventoryComingSoon(state.resolvedQuery || "this area");
-      const empty=node("div","gdr-map-empty","No verified homes or PGs found in this area yet. The GDR team is working on it.");
+      const empty=node("div","gdr-map-empty","No rental listings found in this area yet. Try a nearby area or expand the search radius.");
       const more=node("button","gdr-map-expand-radius","Expand search radius");
       more.type="button";more.addEventListener("click",()=>setRenterRadius(Math.min(10,Number(state.radiusKm)+1)));
       empty.append(more);panel.append(empty);return;
@@ -468,19 +471,26 @@
       const img=document.createElement("img");img.loading="lazy";img.alt="Property photograph";
       img.src=safeImage(p.image_url||(Array.isArray(p.photo_urls)?p.photo_urls[0]:""))||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='160'%3E%3Crect width='100%25' height='100%25' fill='%23e9f1ee'/%3E%3C/svg%3E";
       const copy=node("span","gdr-map-list-copy");
+      const pendingGdrReview=String(p.status||"").toLowerCase()==="pending"||String(p.verification_status||"").toLowerCase()==="pending";
+      const availabilityUnconfirmed=pendingGdrReview&&(p.listing_type==="pg"||p.listing_type==="hostel")&&Number(p.available_beds||0)<=0;
       copy.append(
         node("strong","gdr-map-list-title",(index+1)+". "+(p.title||p.name||"Rental property")),
         node("small","",[(p.location||p.address),p.bhk?p.bhk+" BHK":"",p.furnishing||"",formatListDistance(p)].filter(Boolean).join(" · ")),
         node("b","",money(p.rent)+" / month"),
-        node("small","",statusOf(p)+(p.owner_verified?" · Verified owner":" · Owner verification pending"))
+        node("small","",statusOf(p)+(pendingGdrReview?" · Not verified by GDR":(p.owner_verified?" · Verified owner":" · Owner verification pending"))+(availabilityUnconfirmed?" · Availability unconfirmed":""))
       );
       b.append(img,copy);b.addEventListener("click",()=>selectProperty(p,true));
       const actions=node("div","gdr-map-list-actions");
       const details=node("button","gdr-map-list-action gdr-map-list-action-primary","View details");
       details.type="button";details.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openMapResultDetails(p,false);});
-      const contact=node("button","gdr-map-list-action","Contact owner");
-      contact.type="button";contact.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openMapResultDetails(p,true);});
-      actions.append(details,contact);item.append(b,actions);panel.append(item);
+      actions.append(details);
+      const safeForDirectContact=String(p.status||"").toLowerCase()==="verified"&&String(p.verification_status||"").toLowerCase()==="verified"&&p.owner_verified===true;
+      if(safeForDirectContact){
+        const contact=node("button","gdr-map-list-action","Contact owner");
+        contact.type="button";contact.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openMapResultDetails(p,true);});
+        actions.append(contact);
+      }
+      item.append(b,actions);panel.append(item);
     });
   }
   function renderMarkers(rows,center,showRadius,preservePin,listRowsOverride){
@@ -524,7 +534,8 @@
       if(verification==="verified"&&row.owner_verified!==true)return false;
       if(verification==="pending"&&status!=="pending")return false;
       if(verification!=="verified"&&verification!=="pending")return false;
-      if((row.listing_type==="pg"||row.listing_type==="hostel")&&Number(row.available_beds||0)<=0)return false;
+      const pendingLead=status==="pending"&&verification==="pending";
+      if((row.listing_type==="pg"||row.listing_type==="hostel")&&Number(row.available_beds||0)<=0&&!pendingLead)return false;
       if(p.minBudget&&Number(row.rent)<Number(p.minBudget))return false;
       if(p.maxBudget&&Number(row.rent)>Number(p.maxBudget))return false;
       if(p.bhk&&Number(row.bhk)!==Number(p.bhk))return false;
@@ -1136,9 +1147,9 @@
       const databaseCount=Number(result.data&&result.data.total_count);
       const matchCount=Number.isInteger(databaseCount)&&databaseCount>=0?databaseCount:rows.length;
       const citySummary=matchCount
-        ?matchCount+(matchCount===1?" verified and available home found in ":" verified and available homes found in ")+label+"."
-        :"No verified and available homes found in "+label+".";
-      const eligibilityNote=" Pending listings remain hidden until owner and property verification are complete; occupied homes are excluded.";
+        ?matchCount+(matchCount===1?" rental listing found in ":" rental listings found in ")+label+"."
+        :"No rental listings found in "+label+".";
+      const eligibilityNote=" New/pending listings are visible but are not verified by GDR; availability may be unconfirmed and owner contact stays locked until verification. Occupied listings are excluded.";
       if(point.coordinateSource==="offline-city"){
         setStatus(citySummary+" Map centred on an approximate saved city centre because live location lookup was unavailable."+eligibilityNote);
       }else{
