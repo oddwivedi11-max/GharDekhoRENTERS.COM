@@ -16,8 +16,6 @@ test('Google-discoverable admin login remains reachable through stable URLs', ()
 
   for (const route of [
     '/admin /admin/ 301',
-    '/admin/control /admin/control.html 301',
-    '/admin/control/ /admin/control.html 301',
     '/admin-login /admin/ 301',
     '/admin-login/ /admin/ 301',
     '/admin-login.html /admin/ 301',
@@ -27,6 +25,7 @@ test('Google-discoverable admin login remains reachable through stable URLs', ()
   ]) assert.ok(redirects.split('\n').includes(route), 'Missing redirect: ' + route);
 
   assert.ok(!redirects.split('\n').includes('/admin/ /admin/index.html 200'), 'The canonical /admin/ path must use native static index resolution, not an internal rewrite.');
+  assert.ok(!redirects.split('\n').some(line => /^\/admin\/control\/?\s/.test(line)), 'Do not redirect /admin/control back to .html: Workers auto-trailing-slash already redirects .html to the clean path.');
   assert.ok(robots.includes('Allow: /admin/'), 'robots.txt must allow the admin sign-in entry page');
   assert.ok(sitemap.includes('<loc>https://ghardekhorenters.com/admin/</loc>'));
   assert.ok(sitemap.includes('<lastmod>2026-12-13</lastmod>'));
@@ -46,5 +45,5 @@ test('Google-discoverable admin login remains reachable through stable URLs', ()
   assert.ok(login.includes('<h2>Admin Login</h2>'));
   assert.ok(login.includes('signInWithPassword'));
   assert.ok(!login.includes('ensureSupabaseClient().catch(()=>{})'), 'Admin login must not preload a third-party SDK before first paint.');
-  assert.ok(login.includes('window.location.replace("/admin/control.html?auth=1&admin_session=1")'));
+  assert.ok(login.includes('window.location.replace("/admin/control?auth=1&admin_session=1")'));
 });
