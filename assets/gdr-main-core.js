@@ -3627,12 +3627,18 @@ async function renderActiveDashboard() {
 
             container.innerHTML = visible.map(function(property) {
                 const image = property.image_url || getDefaultPropertyImage();
+                const pendingGdrReview = String(property.status || "").toLowerCase() === "pending" ||
+                    String(property.verification_status || "").toLowerCase() === "pending";
+                const isSharedStay = property.listing_type === "pg" || property.listing_type === "hostel";
+                const bedCount = property.available_beds === null || property.available_beds === undefined || String(property.available_beds).trim() === ""
+                    ? null : Number(property.available_beds);
+                const availabilityUnconfirmed = pendingGdrReview && isSharedStay && (bedCount === null || bedCount <= 0);
                 const configuration = property.listing_type === "home" || !property.listing_type
                     ? (String(property.bhk || "-") + " BHK")
                     : (String(property.room_type || "Shared stay") +
-                        (property.available_beds !== null && property.available_beds !== undefined
-                            ? " · " + String(property.available_beds) + " beds available"
-                            : ""));
+                        (availabilityUnconfirmed
+                            ? " · Availability unconfirmed"
+                            : bedCount !== null ? " · " + String(bedCount) + " beds available" : ""));
                 return `
                     <article class="property-card" data-property-id="${escapeHtml(property.id)}">
                         <img src="${escapeHtml(image)}" alt="${escapeHtml(property.title || "Rental property")}" class="property-card-image" onerror="this.src='${getDefaultPropertyImage()}'">
@@ -3645,18 +3651,21 @@ async function renderActiveDashboard() {
                             <p class="property-rent">${formatRent(property.rent)}</p>
                             <div class="property-status-wrap" aria-label="Property availability status">
                                 ${property.status === "pending" || property.verification_status === "pending"
-                                ? '<button type="button" class="property-status-button pending" disabled aria-label="Pending verification">● Pending verification</button>'
+                                ? '<button type="button" class="property-status-button pending" disabled aria-label="Pending verification">● Pending GDR verification</button>'
                                 : property.status === "occupied"
                                 ? '<button type="button" class="property-status-button occupied" disabled aria-label="Property occupied">● Occupied</button>'
                                 : property.status === "soon_available"
                                 ? '<button type="button" class="property-status-button soon" disabled aria-label="Property will be available soon">● Vacating Soon</button>'
                                 : '<button type="button" class="property-status-button available" disabled aria-label="Property vacant">✓ Vacant</button>'}
                                 ${property.verification_status === "verified"
-                                ? '<span class="owner-badge">✓ Verified Property</span>'
-                                : '<span class="pending-badge">Property verification pending</span>'}
+                                ? '<span class="owner-badge">✓ Verified by GDR</span>'
+                                : '<span class="pending-badge">Not verified by GDR · Property verification pending</span>'}
                                 ${property.owner_verified
                                     ? '<span class="owner-badge">✓ Verified Owner</span>'
-                                    : '<span class="pending-badge">Owner verification pending</span>'}
+                                    : '<span class="pending-badge">Owner not verified · Owner verification pending</span>'}
+                                ${availabilityUnconfirmed
+                                    ? '<span class="pending-badge">Availability not confirmed</span>'
+                                    : ''}
                             </div>
                             <div class="property-actions">
                                 <button type="button" class="view-property-btn" data-id="${escapeHtml(property.id)}">View Details</button>
@@ -4730,6 +4739,12 @@ async function renderActiveDashboard() {
                 !!currentOwnerProfile?.id &&
                 String(property.owner_id) === String(currentOwnerProfile.id);
             const propertyVerification = String(property.verification_status || "").toLowerCase();
+            const isPendingGdrReview = propertyVerification === "pending" || String(property.status || "").toLowerCase() === "pending";
+            const detailBedCount = property.available_beds === null || property.available_beds === undefined || String(property.available_beds).trim() === ""
+                ? null : Number(property.available_beds);
+            const detailAvailabilityUnconfirmed = isPendingGdrReview &&
+                (property.listing_type === "pg" || property.listing_type === "hostel") &&
+                (detailBedCount === null || detailBedCount <= 0);
             const verificationLabel = propertyVerification === "verified"
                 ? "✓ Verified by GDR"
                 : propertyVerification === "rejected"
@@ -4774,6 +4789,8 @@ async function renderActiveDashboard() {
 
                     <div class="property-detail-body">
                         <button type="button" id="backToPropertiesBtn" class="secondary-button">← Back to Properties</button>
+                        ${isPendingGdrReview ? '<div class="pending-badge" role="note" style="display:block;margin:12px 0;padding:12px;white-space:normal">⚠ Not verified by GDR. This is a visible lead only. Do not pay an advance until GDR verification is complete.</div>' : ''}
+                        ${detailAvailabilityUnconfirmed ? '<div class="pending-badge" role="note" style="display:block;margin:12px 0;padding:12px;white-space:normal">Availability is not confirmed yet. Please wait for the owner and GDR to confirm available beds.</div>' : ''}
 
                         <h2>${escapeHtml(property.title || "Rental Property")}</h2>
                         <div class="detail-rent">${formatRent(property.rent)}</div>
