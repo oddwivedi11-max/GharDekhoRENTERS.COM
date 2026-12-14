@@ -229,7 +229,7 @@
         markAdminSession();
         window.history.replaceState({},document.title,window.location.pathname);
         setGoogleMessage("Google account verified. Opening Admin Control Center…",true);
-        window.location.replace("/admin/control.html?auth=1&admin_session=1");
+        window.location.replace("/admin/control?auth=1&admin_session=1");
       }catch(error){
         console.error("GDR Admin Google sign-in failed:",error);
         try{sessionStorage.removeItem("gd_pending_admin_google_oauth");}catch(e){}
@@ -323,7 +323,7 @@
         }
 
         btn.textContent="Opening Admin Control Center…";
-        window.location.replace("/admin/control.html?auth=1&admin_session=1");
+        window.location.replace("/admin/control?auth=1&admin_session=1");
       }catch(error){
         console.error("Admin sign-in initialization failed:",error);
         msg.textContent="Secure admin sign-in could not load. Check your connection and try again.";
