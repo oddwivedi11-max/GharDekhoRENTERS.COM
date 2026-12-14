@@ -28,6 +28,10 @@ test("new-user Owner/Renter entry opens Sign Up directly while existing-user Log
   assert.match(html, /if \(typeof openSignupAs === "function"\) openSignupAs\(role\)/);
   assert.match(html, /window\.openSignupAs\("renter"\)/);
   assert.match(html, /openLoginAs\("renter"\)/, "mobile Account and returning-user login still use Sign In");
+  const legacyRoleCards = functionSource("function openRoleDirect(role)", "window.__gdOpenRole=openRoleDirect;");
+  assert.match(legacyRoleCards, /window\.openSignupAs\(selectedRole\)/);
+  assert.match(legacyRoleCards, /window\.openLoginAs\(selectedRole, "signup"\)/);
+  assert.doesNotMatch(legacyRoleCards, /setAuthLoginMode\(true\)/);
 });
 
 test("phone is required during account creation, never during sign-in", () => {
