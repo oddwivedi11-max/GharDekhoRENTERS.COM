@@ -9331,7 +9331,7 @@ body.gd-profile-editor-lock .gd-property-editor.active{display:grid!important}
             <li><span>04</span> Keep track of renters and payments</li>
           </ul>
           <div class="gdr-v2-flow"><b>List</b><i>→</i><b>Connect</b><i>→</i><b>Manage</b></div>
-          <button type="button" class="gdr-v2-cta gdr-v2-cta-owner" onclick="openLoginAs('owner')">List Your Property <span>↗</span></button>
+          <button type="button" class="gdr-v2-cta gdr-v2-cta-owner" onclick="openSignupAs('owner')">List Your Property <span>↗</span></button>
         </article>
       </div>
       <p class="gdr-v2-footer-note">A simpler rental experience for everyone. <strong>Welcome to GharDekho.</strong></p>
@@ -9426,7 +9426,7 @@ body.gd-profile-editor-lock .gd-property-editor.active{display:grid!important}
           <li>Contact owners directly on verified vacant listings</li>
           <li>Edit your renter profile anytime</li>
         </ul>
-        <button type="button" onclick="openLoginAs('renter')" class="gd-auth-continue gd-auth-continue-renter">Continue as Renter <span>→</span></button>
+        <button type="button" onclick="openSignupAs('renter')" class="gd-auth-continue gd-auth-continue-renter">Continue as Renter <span>→</span></button>
       </article>
       <article class="gd-auth-info-card gd-auth-info-owner">
         <div class="gd-auth-info-icon">⌂</div>
@@ -9440,7 +9440,7 @@ body.gd-profile-editor-lock .gd-property-editor.active{display:grid!important}
           <li>See current renters and occupancy</li>
           <li>Edit your owner profile anytime</li>
         </ul>
-        <button type="button" onclick="openLoginAs('owner')" class="gd-auth-continue gd-auth-continue-owner">Continue as Owner <span>→</span></button>
+        <button type="button" onclick="openSignupAs('owner')" class="gd-auth-continue gd-auth-continue-owner">Continue as Owner <span>→</span></button>
       </article>
     </div>
     <div class="gd-auth-gateway-features">
@@ -10443,12 +10443,12 @@ button:not(:disabled){pointer-events:auto!important;cursor:pointer!important}
     const renter=document.querySelector('#loggedOutLanding .gd-renter-choice');
     if(renter && renter.dataset.gdRepairBound!=='1'){
       renter.dataset.gdRepairBound='1';renter.removeAttribute('onclick');
-      renter.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(typeof openLoginAs==='function')openLoginAs('renter');},true);
+      renter.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(typeof openSignupAs==='function')openSignupAs('renter');},true);
     }
     const owner=document.querySelector('#loggedOutLanding .gd-owner-choice');
     if(owner && owner.dataset.gdRepairBound!=='1'){
       owner.dataset.gdRepairBound='1';owner.removeAttribute('onclick');
-      owner.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(typeof openLoginAs==='function')openLoginAs('owner');},true);
+      owner.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(typeof openSignupAs==='function')openSignupAs('owner');},true);
     }
     const explore=document.querySelector('#homeSection .gd-home-v6-actions button:first-child');
     if(explore && explore.dataset.gdRepairBound!=='1'){
@@ -10966,7 +10966,7 @@ body.gd-auth-page header{z-index:20000!important}
         e.preventDefault();
         e.stopImmediatePropagation();
         const role=el.classList.contains("gd-auth-continue-owner")?"owner":"renter";
-        if(typeof openLoginAs==="function") openLoginAs(role);
+        if(typeof openSignupAs==="function") openSignupAs(role);
         else if(window.__gdOpenRole) window.__gdOpenRole(role);
       },true);
     });
@@ -12821,7 +12821,7 @@ function bind(){
       event.stopPropagation();
       event.stopImmediatePropagation();
 
-      if (typeof openLoginAs === "function") openLoginAs(role);
+      if (typeof openSignupAs === "function") openSignupAs(role);
       return;
     }
 
@@ -13021,7 +13021,7 @@ body.gd-auth-page #gdAuthFormShell input{
     }
 
     if(typeof window.openLoginAs === "function"){
-      window.openLoginAs("renter");
+      window.openSignupAs("renter");
     }else if(typeof window.openLoginSection === "function"){
       window.openLoginSection("renter");
     }else{
@@ -14684,7 +14684,7 @@ body.gd-renter-find-page-open #renterFindHomeSection{
       btn.dataset.gdMobileBound="1";
       btn.addEventListener("click",function(e){
         e.preventDefault(); e.stopPropagation();
-        run(function(){openLoginAs("renter");});
+        run(function(){openSignupAs("renter");});
       });
     });
     document.querySelectorAll('[data-gd-action="owner"], .gd-hero-cta-owner').forEach(function(btn){
@@ -14692,7 +14692,7 @@ body.gd-renter-find-page-open #renterFindHomeSection{
       btn.dataset.gdMobileBound="1";
       btn.addEventListener("click",function(e){
         e.preventDefault(); e.stopPropagation();
-        run(function(){openLoginAs("owner");});
+        run(function(){openSignupAs("owner");});
       });
     });
 
@@ -14700,12 +14700,12 @@ body.gd-renter-find-page-open #renterFindHomeSection{
     document.querySelectorAll(".gd-auth-continue-renter").forEach(function(btn){
       if(btn.dataset.gdMobileBound==="1") return;
       btn.dataset.gdMobileBound="1";
-      btn.addEventListener("click",function(e){e.preventDefault();run(function(){openLoginAs("renter");});});
+      btn.addEventListener("click",function(e){e.preventDefault();run(function(){openSignupAs("renter");});});
     });
     document.querySelectorAll(".gd-auth-continue-owner").forEach(function(btn){
       if(btn.dataset.gdMobileBound==="1") return;
       btn.dataset.gdMobileBound="1";
-      btn.addEventListener("click",function(e){e.preventDefault();run(function(){openLoginAs("owner");});});
+      btn.addEventListener("click",function(e){e.preventDefault();run(function(){openSignupAs("owner");});});
     });
 
     /* Mobile bottom navigation */
