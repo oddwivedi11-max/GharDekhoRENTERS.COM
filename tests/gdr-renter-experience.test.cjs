@@ -1362,3 +1362,25 @@ test('city-wide map search tells renters why pending or occupied homes are not p
   assert.match(map, /verified and available home found in/);
   assert.match(map, /Pending listings remain hidden until owner and property verification are complete; occupied homes are excluded\./);
 });
+
+test('all three homepage search buttons use a typed city before falling back to GPS', () => {
+  assert.match(core, /async function resolveTypedSearchLocation\(query\)/);
+
+  const nearStart = core.indexOf('async function findPropertiesNearMe()');
+  const nearEnd = core.indexOf('function calculateDistanceKm', nearStart);
+  assert.ok(nearStart >= 0 && nearEnd > nearStart, 'Find Near Me search flow is present');
+  const near = core.slice(nearStart, nearEnd);
+  assert.match(near, /const typedLocation = String\(document\.getElementById\("locationInput"\)/);
+  assert.match(near, /resolveTypedSearchLocation\(typedLocation\)/);
+  assert.match(near, /searchNearbyAt\(point\.latitude, point\.longitude, point\.label\)/);
+  assert.match(near, /getCurrentPosition/);
+
+  const liveStart = core.indexOf('function startLiveNearby()');
+  const liveEnd = core.indexOf('function showNoNearbyPropertiesPopup', liveStart);
+  assert.ok(liveStart >= 0 && liveEnd > liveStart, 'Live Nearby search flow is present');
+  const live = core.slice(liveStart, liveEnd);
+  assert.match(live, /liveNearbySearchMode/);
+  assert.match(live, /resolveTypedSearchLocation\(typedLocation\)/);
+  assert.match(live, /Number\(document\.getElementById\("radiusSelect"\)\?\.value \|\| 3\)/);
+  assert.match(core, /radiusOverride = null/);
+});
