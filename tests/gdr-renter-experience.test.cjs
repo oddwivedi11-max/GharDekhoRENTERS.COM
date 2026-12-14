@@ -240,11 +240,13 @@ test('Bhopal map locality resolution anchors Patel Nagar and Indrapuri to Bhopal
   assert.equal(resolve('Bhopal, Madhya Pradesh, 462001, India'), null);
 });
 
-test('Bhopal map locality search uses the citywide verified-inventory RPC instead of only a small viewport radius', () => {
+test('Bhopal map locality search uses a 10 km radius while city searches stay city-wide', () => {
   assert.match(map, /const bhopalArea=resolveBhopalAreaQuery\(q\)/);
   assert.match(map, /features=await photonGeocode\(bhopalArea\.geocodeQuery\)/);
   assert.match(map, /const bhopalArea=resolveBhopalAreaQuery\(query\|\|point\.label\)/);
-  assert.match(map, /const searchCityWide=cityLike\|\|!!bhopalArea/);
+  assert.match(map, /const searchCityWide=cityLike&&!bhopalArea/);
+  assert.match(map, /if\(bhopalArea&&!state\.radiusManuallySet\)/);
+  assert.match(map, /radiusManuallySet=true/);
   assert.match(map, /p_search_text:citySearchText\.slice\(0,200\)/);
   assert.match(map, /function buildPlaceSearchQueries\(query,kind,context\)/);
   assert.match(map, /const bhopalArea=resolveBhopalAreaQuery\(q\)/);
@@ -302,12 +304,12 @@ test('assistant RPC response normalization preserves all valid records and toler
 });
 
 test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search fixes', () => {
-  assert.match(workflow, /gdr-map-experience\.js", "20261213-direct-owner-contact1"/);
+  assert.match(workflow, /gdr-map-experience\.js", "20261214-bhopal-locality-radius1"/);
   assert.match(workflow, /source, count = re\.subn\(pattern, lambda match: match\.group\(1\) \+ "\?v=" \+ version/);
   assert.match(workflow, /function buildPlaceSearchQueries\(query,kind,context\)/);
   assert.match(workflow, /async function searchPlaceSuggestions\(query,kind,limit,signal\)/);
-  assert.match(workflow, /gdr-renter-experience\.js", "20261212-bhopal-locality-filter1"/);
-  assert.match(workflow, /gdr-renter-experience\.js\?v=20261212-bhopal-locality-filter1/);
+  assert.match(workflow, /gdr-renter-experience\.js", "20261214-bhopal-radius-fallback1"/);
+  assert.match(workflow, /gdr-renter-experience\.js\?v=20261214-bhopal-radius-fallback1/);
 });
 
 test('assistant result analytics use actual loaded listing and verification fields', () => {
@@ -819,11 +821,13 @@ test('Bhopal map locality resolution anchors Patel Nagar and Indrapuri to Bhopal
   assert.equal(resolve('Bhopal'), null);
 });
 
-test('Bhopal map locality search uses the citywide verified-inventory RPC instead of only a small viewport radius', () => {
+test('Bhopal map locality search uses a 10 km radius while city searches stay city-wide', () => {
   assert.match(map, /const bhopalArea=resolveBhopalAreaQuery\(q\)/);
   assert.match(map, /features=await photonGeocode\(bhopalArea\.geocodeQuery\)/);
   assert.match(map, /const bhopalArea=resolveBhopalAreaQuery\(query\|\|point\.label\)/);
-  assert.match(map, /const searchCityWide=cityLike\|\|!!bhopalArea/);
+  assert.match(map, /const searchCityWide=cityLike&&!bhopalArea/);
+  assert.match(map, /if\(bhopalArea&&!state\.radiusManuallySet\)/);
+  assert.match(map, /radiusManuallySet=true/);
   assert.match(map, /p_search_text:citySearchText\.slice\(0,200\)/);
   assert.match(map, /function buildPlaceSearchQueries\(query,kind,context\)/);
   assert.match(map, /const bhopalArea=resolveBhopalAreaQuery\(q\)/);
@@ -881,10 +885,10 @@ test('assistant RPC response normalization preserves all valid records and toler
 });
 
 test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search fixes', () => {
-  assert.match(workflow, /gdr-map-experience\.js", "20261213-direct-owner-contact1"/);
+  assert.match(workflow, /gdr-map-experience\.js", "20261214-bhopal-locality-radius1"/);
   assert.match(workflow, /source, count = re\.subn\(pattern, lambda match: match\.group\(1\) \+ "\?v=" \+ version/);
-  assert.match(workflow, /gdr-renter-experience\.js", "20261212-bhopal-locality-filter1"/);
-  assert.match(workflow, /gdr-renter-experience\.js\?v=20261212-bhopal-locality-filter1/);
+  assert.match(workflow, /gdr-renter-experience\.js", "20261214-bhopal-radius-fallback1"/);
+  assert.match(workflow, /gdr-renter-experience\.js\?v=20261214-bhopal-radius-fallback1/);
 });
 
 test('assistant result analytics use actual loaded listing and verification fields', () => {
