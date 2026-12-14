@@ -93,7 +93,7 @@ test('dedicated /admin/ login route renders without a render-blocking Supabase C
   assert.match(html, /unpkg\.com/);
   assert.doesNotMatch(head, /<script[^>]+src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2/);
   assert.match(html, /Secure admin sign-in could not load/);
-  assert.match(html, /window\.location\.replace\("\/admin\/control\.html\?auth=1&admin_session=1"\)/);
+  assert.match(html, /window\.location\.replace\("\/admin\/control\?auth=1&admin_session=1"\)/);
 });
 
 test('Workers static assets resolve the Admin folder index explicitly', () => {
@@ -101,7 +101,7 @@ test('Workers static assets resolve the Admin folder index explicitly', () => {
   const redirects = read('_redirects');
   assert.match(config, /"html_handling":\s*"auto-trailing-slash"/);
   assert.ok(redirects.split('\n').includes('/admin /admin/ 301'), 'the no-slash admin URL has a canonical destination');
-  assert.ok(redirects.split('\n').includes('/admin/control /admin/control.html 301'), 'legacy control route lands on the dedicated page');
-  assert.ok(redirects.split('\n').includes('/admin/control/ /admin/control.html 301'), 'slash control route lands on the dedicated page');
+  assert.ok(!redirects.split('\n').some(line => /^\/admin\/control\/?\s/.test(line)), 'legacy Admin control paths must not redirect back to .html and recreate the Workers redirect loop');
+  assert.ok(html.includes('/admin/control?auth=1&admin_session=1'), 'the dedicated Admin login hands off to the canonical clean route');
 });
 
