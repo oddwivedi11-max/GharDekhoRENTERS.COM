@@ -222,7 +222,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run Owner, Renter and Admin authentication browser tests
-        run: npx playwright test tests/gdr-auth-login-signup.spec.cjs tests/gdr-admin-entry.spec.cjs --workers=1
+        run: npx playwright test tests/gdr-auth-login-signup.spec.cjs tests/gdr-admin-entry.spec.cjs tests/gdr-home-mobile-layout.spec.cjs --workers=1
 
       - name: Upload authentication browser diagnostics
         if: failure()
