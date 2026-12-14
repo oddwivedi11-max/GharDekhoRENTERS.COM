@@ -9738,11 +9738,11 @@ body.gd-profile-editor-lock .gd-property-editor.active{display:grid!important}
                         <div class="renter-live-radius-control">
                             <label for="renterLiveNearbyRadius">Search radius (maximum 10 km)</label>
                             <select id="renterLiveNearbyRadius" aria-label="Nearby search radius">
-                                <option value="1" selected>1 km</option>
+                                <option value="1">1 km</option>
                                 <option value="2">2 km</option>
                                 <option value="3">3 km</option>
                                 <option value="4">4 km</option>
-                                <option value="5">5 km</option>
+                                <option value="5" selected>5 km</option>
                                 <option value="6">6 km</option>
                                 <option value="7">7 km</option>
                                 <option value="8">8 km</option>
@@ -15456,8 +15456,8 @@ body.gd-auth-page.gd-password-recovery #passwordResetSection #updatePasswordBtn{
   }
 
   function selectedRadiusKm(){
-    const value=Number(byId("renterLiveNearbyRadius")?.value||1);
-    return Number.isFinite(value)?Math.min(10,Math.max(1,Math.round(value))):1;
+    const value=Number(byId("renterLiveNearbyRadius")?.value||5);
+    return Number.isFinite(value)?Math.min(10,Math.max(1,Math.round(value))):5;
   }
 
   function enhanceRadiusControl(){
