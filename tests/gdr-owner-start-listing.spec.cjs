@@ -86,7 +86,9 @@ test.describe("GDR owner Start Listing launcher", () => {
 
   test("shows a visible explanation when the signed-in account has no Owner profile", async ({ page }) => {
     await exposeOwnerDashboard(page, false);
-    await page.locator("#gdrListPropertyStart").click();
+    const trigger = page.locator("#ownerAddPropertyBtn");
+    await expect(trigger).toBeVisible();
+    await trigger.click();
 
     const feedback = page.locator("#gdrListPropertyFeedback");
     await expect(feedback).toBeVisible();
