@@ -32,6 +32,11 @@ test("new-user Owner/Renter entry opens Sign Up directly while existing-user Log
   assert.match(legacyRoleCards, /window\.openSignupAs\(selectedRole\)/);
   assert.match(legacyRoleCards, /window\.openLoginAs\(selectedRole, "signup"\)/);
   assert.doesNotMatch(legacyRoleCards, /setAuthLoginMode\(true\)/);
+  const wrapper = functionSource("window.openLoginAs = function(role, requestedMode)", "/*\n   * All public Explore Homes CTAs");
+  assert.match(wrapper, /const requestedSignup = requestedMode === "signup"/);
+  assert.match(wrapper, /originalOpenLoginAs\(selectedRole, requestedSignup \? "signup" : undefined\)/);
+  assert.match(wrapper, /if\(signupWasActive && typeof window\.showSignUpPage/);
+  assert.match(wrapper, /window\.showSignInPage\(\)/);
   const routeGuard = functionSource("function forceLoginRoute()", "window.gdrForceLoginRoute=forceLoginRoute;");
   assert.match(routeGuard, /const signupWasActive =/);
   assert.match(routeGuard, /window\.__gdAuthMode === "signup"/);
