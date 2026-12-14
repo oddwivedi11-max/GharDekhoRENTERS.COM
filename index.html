@@ -9378,7 +9378,7 @@ body.gd-profile-editor-lock .gd-property-editor.active{display:grid!important}
       <label class="gd-v6-search-field"><span>FURNISHING</span><select id="furnishedSelect"><option value="">Any Furnishing</option><option value="Furnished">Furnished</option><option value="Semi-Furnished">Semi-Furnished</option><option value="Unfurnished">Unfurnished</option></select></label>
       <button id="searchBtn" type="button" aria-label="Search rental properties">Find homes <span>→</span></button>
       <button id="nearMeBtn" type="button" aria-label="Find rental properties near your current location">📍 Find Near Me</button>
-      <select id="radiusSelect" aria-label="Nearby search radius"><option value="3" selected>3 km</option><option value="5">5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="20">20 km</option></select>
+      <select id="radiusSelect" aria-label="Nearby search radius"><option value="3">3 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="20">20 km</option></select>
       <button id="liveNearbyBtn" type="button" aria-label="Start live nearby property tracking">🛰️ Live Nearby</button>
     </div>
     <p id="locationStatus">You can type any city, district, area or PIN code yourself. Suggestions are optional.</p>
@@ -14480,7 +14480,7 @@ body.gd-renter-find-page-open #renterFindHomeSection{
     $("bhkSelect").value=prefs.bhk;
     $("furnishedSelect").value=prefs.furnishing;
     $("propertyStatusSelect").value=prefs.status;
-    $("radiusSelect").value=prefs.radius||"3";
+    $("radiusSelect").value=prefs.radius||"5";
 
     // Enter renter discovery mode only after the renter submits requirements.
     document.body.classList.add("gd-renter-explore-mode");
@@ -14517,7 +14517,7 @@ body.gd-renter-find-page-open #renterFindHomeSection{
       const section=$("renterNearbyPropertiesSection");
       if(section) section.hidden=false;
       const stored=JSON.parse(localStorage.getItem("gdrRenterSearchPreferences")||"null");
-      const radius=stored?.radius || "3";
+      const radius=stored?.radius || "5";
       const radiusSelect=document.getElementById("radiusSelect");
       if(radiusSelect) radiusSelect.value=radius;
       if(typeof loadRenterNearbyHomes==="function") loadRenterNearbyHomes();
