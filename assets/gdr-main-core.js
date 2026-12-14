@@ -3704,6 +3704,7 @@ async function renderActiveDashboard() {
         };
 
         let liveNearbyWatchId = null;
+        let liveNearbySearchMode = false;
         let liveNearbyLastLatitude = null;
         let liveNearbyLastLongitude = null;
         let liveNearbyRefreshInProgress = false;
@@ -3748,6 +3749,7 @@ async function renderActiveDashboard() {
                 navigator.geolocation.clearWatch(liveNearbyWatchId);
             }
             liveNearbyWatchId = null;
+            liveNearbySearchMode = false;
             liveNearbyLastLatitude = null;
             liveNearbyLastLongitude = null;
             liveNearbyRefreshInProgress = false;
@@ -3780,7 +3782,7 @@ async function renderActiveDashboard() {
             return { rows, radiusKm };
         }
 
-        async function refreshLiveNearby(latitude, longitude, force = false) {
+        async function refreshLiveNearby(latitude, longitude, force = false, contextLabel = "your current location", radiusOverride = null) {
             if (liveNearbyRefreshInProgress) return;
             if (!force && liveNearbyLastLatitude !== null && liveNearbyLastLongitude !== null) {
                 const movedKm = calculateDistanceKm(liveNearbyLastLatitude, liveNearbyLastLongitude, latitude, longitude);
@@ -3795,9 +3797,11 @@ async function renderActiveDashboard() {
 
             const status = document.getElementById("locationStatus");
             try {
-                updateLiveNearbyPanel("Updating real property conditions around your current location...");
+                updateLiveNearbyPanel("Updating real property conditions around " + contextLabel + "...");
                 const liveRadiusSelect = document.getElementById("renterLiveNearbyRadius");
-                const selectedLiveRadiusKm = Number(liveRadiusSelect?.value || LIVE_NEARBY_START_RADIUS_KM);
+                const selectedLiveRadiusKm = radiusOverride !== null && radiusOverride !== undefined
+                    ? Number(radiusOverride)
+                    : Number(liveRadiusSelect?.value || LIVE_NEARBY_START_RADIUS_KM);
                 const result = await fetchNearbyPropertiesFromBackend(latitude, longitude, selectedLiveRadiusKm);
                 // Enforce the selected radius in the browser too. Never render rows outside it,
                 // even if a backend response unexpectedly includes extra properties.
@@ -3820,8 +3824,13 @@ async function renderActiveDashboard() {
 
                 const typeLabel = "registered properties";
                 const radiusText = Number(result.radiusKm).toFixed(1).replace(/\.0$/, "");
-                updateLiveNearbyPanel(nearby.length ? `${nearby.length} ${typeLabel} • within ${radiusText} km • refreshes after 500 m movement` : `No property found within ${radiusText} km • refreshes after 500 m movement`);
-                if (status) status.textContent = `${nearby.length} properties shown within ${radiusText} km.`;
+                const updateMode = radiusOverride !== null && radiusOverride !== undefined
+                    ? " • fixed search location"
+                    : " • refreshes after 500 m movement";
+                updateLiveNearbyPanel(nearby.length
+                    ? `${nearby.length} ${typeLabel} • within ${radiusText} km of ${contextLabel}${updateMode}`
+                    : `No property found within ${radiusText} km of ${contextLabel}${updateMode}`);
+                if (status) status.textContent = `${nearby.length} properties shown within ${radiusText} km of ${contextLabel}.`;
                 scrollToSection("propertiesSection");
             } catch (error) {
                 console.error("Live nearby backend error:", error);
@@ -3833,14 +3842,49 @@ async function renderActiveDashboard() {
         }
 
         function startLiveNearby() {
-            if (!navigator.geolocation) {
-                const status = document.getElementById("locationStatus");
-                if (status) status.textContent = "Live location is not supported by this browser.";
+            // Stop either GPS tracking or a fixed, typed-location nearby search.
+            if (liveNearbyWatchId !== null || liveNearbySearchMode) {
+                stopLiveNearby();
                 return;
             }
 
-            if (liveNearbyWatchId !== null) {
-                stopLiveNearby();
+            const typedLocation = String(document.getElementById("locationInput")?.value || "").trim();
+            if (typedLocation) {
+                const status = document.getElementById("locationStatus");
+                setLiveNearbyButton(true);
+                liveNearbySearchMode = true;
+                updateLiveNearbyPanel("Finding properties around " + typedLocation + "…");
+                if (status) status.textContent = "Resolving " + typedLocation + " for Live Nearby…";
+
+                (async () => {
+                    try {
+                        const point = await resolveTypedSearchLocation(typedLocation);
+                        if (!liveNearbySearchMode) return;
+                        // Match the visible homepage radius so this button does
+                        // not silently use a narrower one-kilometre GPS default.
+                        const selectedRadius = Number(document.getElementById("radiusSelect")?.value || 3);
+                        await refreshLiveNearby(
+                            point.latitude,
+                            point.longitude,
+                            true,
+                            point.label,
+                            selectedRadius
+                        );
+                    } catch (error) {
+                        console.error("Live nearby typed-location search failed:", error);
+                        if (!liveNearbySearchMode) return;
+                        liveNearbySearchMode = false;
+                        setLiveNearbyButton(false);
+                        if (status) status.textContent = getSafeErrorMessage(error, "Live Nearby could not resolve that location.");
+                        updateLiveNearbyPanel("Could not search around " + typedLocation + ". Check the city/locality and try again.");
+                    }
+                })();
+                return;
+            }
+
+            if (!navigator.geolocation) {
+                const status = document.getElementById("locationStatus");
+                if (status) status.textContent = "Live location is not supported by this browser.";
                 return;
             }
 
@@ -3869,8 +3913,7 @@ async function renderActiveDashboard() {
             );
         }
 
-
-function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
+        function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
     let modal=document.getElementById("gdNoNearbyPopup");
     if(!modal){
         modal=document.createElement("div");
@@ -3923,77 +3966,102 @@ function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
     modal.classList.add("active");
 }
 
+        async function resolveTypedSearchLocation(query) {
+            const value = String(query || "").trim();
+            if (!value) throw new Error("Enter a city, locality or PIN code first.");
+            const mapExperience = window.GDRMapExperience;
+            if (!mapExperience || typeof mapExperience.resolveMapQuery !== "function") {
+                throw new Error("Location search is not ready. Please refresh the page and try again.");
+            }
+            const point = await mapExperience.resolveMapQuery(value);
+            const latitude = Number(point && point.lat);
+            const longitude = Number(point && point.lng);
+            if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+                latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+                throw new Error("We could not resolve that city or locality to a valid map point.");
+            }
+            return { latitude, longitude, label: String(point.label || value) };
+        }
+
         async function findPropertiesNearMe() {
             const status = document.getElementById("locationStatus");
             const radiusKm = Number(document.getElementById("radiusSelect")?.value || 3);
             const listingType = document.getElementById("listingTypeSelect")?.value || "";
+            const typedLocation = String(document.getElementById("locationInput")?.value || "").trim();
+
+            const searchNearbyAt = async (latitude, longitude, contextLabel) => {
+                userLatitude = latitude;
+                userLongitude = longitude;
+                const { data, error } = await supabaseClient.rpc("get_nearby_properties", {
+                    p_lat: latitude,
+                    p_lng: longitude,
+                    p_radius_km: radiusKm,
+                    p_limit: 100
+                });
+                if (error) throw new Error("Nearby homes are temporarily unavailable. Please try again.");
+
+                const nearby = (Array.isArray(data) ? data : [])
+                    .map(property => ({
+                        ...property,
+                        listing_type: property.listing_type || "home",
+                        distanceKm: Number(property.distance_km)
+                    }))
+                    .filter(property =>
+                        Number.isFinite(property.distanceKm) &&
+                        property.distanceKm >= 0 &&
+                        property.distanceKm <= radiusKm &&
+                        (!listingType || property.listing_type === listingType)
+                    )
+                    .sort((a, b) => a.distanceKm - b.distanceKm);
+
+                currentPropertyPage = 1;
+                renderProperties(nearby);
+                if (!nearby.length) showNoNearbyPropertiesPopup(radiusKm, contextLabel);
+
+                const shownCount = Math.min(nearby.length, PROPERTIES_PER_PAGE);
+                const typeLabel = listingType === "pg" ? " PGs" :
+                    listingType === "hostel" ? " hostels" :
+                    listingType === "home" ? " homes" : " properties";
+                if (status) {
+                    status.textContent = nearby.length
+                        ? nearby.length + typeLabel + " found within " + radiusKm + " km of " + contextLabel + ". Showing the nearest " + shownCount + "."
+                        : "No" + typeLabel + " found within " + radiusKm + " km of " + contextLabel + ".";
+                }
+                scrollToSection("propertiesSection");
+            };
+
+            // A typed city/locality takes priority so all homepage discovery
+            // buttons search the same requested area. Clear the field to use GPS.
+            if (typedLocation) {
+                if (status) status.textContent = "Finding nearby homes around " + typedLocation + "…";
+                try {
+                    const point = await resolveTypedSearchLocation(typedLocation);
+                    await searchNearbyAt(point.latitude, point.longitude, point.label);
+                } catch (error) {
+                    console.error("Typed nearby location search failed:", error);
+                    if (status) status.textContent = getSafeErrorMessage(error, "Nearby properties could not be loaded for that location.");
+                }
+                return;
+            }
 
             if (!navigator.geolocation) {
                 if (status) status.textContent = "Location is not supported by this browser.";
                 return;
             }
-
-            if (status) status.textContent = "Getting your location...";
-
+            if (status) status.textContent = "Getting your current location…";
             navigator.geolocation.getCurrentPosition(
                 async position => {
-                    userLatitude = Number(position.coords.latitude);
-                    userLongitude = Number(position.coords.longitude);
-
-                    if (!Number.isFinite(userLatitude) || !Number.isFinite(userLongitude)) {
+                    const latitude = Number(position.coords.latitude);
+                    const longitude = Number(position.coords.longitude);
+                    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
                         if (status) status.textContent = "Could not read a valid location.";
                         return;
                     }
-
                     try {
-                        // Always query the live Supabase inventory. The previous
-                        // implementation only searched allProperties, which could be
-                        // stale/empty and made Nearby appear to do nothing.
-                        const { data, error } = await supabaseClient.rpc("get_nearby_properties", {
-                            p_lat: userLatitude,
-                            p_lng: userLongitude,
-                            p_radius_km: radiusKm,
-                            p_limit: 100
-                        });
-                        if (error) throw new Error("Nearby homes are temporarily unavailable. Please check location permission and try again.");
-
-                        const nearby = (Array.isArray(data) ? data : [])
-                            .map(property => ({
-                                ...property,
-                                listing_type: property.listing_type || "home",
-                                distanceKm: Number(property.distance_km)
-                            }))
-                            .filter(property =>
-                                Number.isFinite(property.distanceKm) &&
-                                (!listingType || property.listing_type === listingType)
-                            )
-                            .sort((a, b) => a.distanceKm - b.distanceKm);
-
-                        currentPropertyPage = 1;
-                        renderProperties(nearby);
-
-                        if (!nearby.length) {
-                            showNoNearbyPropertiesPopup(radiusKm, "your current location");
-                        }
-
-                        const shownCount = Math.min(nearby.length, PROPERTIES_PER_PAGE);
-                        const typeLabel =
-                            listingType === "pg" ? " PGs" :
-                            listingType === "hostel" ? " hostels" :
-                            listingType === "home" ? " homes" : " properties";
-
-                        if (status) {
-                            status.textContent = nearby.length
-                                ? nearby.length + typeLabel + " found within " + radiusKm + " km. Showing the nearest " + shownCount + "."
-                                : "No" + typeLabel + " found within " + radiusKm + " km.";
-                        }
-
-                        scrollToSection("propertiesSection");
+                        await searchNearbyAt(latitude, longitude, "your current location");
                     } catch (error) {
                         console.error("Nearby property backend error:", error);
-                        if (status) {
-                            status.textContent = getSafeErrorMessage(error, "Nearby properties could not be loaded.");
-                        }
+                        if (status) status.textContent = getSafeErrorMessage(error, "Nearby properties could not be loaded.");
                     }
                 },
                 error => {
