@@ -34,7 +34,9 @@ test.describe('GDR Nearby preservation and radius safety', () => {
     expect(checks.mapPanel).toBe(true);
     expect(checks.radiusControl).toBe(true);
     expect(source).toContain('function fetchNearbyPropertiesFromBackend');
-    expect(source).toContain('Math.min(10, Math.max(1, requestedRadius))');
+    expect(source).toContain('LIVE_NEARBY_START_RADIUS_KM = 5');
+    expect(source).toContain('Math.min(LIVE_NEARBY_MAX_RADIUS_KM, Math.max(1, requestedRadius))');
+    expect(source).toContain('homepageRadiusSelect?.value || LIVE_NEARBY_START_RADIUS_KM');
     expect(source).toContain('distanceKm <= Number(result.radiusKm)');
     expect(source).toContain('get_nearby_properties');
   });
