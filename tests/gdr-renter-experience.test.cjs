@@ -731,7 +731,7 @@ test('Patel Nagar Bhopal assistant search keeps pending unverified leads visible
     {id:'occupied-patel-home',title:'occupied home',location:'Patel Nagar, Bhopal',latitude:23.2557212,longitude:77.5021024,status:'occupied',verification_status:'verified',owner_verified:true,listing_type:'home',rent:7000}
   ];
   const rows = helpers.filterAssistantListings(inventory,{location:intent.location});
-  assert.deepEqual(Array.from(rows,row=>row.id),['patel-pending-home','patel-pending-hostel','patel-pending-pg-unknown-beds','patel-verified-home']);
+  assert.deepEqual(Array.from(rows,row=>row.id),['patel-pending-pg-unknown-beds','patel-pending-home','patel-pending-hostel','patel-verified-home']);
 });
 
 
@@ -784,7 +784,7 @@ test('Live and legacy Explore Nearby exclude occupied homes from available-home 
 test('city-wide map search shows pending leads with a clear GDR verification warning', () => {
   assert.match(map, /rental listing found in/);
   assert.match(map, /New\/pending listings are visible but are not verified by GDR/);
-  assert.match(map, /occupied listings are excluded/);
+  assert.match(map, /Occupied listings are excluded/);
   assert.match(map, /pendingLead=status==="pending"&&verification==="pending"/);
   assert.match(map, /safeForDirectContact=String\(p\.status\|\|""\)\.toLowerCase\(\)==="verified"/);
 });
@@ -1363,9 +1363,10 @@ test('Live and legacy Explore Nearby exclude occupied homes from available-home 
   assert.match(legacy, /\["occupied", "rejected", "removed", "deleted", "unavailable"\]\.includes\(status\)/);
 });
 
-test('city-wide map search tells renters why pending or occupied homes are not public results', () => {
-  assert.match(map, /verified and available home found in/);
-  assert.match(map, /Pending listings remain hidden until owner and property verification are complete; occupied homes are excluded\./);
+test('city-wide map search displays pending listings with an explicit verification caveat', () => {
+  assert.match(map, /rental listing found in/);
+  assert.match(map, /New\/pending listings are visible but are not verified by GDR/);
+  assert.match(map, /Occupied listings are excluded/);
 });
 
 test('all three homepage search buttons use a typed city before falling back to GPS', () => {
