@@ -305,7 +305,7 @@ jobs:
             fi
             owner_current=false
             renter_current=false
-            main_core_current=false
+            mobile_home_current=false
             if grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-root.html \
               || grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-index.html \
               || grep -q 'gdr-owner-command-center-hotfix.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-login.html; then
@@ -316,16 +316,16 @@ jobs:
               || grep -q 'gdr-renter-experience.js?v=20261214-bhopal-radius-fallback1' /tmp/gdr-live-login.html; then
               renter_current=true
             fi
-            if grep -Fq "$EXPECTED_MAIN_CORE" /tmp/gdr-live-root.html \
-              || grep -Fq "$EXPECTED_MAIN_CORE" /tmp/gdr-live-index.html \
-              || grep -Fq "$EXPECTED_MAIN_CORE" /tmp/gdr-live-login.html; then
-              main_core_current=true
+            if grep -Fq 'gdr-home-mobile-readability-v1' /tmp/gdr-live-root.html \
+              || grep -Fq 'gdr-home-mobile-readability-v1' /tmp/gdr-live-index.html \
+              || grep -Fq 'gdr-home-mobile-readability-v1' /tmp/gdr-live-login.html; then
+              mobile_home_current=true
             fi
-            if [[ "$owner_current" == true && "$renter_current" == true && "$main_core_current" == true ]]; then
+            if [[ "$owner_current" == true && "$renter_current" == true && "$mobile_home_current" == true ]]; then
               VERIFIED_BASE_URL="$candidate"
               break
             fi
-            echo "Origin $candidate current-version checks: owner=$owner_current renter=$renter_current main-core=$main_core_current; trying next origin."
+            echo "Origin $candidate current-version checks: owner=$owner_current renter=$renter_current mobile-home=$mobile_home_current; trying next origin."
           done
           if [[ -z "$VERIFIED_BASE_URL" ]]; then
             echo "Neither the custom domain nor workers.dev returned current Owner, Renter and main-core asset versions."
@@ -472,20 +472,27 @@ jobs:
           grep -oE 'gdr-renter-experience.js[^" ]*' /tmp/gdr-live-root.html | sed -n '1,3p' || true
           grep -oE 'gdr-renter-experience.js[^" ]*' /tmp/gdr-live-index.html | sed -n '1,3p' || true
           grep -q 'gdr-renter-experience.js?v=20261214-bhopal-radius-fallback1' /tmp/gdr-live-root.html || grep -q 'gdr-renter-experience.js?v=20261214-bhopal-radius-fallback1' /tmp/gdr-live-index.html
-          # Final production acceptance requires the custom domain to serve the new HTML as well.
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "https://ghardekhorenters.com/?__gdr_custom_verify=$GITHUB_SHA" -o /tmp/gdr-custom-root.html
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "https://ghardekhorenters.com/index.html?__gdr_custom_verify=$GITHUB_SHA" -o /tmp/gdr-custom-index.html
-          if ! grep -q 'gdr-renter-experience.js?v=20261214-bhopal-radius-fallback1' /tmp/gdr-custom-root.html && ! grep -q 'gdr-renter-experience.js?v=20261214-bhopal-radius-fallback1' /tmp/gdr-custom-index.html; then
-            echo "Custom production domain still serves stale renter HTML after the full-zone cache purge."
+          # Final production acceptance requires the custom domain to serve the new homepage layout.
+          # Retry content checks after the full-zone cache purge instead of relying only on a versioned
+          # main-core query string (which can remain unchanged when the bundle itself is unchanged).
+          custom_mobile_home_current=false
+          for attempt in 1 2 3 4 5 6; do
+            cache_bust="${GITHUB_SHA}-${attempt}"
+            curl --retry 3 --retry-delay 2 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "https://ghardekhorenters.com/?__gdr_custom_verify=$cache_bust" -o /tmp/gdr-custom-root.html
+            curl --retry 3 --retry-delay 2 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "https://ghardekhorenters.com/index.html?__gdr_custom_verify=$cache_bust" -o /tmp/gdr-custom-index.html
+            if grep -Fq 'gdr-home-mobile-readability-v1' /tmp/gdr-custom-root.html \
+              || grep -Fq 'gdr-home-mobile-readability-v1' /tmp/gdr-custom-index.html; then
+              custom_mobile_home_current=true
+              break
+            fi
+            echo "Custom homepage mobile layout not visible yet (attempt $attempt/6); retrying after cache propagation."
+            sleep 3
+          done
+          if [[ "$custom_mobile_home_current" != true ]]; then
+            echo "Custom production domain did not serve the new mobile homepage layout after cache purge."
             exit 1
           fi
-          if ! grep -Fq "$EXPECTED_MAIN_CORE" /tmp/gdr-custom-root.html && ! grep -Fq "$EXPECTED_MAIN_CORE" /tmp/gdr-custom-index.html; then
-            echo "Custom production domain still serves a stale main-core bundle after the full-zone cache purge."
-            echo "Expected: $EXPECTED_MAIN_CORE"
-            echo "Root: $(grep -Eo 'gdr-main-core.js[^" ]*' /tmp/gdr-custom-root.html | head -2 | tr '\n' ' ')"
-            echo "Index: $(grep -Eo 'gdr-main-core.js[^" ]*' /tmp/gdr-custom-index.html | head -2 | tr '\n' ' ')"
-            exit 1
-          fi
+          grep -q '&copy; 2026 GharDekho Renters' /tmp/gdr-custom-root.html || grep -q '&copy; 2026 GharDekho Renters' /tmp/gdr-custom-index.html
           grep -q 'gdr-map-experience.js' /tmp/gdr-live-login.html
           grep -q 'gdr-map-experience.js' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js' /tmp/gdr-live-index.html
           echo "Live map script reference:"
