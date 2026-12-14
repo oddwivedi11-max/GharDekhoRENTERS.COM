@@ -12973,24 +12973,35 @@ body.gd-auth-page #gdAuthFormShell input{
    * the wrong screen. Keep the Login tab active; Signup remains available
    * through the visible Signup tab.
    */
-  window.openLoginAs = function(role){
-    const signupWasActive = window.location.hash === "#signup" ||
-      (window.history && window.history.state && window.history.state.mode === "signup");
+  window.openLoginAs = function(role, requestedMode){
     const selectedRole = role === "owner" ? "owner" : "renter";
-    if(typeof originalOpenLoginAs === "function") originalOpenLoginAs(selectedRole);
+    const requestedSignup = requestedMode === "signup";
+    const signupWasActive = requestedSignup ||
+      window.location.hash === "#signup" ||
+      (window.history && window.history.state && window.history.state.mode === "signup");
+
+    // Forward the explicit mode to the original auth function. The prior
+    // wrapper dropped this second argument, so openSignupAs() silently became
+    // a Sign In call after the wrapper replaced the global openLoginAs.
+    const result = typeof originalOpenLoginAs === "function"
+      ? originalOpenLoginAs(selectedRole, requestedSignup ? "signup" : undefined)
+      : undefined;
+
     requestAnimationFrame(function(){
       const owner=document.getElementById("roleOwner");
       const renter=document.getElementById("roleRenter");
       if(owner) owner.checked = selectedRole === "owner";
       if(renter) renter.checked = selectedRole === "renter";
+
       if(signupWasActive && typeof window.showSignUpPage === "function"){
         window.showSignUpPage();
-        document.getElementById("userName")?.focus();
+        document.getElementById("userName")?.focus({preventScroll:true});
       }else{
         if(typeof window.showSignInPage === "function") window.showSignInPage();
-        document.getElementById("userEmail")?.focus();
+        document.getElementById("userEmail")?.focus({preventScroll:true});
       }
     });
+    return result;
   };
 
   /*
