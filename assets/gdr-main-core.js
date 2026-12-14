@@ -3871,7 +3871,7 @@ async function renderActiveDashboard() {
                         if (!liveNearbySearchMode) return;
                         // Match the visible homepage radius so this button does
                         // not silently use a narrower one-kilometre GPS default.
-                        const selectedRadius = Number(document.getElementById("radiusSelect")?.value || 3);
+                        const selectedRadius = Number(document.getElementById("radiusSelect")?.value || 5);
                         await refreshLiveNearby(
                             point.latitude,
                             point.longitude,
@@ -3971,7 +3971,7 @@ async function renderActiveDashboard() {
         });
     }
     const text=document.getElementById("gdNoNearbyText");
-    if(text) text.textContent=`We couldn't find any rental property within ${Number(radiusKm||3)} km of ${contextLabel}. Try expanding the search radius.`;
+    if(text) text.textContent=`We couldn't find any rental property within ${Number(radiusKm||5)} km of ${contextLabel}. Try expanding the search radius.`;
     modal.classList.add("active");
 }
 
@@ -3994,7 +3994,7 @@ async function renderActiveDashboard() {
 
         async function findPropertiesNearMe() {
             const status = document.getElementById("locationStatus");
-            const radiusKm = Number(document.getElementById("radiusSelect")?.value || 3);
+            const radiusKm = Number(document.getElementById("radiusSelect")?.value || 5);
             const listingType = document.getElementById("listingTypeSelect")?.value || "";
             const typedLocation = String(document.getElementById("locationInput")?.value || "").trim();
 
@@ -7153,7 +7153,7 @@ async function loadRenterNearbyHomes() {
         // Ensure the same verified public inventory used by Explore is available.
         await loadProperties(false);
 
-        const requestedRadiusKm = Number(document.getElementById("radiusSelect")?.value || 3);
+        const requestedRadiusKm = Number(document.getElementById("radiusSelect")?.value || 5);
         // Preserve the existing Nearby radius options while rejecting malformed values.
         const radiusKm = Number.isFinite(requestedRadiusKm)
             ? Math.min(20, Math.max(1, requestedRadiusKm))
