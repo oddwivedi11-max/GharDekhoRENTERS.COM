@@ -181,6 +181,7 @@ jobs:
           node --check tests/gdr-owner-renter-map.spec.cjs
           node --test tests/gdr-owner-renter-map.spec.cjs
           node --test tests/gdr-admin-layout.test.cjs
+          node --test tests/gdr-admin-google-entry.test.cjs
           node --check tests/gdr-map-experience.spec.cjs
           node --check tests/gdr-nearby-preservation.spec.cjs
           node --check tests/gdr-role-switch-navigation.test.cjs
@@ -220,6 +221,7 @@ jobs:
 
       - name: Run Owner and Renter authentication browser tests
         run: npx playwright test tests/gdr-auth-login-signup.spec.cjs --workers=1
+        run: npx playwright test tests/gdr-auth-login-signup.spec.cjs tests/gdr-admin-entry.spec.cjs --workers=1
 
       - name: Upload authentication browser diagnostics
         if: failure()
