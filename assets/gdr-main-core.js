@@ -3718,8 +3718,10 @@ async function renderActiveDashboard() {
         let liveNearbyLastLongitude = null;
         let liveNearbyRefreshInProgress = false;
         const LIVE_NEARBY_MOVE_THRESHOLD_KM = 0.5;
-        const LIVE_NEARBY_START_RADIUS_KM = 1;
-        const LIVE_NEARBY_MAX_RADIUS_KM = 1;
+        // Live Nearby must start with the same radius selected in the homepage search.
+        // The nearby RPC supports up to 10 km; do not silently default GPS searches to 1 km.
+        const LIVE_NEARBY_START_RADIUS_KM = 5;
+        const LIVE_NEARBY_MAX_RADIUS_KM = 10;
         const LIVE_NEARBY_MIN_RESULTS = 1;
 
         function setLiveNearbyButton(active) {
@@ -3777,7 +3779,9 @@ async function renderActiveDashboard() {
              * by the user and never expands silently to fill results.
              */
             const requestedRadius = Number(startRadiusKm);
-            const radiusKm = Number.isFinite(requestedRadius) ? Math.min(10, Math.max(1, requestedRadius)) : 1;
+            const radiusKm = Number.isFinite(requestedRadius)
+                ? Math.min(LIVE_NEARBY_MAX_RADIUS_KM, Math.max(1, requestedRadius))
+                : LIVE_NEARBY_START_RADIUS_KM;
             const { data, error } = await supabaseClient.rpc("get_nearby_properties", {
                 p_lat: latitude,
                 p_lng: longitude,
@@ -3808,9 +3812,10 @@ async function renderActiveDashboard() {
             try {
                 updateLiveNearbyPanel("Updating real property conditions around " + contextLabel + "...");
                 const liveRadiusSelect = document.getElementById("renterLiveNearbyRadius");
+                const homepageRadiusSelect = document.getElementById("radiusSelect");
                 const selectedLiveRadiusKm = radiusOverride !== null && radiusOverride !== undefined
                     ? Number(radiusOverride)
-                    : Number(liveRadiusSelect?.value || LIVE_NEARBY_START_RADIUS_KM);
+                    : Number(liveRadiusSelect?.value || homepageRadiusSelect?.value || LIVE_NEARBY_START_RADIUS_KM);
                 const result = await fetchNearbyPropertiesFromBackend(latitude, longitude, selectedLiveRadiusKm);
                 // Enforce the selected radius in the browser too. Never render rows outside it,
                 // even if a backend response unexpectedly includes extra properties.
