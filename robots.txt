@@ -1,9 +1,7 @@
 User-agent: *
 Allow: /
-Allow: /admin/
 
-# Keep the authenticated Admin Control Center out of search results.
-Disallow: /admin/control
-Disallow: /?admin=1
+# Admin and login pages remain crawlable so Google can read their noindex headers.
+# They are not part of the public sitemap and should not appear in search results.
 
 Sitemap: https://ghardekhorenters.com/sitemap.xml

@@ -30,11 +30,24 @@
 /assets/gdr-owner-renter-ledger.js
   Cache-Control: no-cache, must-revalidate
 
+/admin
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/admin/
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store, max-age=0, must-revalidate
+
 /admin/*
+  X-Robots-Tag: noindex, nofollow, noarchive
   Cache-Control: no-store, max-age=0, must-revalidate
 
 /admin/control*
-  X-Robots-Tag: noindex, nofollow
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/login
+  X-Robots-Tag: noindex, nofollow, noarchive
   Cache-Control: no-store, max-age=0, must-revalidate
 
 /assets/gdr-main-core.js
