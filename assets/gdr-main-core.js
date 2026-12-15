@@ -401,8 +401,8 @@ function openLoginSection(role){
     if(form)form.style.display="grid";
     try{history.pushState({gdAuth:true},"","#login");}catch(err){}
     clearAuthFormFields();
-    setTimeout(clearAuthFormFields,120);
-    setTimeout(clearAuthFormFields,700);
+    // Clear only before the form becomes interactive. Delayed clears can erase
+    // a name, phone or password the user has already started entering.
     requestAnimationFrame(()=>e.scrollIntoView({behavior:"smooth",block:"start"}));
     return false;
 }
@@ -2629,10 +2629,8 @@ async function logoutUser() {
 
         // After logout, always open a completely clean renter login screen.
         // This prevents the previous admin/owner/renter form from remaining visible.
-        openLoginAs("renter");
+        await openLoginAs("renter");
         clearAuthFormFields();
-        setTimeout(clearAuthFormFields,120);
-        setTimeout(clearAuthFormFields,700);
     } finally {
         if (logoutBtn) { logoutBtn.disabled = false; logoutBtn.textContent = "Logout"; }
     }
