@@ -6,7 +6,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 
-test('Google-discoverable admin login remains reachable through stable URLs', () => {
+test('Admin login remains reachable but excluded from Google search results', () => {
   const redirects = read('_redirects');
   const sitemap = read('sitemap.xml');
   const robots = read('robots.txt');
@@ -27,16 +27,16 @@ test('Google-discoverable admin login remains reachable through stable URLs', ()
   assert.ok(!redirects.split('\n').includes('/admin/ /admin/index.html 200'), 'The canonical /admin/ path must use native static index resolution, not an internal rewrite.');
   assert.ok(!redirects.split('\n').some(line => /^\/admin\/control\/?\s/.test(line)), 'Do not redirect /admin/control back to .html: Workers auto-trailing-slash already redirects .html to the clean path.');
   assert.ok(robots.includes('Allow: /admin/'), 'robots.txt must allow the admin sign-in entry page');
-  assert.ok(sitemap.includes('<loc>https://ghardekhorenters.com/admin/</loc>'));
-  assert.ok(sitemap.includes('<lastmod>2026-12-13</lastmod>'));
+  assert.ok(!sitemap.includes('<loc>https://ghardekhorenters.com/admin/</loc>'), 'Admin sign-in must not be listed in the public sitemap.');
+  assert.ok(sitemap.includes('<lastmod>2026-12-15</lastmod>'), 'Homepage sitemap date must reflect the SEO update.');
   assert.ok(homepage.includes('href="/admin/" aria-label="Open the official GharDekho administrator login"'));
   assert.ok(headers.includes('/admin/*') && headers.includes('Cache-Control: no-store'));
   assert.ok(headers.includes('/index.html') && headers.includes('/sitemap.xml'), 'homepage and sitemap cache rules must be explicit');
   assert.ok(headers.includes('/robots.txt') && headers.includes('no-store, max-age=0, must-revalidate'));
-  assert.ok(headers.includes('X-Robots-Tag: noindex, nofollow'));
+  assert.ok(headers.includes('X-Robots-Tag: noindex, nofollow, noarchive'), 'Admin URLs must send a noindex response header.');
   assert.ok(login.includes('<link rel="canonical" href="https://ghardekhorenters.com/admin/">'));
-  assert.ok(login.includes('<meta name="robots" content="index,follow'));
-  assert.ok(login.includes('<meta name="googlebot" content="index,follow'));
+  assert.ok(login.includes('<meta name="robots" content="noindex,nofollow,noarchive">'));
+  assert.ok(login.includes('<meta name="googlebot" content="noindex,nofollow">'))
   assert.ok(login.includes('"@type":"WebPage"'));
   assert.ok(login.includes('"name":"GharDekho Renters Admin Login"'));
   assert.ok(login.includes('storageKey:"sb-gktmaiwqvtusnegevdle-auth-token"'));
