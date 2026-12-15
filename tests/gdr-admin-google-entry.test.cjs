@@ -30,6 +30,10 @@ test('Admin login remains reachable but excluded from Google search results', ()
   assert.ok(!sitemap.includes('<loc>https://ghardekhorenters.com/admin/</loc>'), 'Admin sign-in must not be listed in the public sitemap.');
   assert.ok(sitemap.includes('<lastmod>2026-12-15</lastmod>'), 'Homepage sitemap date must reflect the SEO update.');
   assert.ok(homepage.includes('href="/admin/" aria-label="Open the official GharDekho administrator login"'));
+  assert.match(homepage, /<section id="loginSection"[^>]*data-nosnippet/);
+  assert.match(homepage, /<section id="dashboardSection"[^>]*data-nosnippet/);
+  assert.match(homepage, /<section id="passwordResetSection"[^>]*data-nosnippet/);
+  assert.match(homepage, /<section id="propertyDetails"[^>]*data-nosnippet/);
   assert.ok(headers.includes('/admin/*') && headers.includes('Cache-Control: no-store'));
   assert.ok(headers.includes('/index.html') && headers.includes('/sitemap.xml'), 'homepage and sitemap cache rules must be explicit');
   assert.ok(headers.includes('/robots.txt') && headers.includes('no-store, max-age=0, must-revalidate'));
