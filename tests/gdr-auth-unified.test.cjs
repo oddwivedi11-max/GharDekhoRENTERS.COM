@@ -12,7 +12,7 @@ test("unified auth overlay loads immediately after the Supabase core bundle", ()
   assert.ok(authTag > coreTag, "auth overlay loads after the core bundle");
   const coreEnd = html.indexOf("</script>", coreTag);
   assert.ok(coreEnd >= coreTag && authTag > coreEnd, "auth overlay runs only after core functions exist");
-  assert.match(html.slice(authTag - 60, authTag + 150), /gdr-auth-unified\\.js\\?v=20261217-google-account-ui1/);
+  assert.match(html.slice(authTag - 60, authTag + 150), /gdr-auth-unified\.js\?v=20261217-google-account-ui1/);
 });
 
 test("global password visibility handler owns click events before legacy auth guards", () => {
