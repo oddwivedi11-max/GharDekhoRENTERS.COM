@@ -74,10 +74,104 @@
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-modal", "true");
     panel.setAttribute("aria-labelledby", "gdGoogleSignupTitle");
-    panel.innerHTML = '<div class="gd-google-setup-card"><div class="gd-google-setup-brand">GHARDEKHO</div><h2 id="gdGoogleSignupTitle">Complete your account</h2><p>Confirm your details and create a password before opening your dashboard.</p><form id="gdGoogleSignupSetupForm" novalidate><label>Full name<input id="gdGoogleSignupName" type="text" maxlength="80" autocomplete="name" required></label><label>Email address<input id="gdGoogleSignupEmail" type="email" autocomplete="email" readonly></label><label>Mobile number<div class="gd-google-phone"><span>+91</span><input id="gdGoogleSignupPhone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number" autocomplete="tel-national" required></div></label><label>Create password<div class="gd-google-password"><input id="gdGoogleSignupPassword" type="password" minlength="8" autocomplete="new-password" required><button type="button" data-gd-toggle-password="gdGoogleSignupPassword">Show</button></div></label><label>Confirm password<div class="gd-google-password"><input id="gdGoogleSignupConfirm" type="password" minlength="8" autocomplete="new-password" required><button type="button" data-gd-toggle-password="gdGoogleSignupConfirm">Show</button></div></label><label class="gd-google-terms"><input id="gdGoogleSignupTerms" type="checkbox" required><span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label><p id="gdGoogleSignupMessage" role="status" aria-live="polite"></p><button id="gdGoogleSignupSubmit" type="submit">Complete signup</button></form></div>';
+    const eyeIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const eyeOffIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.1A11 11 0 0 1 12 4.9c5 0 8.3 3.1 10 7.1a13.2 13.2 0 0 1-4.1 4.9"/><path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3.3 7.1 10 7.1c1.2 0 2.3-.2 3.4-.6"/></svg>';
+    panel.innerHTML = `
+      <div class="gd-google-setup-card">
+        <div class="gd-google-setup-head">
+          <div class="gd-google-setup-brand">GHARDEKHO</div>
+          <span class="gd-google-setup-step"><i aria-hidden="true"></i> SECURE ACCOUNT SETUP</span>
+        </div>
+        <div class="gd-google-setup-intro">
+          <span class="gd-google-setup-eyebrow">ONE LAST STEP</span>
+          <h2 id="gdGoogleSignupTitle">Complete your account</h2>
+          <p>Confirm your details and set a password to access your GharDekho dashboard.</p>
+        </div>
+        <form id="gdGoogleSignupSetupForm" novalidate>
+          <label class="gd-google-field">
+            <span>Full name</span>
+            <input id="gdGoogleSignupName" type="text" maxlength="80" autocomplete="name" placeholder="Enter your full name" required>
+          </label>
+          <label class="gd-google-field">
+            <span>Email address</span>
+            <input id="gdGoogleSignupEmail" type="email" autocomplete="email" readonly>
+          </label>
+          <label class="gd-google-field">
+            <span>Mobile number</span>
+            <div class="gd-google-phone">
+              <span class="gd-google-phone-prefix">+91</span>
+              <input id="gdGoogleSignupPhone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number" autocomplete="tel-national" required>
+            </div>
+          </label>
+          <label class="gd-google-field">
+            <span>Create password</span>
+            <div class="gd-google-password">
+              <input id="gdGoogleSignupPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required>
+              <button class="gd-google-password-toggle" type="button" data-gd-toggle-password="gdGoogleSignupPassword" aria-label="Show password" aria-pressed="false" title="Show password">${eyeIcon}</button>
+            </div>
+          </label>
+          <label class="gd-google-field">
+            <span>Confirm password</span>
+            <div class="gd-google-password">
+              <input id="gdGoogleSignupConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" required>
+              <button class="gd-google-password-toggle" type="button" data-gd-toggle-password="gdGoogleSignupConfirm" aria-label="Show password" aria-pressed="false" title="Show password">${eyeIcon}</button>
+            </div>
+          </label>
+          <label class="gd-google-terms">
+            <input id="gdGoogleSignupTerms" type="checkbox" required>
+            <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+          </label>
+          <p id="gdGoogleSignupMessage" class="gd-google-setup-message" role="status" aria-live="polite"></p>
+          <button id="gdGoogleSignupSubmit" type="submit">Complete signup</button>
+        </form>
+      </div>`;
+
     const style = document.createElement("style");
     style.id = "gdGoogleSignupSetupStyles";
-    style.textContent = '#gdGoogleSignupSetup{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:rgba(5,20,18,.78);backdrop-filter:blur(8px);overflow:auto}#gdGoogleSignupSetup .gd-google-setup-card{width:min(100%,480px);max-height:calc(100dvh - 36px);overflow:auto;background:#fff;border:1px solid #dce7e3;border-radius:24px;padding:clamp(20px,5vw,32px);box-shadow:0 24px 80px rgba(0,0,0,.28);color:#173a36;font-family:inherit}#gdGoogleSignupSetup .gd-google-setup-brand{font-size:11px;letter-spacing:.2em;font-weight:900;color:#0b766d}#gdGoogleSignupSetup h2{font-size:clamp(24px,5vw,30px);margin:10px 0 6px;color:#102e2a}#gdGoogleSignupSetup p{font-size:14px;line-height:1.5;color:#596a65}#gdGoogleSignupSetup form{display:grid;gap:12px;margin-top:18px}#gdGoogleSignupSetup form>label{display:grid;gap:6px;font-size:13px;font-weight:700;color:#243d38}#gdGoogleSignupSetup input:not([type=checkbox]){box-sizing:border-box;width:100%;min-width:0;height:48px;padding:0 13px;border:1px solid #cbd8d3;border-radius:12px;background:#fbfdfc;color:#142d28;font:inherit;font-size:16px}#gdGoogleSignupSetup input[readonly]{background:#f0f4f2;color:#63736e}#gdGoogleSignupSetup .gd-google-phone,#gdGoogleSignupSetup .gd-google-password{display:flex;align-items:center;gap:8px}#gdGoogleSignupSetup .gd-google-phone>span{height:48px;display:grid;place-items:center;padding:0 12px;border:1px solid #cbd8d3;border-radius:12px;background:#f0f4f2;font-weight:800}#gdGoogleSignupSetup .gd-google-password button{height:44px;border:0;background:transparent;color:#0b766d;font-weight:800;cursor:pointer}#gdGoogleSignupSetup .gd-google-terms{display:flex;align-items:flex-start;gap:9px;font-weight:500!important;line-height:1.5}#gdGoogleSignupSetup .gd-google-terms input{margin-top:3px;accent-color:#0b766d}#gdGoogleSignupSetup .gd-google-terms a{color:#0b766d;text-decoration:underline}#gdGoogleSignupMessage{min-height:18px;margin:0;color:#a12f2f!important;font-size:13px!important}#gdGoogleSignupSubmit{height:50px;border:0;border-radius:14px;background:#0b3430;color:#fff;font:inherit;font-weight:800;cursor:pointer}#gdGoogleSignupSubmit:disabled{opacity:.6;cursor:wait}@media(max-width:420px){#gdGoogleSignupSetup{padding:10px}#gdGoogleSignupSetup .gd-google-setup-card{max-height:calc(100dvh - 20px);border-radius:18px}}';
+    style.textContent = `
+      #gdGoogleSignupSetup{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px 12px;background:rgba(5,20,18,.80);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow-x:hidden;overflow-y:auto;box-sizing:border-box}
+      #gdGoogleSignupSetup *{box-sizing:border-box}
+      #gdGoogleSignupSetup .gd-google-setup-card{width:min(100%,500px);max-height:min(820px,calc(100dvh - 32px));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid #dce8e3;border-radius:26px;padding:clamp(22px,5vw,32px);box-shadow:0 26px 80px rgba(0,0,0,.30);color:#173a36;font-family:inherit}
+      #gdGoogleSignupSetup .gd-google-setup-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:25px}
+      #gdGoogleSignupSetup .gd-google-setup-brand{font-size:12px;letter-spacing:.22em;font-weight:900;color:#0b766d;white-space:nowrap}
+      #gdGoogleSignupSetup .gd-google-setup-step{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #dfeae5;border-radius:999px;background:#f6faf8;color:#5d716a;font-size:9px;font-weight:850;letter-spacing:.11em;white-space:nowrap}
+      #gdGoogleSignupSetup .gd-google-setup-step i{width:7px;height:7px;border-radius:50%;background:#1b927d;box-shadow:0 0 0 3px rgba(27,146,125,.12)}
+      #gdGoogleSignupSetup .gd-google-setup-eyebrow{display:block;margin-bottom:8px;color:#0b766d;font-size:10px;font-weight:900;letter-spacing:.18em}
+      #gdGoogleSignupSetup h2{margin:0;color:#102e2a;font-size:clamp(26px,5.5vw,33px);font-weight:800;line-height:1.12;letter-spacing:-.045em}
+      #gdGoogleSignupSetup .gd-google-setup-intro>p{max-width:390px;margin:10px 0 0;color:#62726c;font-size:14px;line-height:1.55}
+      #gdGoogleSignupSetup form{display:grid;gap:15px;margin-top:24px}
+      #gdGoogleSignupSetup .gd-google-field{display:grid;gap:7px;min-width:0;color:#233c36;font-size:13px;font-weight:750;line-height:1.35}
+      #gdGoogleSignupSetup .gd-google-field>span:first-child{display:block}
+      #gdGoogleSignupSetup input:not([type=checkbox]){display:block;box-sizing:border-box;width:100%;min-width:0;height:53px;margin:0;padding:0 15px;border:1px solid #d2ded8;border-radius:14px;background:#fbfdfc;color:#142d28;font-family:inherit;font-size:16px;font-weight:500;line-height:1.2;outline:none;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+      #gdGoogleSignupSetup input:not([type=checkbox])::placeholder{color:#85938d;opacity:1}
+      #gdGoogleSignupSetup input:not([type=checkbox]):focus{border-color:#168477;background:#fff;box-shadow:0 0 0 4px rgba(22,132,119,.12)}
+      #gdGoogleSignupSetup input[readonly]{background:#f0f4f2;color:#64736d;border-color:#e0e7e3;cursor:default}
+      #gdGoogleSignupSetup .gd-google-phone{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;min-width:0}
+      #gdGoogleSignupSetup .gd-google-phone-prefix{display:grid;place-items:center;height:53px;border:1px solid #d2ded8;border-radius:14px;background:#f0f5f2;color:#254a42;font-size:15px;font-weight:850}
+      #gdGoogleSignupSetup .gd-google-password{position:relative;width:100%;min-width:0}
+      #gdGoogleSignupSetup .gd-google-password input{padding-right:58px}
+      #gdGoogleSignupSetup .gd-google-password-toggle{position:absolute;top:50%;right:6px;display:grid;place-items:center;width:42px;height:42px;min-width:42px;margin:0;padding:0;border:0;border-radius:11px;background:transparent;color:#0b766d;cursor:pointer;transform:translateY(-50%);touch-action:manipulation}
+      #gdGoogleSignupSetup .gd-google-password-toggle:hover{background:#edf6f3}
+      #gdGoogleSignupSetup .gd-google-password-toggle:focus-visible{outline:3px solid rgba(22,132,119,.28);outline-offset:1px}
+      #gdGoogleSignupSetup .gd-google-password-toggle svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      #gdGoogleSignupSetup .gd-google-terms{display:flex!important;align-items:flex-start;gap:11px;min-width:0;margin-top:2px;color:#53645e;font-size:12px;font-weight:500!important;line-height:1.6}
+      #gdGoogleSignupSetup .gd-google-terms input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;min-height:20px;margin:1px 0 0;accent-color:#0b766d;cursor:pointer}
+      #gdGoogleSignupSetup .gd-google-terms span{display:block;min-width:0}
+      #gdGoogleSignupSetup .gd-google-terms a{color:#08776d;font-weight:750;text-decoration:underline;text-underline-offset:2px}
+      #gdGoogleSignupSetup .gd-google-terms a:focus-visible{outline:2px solid #168477;outline-offset:2px;border-radius:2px}
+      #gdGoogleSignupMessage{min-height:18px;margin:0;color:#a12f2f!important;font-size:13px!important;line-height:1.45}
+      #gdGoogleSignupSubmit{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin:0;padding:0 18px;border:0;border-radius:15px;background:#0b3430;color:#fff;font-family:inherit;font-size:15px;font-weight:850;letter-spacing:.01em;cursor:pointer;box-shadow:0 8px 18px rgba(11,52,48,.16);transition:background .18s ease,transform .18s ease,box-shadow .18s ease;touch-action:manipulation}
+      #gdGoogleSignupSubmit::after{content:"→";font-size:19px;font-weight:500;line-height:1}
+      #gdGoogleSignupSubmit:hover:not(:disabled){background:#10463f;box-shadow:0 10px 22px rgba(11,52,48,.22);transform:translateY(-1px)}
+      #gdGoogleSignupSubmit:focus-visible{outline:3px solid rgba(22,132,119,.3);outline-offset:3px}
+      #gdGoogleSignupSubmit:disabled{opacity:.62;cursor:wait;box-shadow:none;transform:none}
+      #gdGoogleSignupSubmit:disabled::after{content:""}
+      @media(max-width:420px){#gdGoogleSignupSetup{align-items:center;padding:10px}#gdGoogleSignupSetup .gd-google-setup-card{max-height:calc(100dvh - 20px);padding:22px 17px 18px;border-radius:22px}#gdGoogleSignupSetup .gd-google-setup-head{margin-bottom:21px}#gdGoogleSignupSetup form{gap:13px;margin-top:20px}}
+      @media(max-width:360px){#gdGoogleSignupSetup .gd-google-setup-card{padding:20px 15px 16px;border-radius:20px}#gdGoogleSignupSetup .gd-google-setup-step{padding:6px 8px;font-size:8px}#gdGoogleSignupSetup h2{font-size:26px}#gdGoogleSignupSetup .gd-google-setup-intro>p{font-size:13px}}
+      @media(max-height:700px){#gdGoogleSignupSetup{align-items:flex-start;padding-block:10px}#gdGoogleSignupSetup .gd-google-setup-card{max-height:calc(100dvh - 20px)}}
+      @media(prefers-reduced-motion:reduce){#gdGoogleSignupSetup *{transition:none!important}}
+    `;
+;
     document.head.appendChild(style);
     document.body.appendChild(panel);
     const nameInput = panel.querySelector("#gdGoogleSignupName");
@@ -92,7 +186,10 @@
             if (!input) return;
             const visible = input.type === "password";
             input.type = visible ? "text" : "password";
-            toggle.textContent = visible ? "Hide" : "Show";
+            toggle.innerHTML = visible ? eyeOffIcon : eyeIcon;
+            toggle.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+            toggle.setAttribute("title", visible ? "Hide password" : "Show password");
+            toggle.setAttribute("aria-pressed", String(visible));
         });
     });
     panel.querySelector("#gdGoogleSignupSetupForm")?.addEventListener("submit", async event => {

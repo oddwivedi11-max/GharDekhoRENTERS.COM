@@ -12,7 +12,7 @@ test("unified auth overlay loads immediately after the Supabase core bundle", ()
   assert.ok(authTag > coreTag, "auth overlay loads after the core bundle");
   const coreEnd = html.indexOf("</script>", coreTag);
   assert.ok(coreEnd >= coreTag && authTag > coreEnd, "auth overlay runs only after core functions exist");
-  assert.match(html.slice(authTag - 60, authTag + 150), /gdr-auth-unified\.js\?v=20261211-auth-unified1/);
+  assert.match(html.slice(authTag - 60, authTag + 150), /gdr-auth-unified\\.js\\?v=20261217-google-account-ui1/);
 });
 
 test("global password visibility handler owns click events before legacy auth guards", () => {
@@ -46,6 +46,21 @@ test("new Google OAuth signups collect phone, password, confirmation and terms a
   assert.match(auth, /auth\.updateUser\(\{\s*password,/);
   assert.match(auth, /saveActiveAccountRole\(selectedRole\)/);
   assert.match(auth, /if \(completed\) await updateAuthUI\(\)/);
+});
+
+
+test("Google account completion overlay is responsive and uses accessible icon-only password toggles", () => {
+  const start = auth.indexOf("function showGoogleSignupSetupPanel()");
+  const end = auth.indexOf("async function completePendingOAuthSignup(submitForm)", start);
+  assert.ok(start >= 0 && end > start);
+  const setup = auth.slice(start, end);
+  assert.match(setup, /class="gd-google-password-toggle"/);
+  assert.match(setup, /data-gd-toggle-password="gdGoogleSignupPassword"/);
+  assert.match(setup, /data-gd-toggle-password="gdGoogleSignupConfirm"/);
+  assert.match(setup, /toggle\.setAttribute\("aria-pressed", String\(visible\)\)/);
+  assert.match(setup, /grid-template-columns:64px minmax\(0,1fr\)/);
+  assert.match(setup, /max-height:min\(820px,calc\(100dvh - 32px\)\)/);
+  assert.match(setup, /@media\(max-width:360px\)/);
 });
 
 test("existing Google users are not forced through first-time signup setup", () => {
