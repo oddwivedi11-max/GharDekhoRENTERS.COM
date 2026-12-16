@@ -1,6 +1,6 @@
 const {test,expect}=require("@playwright/test");
 const EMAIL="mailto:ghardekhorenters@gmail.com?subject=GharDekho%20Renters%20%E2%80%93%20Support%20Request&body=Hello%20GharDekho%20Renters%2C%0A%0AI%20need%20assistance%20regarding%3A%0A%0AMy%20registered%20email%3A%0A%0AProperty%20%2F%20Account%20details%3A%0A%0AThank%20you.";
-const WHATSAPP="https://wa.me/917389898902?text=Hello%20GharDekho%20Renters!%20I%20need%20some%20assistance.";
+const WHATSAPP="https://wa.me/917389598902?text=Hello%20GharDekho%20Renters!%20I%20need%20some%20assistance.";
 
 test.describe("GDR premium contact experience",()=>{
   test("contact page fits 360, 390, 430 and desktop widths with working contact links",async({page})=>{
@@ -13,7 +13,7 @@ test.describe("GDR premium contact experience",()=>{
       await expect(whatsapp).toBeVisible();
       expect(await email.getAttribute("href")).toBe(EMAIL);
       expect(await whatsapp.getAttribute("href")).toBe(WHATSAPP);
-      await expect(whatsapp).toContainText("+91 73898 98902");
+      await expect(whatsapp).toContainText("+91 73895 98902");
       const layout=await page.evaluate(()=>{
         const box=e=>{const r=e.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top}};
         return{scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth,main:box(document.querySelector(".gdr-help-page")),email:box(document.querySelector(".gdr-help-page .gdr-help-card--email")),whatsapp:box(document.querySelector(".gdr-help-page .gdr-help-card--whatsapp"))};

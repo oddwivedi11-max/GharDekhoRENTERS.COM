@@ -9,7 +9,7 @@ const privacy=fs.readFileSync("privacy.html","utf8");
 const terms=fs.readFileSync("terms.html","utf8");
 const css=fs.readFileSync("assets/gdr-contact-experience.css","utf8");
 const email="mailto:ghardekhorenters@gmail.com?subject=GharDekho%20Renters%20%E2%80%93%20Support%20Request&amp;body=Hello%20GharDekho%20Renters%2C%0A%0AI%20need%20assistance%20regarding%3A%0A%0AMy%20registered%20email%3A%0A%0AProperty%20%2F%20Account%20details%3A%0A%0AThank%20you.";
-const whatsapp="https://wa.me/917389898902?text=Hello%20GharDekho%20Renters!%20I%20need%20some%20assistance.";
+const whatsapp="https://wa.me/917389598902?text=Hello%20GharDekho%20Renters!%20I%20need%20some%20assistance.";
 
 test("email actions include the exact support recipient, subject and prefilled fields",()=>{
   for(const page of [contact,home,privacy,terms]) assert.ok(page.includes(email));
@@ -23,12 +23,12 @@ test("email card precedes WhatsApp card and WhatsApp uses the exact requested UR
   assert.ok(home.includes(whatsapp));
   assert.ok(contact.includes('target="_blank" rel="noopener noreferrer"'));
   assert.ok(home.includes('target="_blank" rel="noopener noreferrer"'));
-  assert.ok(hunter.includes("wa.me/917389898902"));
+  assert.ok(hunter.includes("wa.me/917389598902"));
 });
 test("GDR team WhatsApp links use the supplied official number",()=>{
-  assert.ok(hunter.includes('const WA="917389898902"'));
-  assert.ok(core.includes('const gharDekhoWhatsAppNumber = "917389898902"'));
-  assert.ok(!/917389598902|917389595902|7389598902/.test(contact+home+hunter+core));
+  assert.ok(hunter.includes('const WA="917389598902"'));
+  assert.ok(core.includes('const gharDekhoWhatsAppNumber = "917389598902"'));
+  assert.ok(!/917389898902|917389595902|7389898902|73898 98902/.test(contact+home+hunter+core));
 });
 test("shared contact styling supports mobile breakpoints and accessibility",()=>{
   for(const rule of ["@media(max-width:760px)","@media(max-width:430px)","@media(max-width:360px)",":focus-visible","prefers-reduced-motion:reduce"]) assert.ok(css.includes(rule));
