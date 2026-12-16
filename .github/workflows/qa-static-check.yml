@@ -130,6 +130,7 @@ jobs:
           python3 scripts/rehydrate-gdr-main-core.py
           node --check assets/gdr-auth-unified.js
           node --test tests/gdr-auth-unified.test.cjs
+          node --test tests/gdr-contact-experience.test.cjs
           node --check assets/gdr-pincode-search.js
           node --check assets/gdr-main-core.js
           node --check assets/gdr-map-experience.js

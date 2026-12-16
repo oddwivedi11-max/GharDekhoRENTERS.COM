@@ -4523,7 +4523,7 @@ async function renderActiveDashboard() {
            ========================================================= */
 
         function sharePropertyToGharDekhoWhatsApp(property) {
-            const gharDekhoWhatsAppNumber = "917389595902";
+            const gharDekhoWhatsAppNumber = "917389898902";
             const imageUrl = String(property?.image_url || "").trim();
             const propertyUrl = window.location.origin + window.location.pathname + "?property=" + encodeURIComponent(property?.id || "");
 

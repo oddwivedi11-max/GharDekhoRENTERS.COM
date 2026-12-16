@@ -139,6 +139,7 @@ jobs:
           PYTHONPYCACHEPREFIX=/tmp/gdr-pycache python3 -m py_compile scripts/rehydrate-gdr-main-core.py scripts/extract-gdr-main-core.py scripts/patch-owner-dashboard-refresh.py scripts/patch-property-studio.py scripts/patch-auth-login-flow.py
           node --check assets/gdr-auth-unified.js
           node --test tests/gdr-auth-unified.test.cjs
+          node --test tests/gdr-contact-experience.test.cjs
           node --check tests/gdr-phone-login.test.cjs
           node --test tests/gdr-phone-login.test.cjs
           node --check assets/gdr-property-studio.js
