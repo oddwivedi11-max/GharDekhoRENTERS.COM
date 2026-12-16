@@ -99,7 +99,7 @@ jobs:
               ("gdr-map-experience.css", "20261213-direct-owner-contact1"),
               ("gdr-location-config.js", "20261213-direct-owner-contact1"),
               ("gdr-main-core.js", main_core_version),
-              ("gdr-auth-unified.js", "20261211-auth-unified1"),
+              ("gdr-auth-unified.js", "20261217-google-account-ui1"),
               ("gdr-property-studio.js", "20261213-owner-phone-multi-listing1"),
               ("gdr-property-studio.css", "20261213-owner-multi-listing1"),
               ("gdr-owner-property-archive.js", "20261109-soft-archive1"),
