@@ -35,6 +35,51 @@ test('Hindi locality searches transliterate into Latin inventory text instead of
   assert.ok(normalize('अजय पटेल नगर').split(' ').every(term => inventory.includes(term)));
 });
 
+test('renter location autocomplete normalizes India suffixes and uses the shared India geocoder', () => {
+  const match = index.match(/<script id="gdr-renter-location-autocomplete-v3">([\s\S]*?)<\/script>/);
+  assert.ok(match, 'versioned renter location autocomplete script is present');
+  const script = match[1];
+  const helperStart = script.indexOf('function normalizeRenterLocationQuery(value){');
+  const helperEnd = script.indexOf('async function photonLocationFallback', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'location query and suggestion helpers are present');
+  const helpers = vm.runInNewContext(
+    script.slice(helperStart, helperEnd) + '; ({normalizeRenterLocationQuery,buildRenterLocationSuggestion})'
+  );
+  assert.equal(helpers.normalizeRenterLocationQuery('Bhopal Madhya Pradesh, India'), 'Bhopal Madhya Pradesh');
+  assert.equal(helpers.normalizeRenterLocationQuery('Patel Nagar, Bhopal, Madhya Pradesh, India'), 'Patel Nagar Bhopal Madhya Pradesh');
+  const bhopal = helpers.buildRenterLocationSuggestion({
+    type:'Feature',
+    geometry:{type:'Point',coordinates:[77.4126,23.2599]},
+    properties:{name:'Bhopal',city:'Bhopal',district:'Bhopal',state:'Madhya Pradesh',country:'India',countrycode:'in'}
+  });
+  assert.equal(bhopal.title, 'Bhopal');
+  assert.equal(bhopal.value, 'Bhopal, Madhya Pradesh, India');
+  assert.equal(bhopal.meta.lat, 23.2599);
+  assert.equal(bhopal.meta.lng, 77.4126);
+  assert.match(script, /mapExperience\.searchPlaceSuggestions\(query,"renter",8,signal\)/);
+  assert.match(script, /photon\.komoot\.io\/api/);
+  assert.doesNotMatch(script, /nominatim\.openstreetmap\.org/);
+});
+
+test('renter location autocomplete rejects out-of-India geocoder features', () => {
+  const match = index.match(/<script id="gdr-renter-location-autocomplete-v3">([\s\S]*?)<\/script>/);
+  assert.ok(match, 'versioned renter location autocomplete script is present');
+  const script = match[1];
+  const helperStart = script.indexOf('function normalizeRenterLocationQuery(value){');
+  const helperEnd = script.indexOf('async function photonLocationFallback', helperStart);
+  const helpers = vm.runInNewContext(
+    script.slice(helperStart, helperEnd) + '; ({buildRenterLocationSuggestion})'
+  );
+  assert.equal(helpers.buildRenterLocationSuggestion({
+    geometry:{coordinates:[-74.006,40.7128]},
+    properties:{name:'New York',city:'New York',country:'United States',countrycode:'us'}
+  }), null);
+  assert.equal(helpers.buildRenterLocationSuggestion({
+    geometry:{coordinates:[77.4126,23.2599]},
+    properties:{name:'Wrong country result',country:'United States',countrycode:'us'}
+  }), null);
+});
+
 test('Hindi generic house requests search available homes', () => {
   const p = parseRequest('अजय पटेल नगर में जितने भी घर है दिखाओ');
   assert.equal(p.location, 'अजय पटेल नगर');
