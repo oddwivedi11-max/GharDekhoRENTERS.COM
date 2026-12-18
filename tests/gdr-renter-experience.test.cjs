@@ -452,6 +452,8 @@ test('known monthly expense includes recurring charges only and excludes the one
   assert.equal(helpers({rent:8000,monthly_maintenance:500,security_deposit:25000}), 8500);
   assert.equal(helpers({rent:8000}), null);
   assert.equal(helpers({rent:8000,monthly_maintenance:500,other_monthly_charges:200}), 8700);
+  assert.equal(helpers({rent:8000,monthly_maintenance:500,other_monthly_charges:null}), null);
+  assert.equal(helpers({rent:8000,monthly_maintenance:500,other_monthly_charges:""}), null);
 });
 
 
@@ -769,6 +771,16 @@ test('map compare action has a dedicated premium button class', () => {
   assert.match(map, /gdr-map-compare-btn/);
 });
 
+test('missing coordinates are not misreported as zero-valued map coordinates', () => {
+  const start = js.indexOf('function numericCompare(value){');
+  const end = js.indexOf('\nfunction renderCompare(){', start);
+  const helpers = vm.runInNewContext(js.slice(start, end) + '; compareFields');
+  const mapField = helpers().find(field => field.label === 'Map location');
+  assert.equal(mapField.get({latitude:null,longitude:null,address:'Patel Nagar, Bhopal'}), 'Address provided');
+  assert.equal(mapField.get({latitude:'',longitude:'',location:'Patel Nagar'}), 'Address provided');
+  assert.equal(mapField.get({latitude:23.2,longitude:77.4}), 'Exact coordinates provided');
+});
+
 test('comparison insights use measurable fields and never invent an overall winner', () => {
   assert.match(js, /GharDekho Comparison Insights/);
   assert.match(js, /Lowest monthly rent/);
@@ -1063,6 +1075,8 @@ test('known monthly expense includes recurring charges only and excludes the one
   assert.equal(helpers({rent:8000,monthly_maintenance:500,security_deposit:25000}), 8500);
   assert.equal(helpers({rent:8000}), null);
   assert.equal(helpers({rent:8000,monthly_maintenance:500,other_monthly_charges:200}), 8700);
+  assert.equal(helpers({rent:8000,monthly_maintenance:500,other_monthly_charges:null}), null);
+  assert.equal(helpers({rent:8000,monthly_maintenance:500,other_monthly_charges:""}), null);
 });
 
 test('map search calls the live Supabase viewport RPC and enforces map bounds and radius', () => {
