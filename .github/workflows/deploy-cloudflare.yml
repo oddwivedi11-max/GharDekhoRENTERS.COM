@@ -346,6 +346,9 @@ jobs:
           grep -Fq 'GDR Geoapify suggestions unavailable; using Photon:' /tmp/gdr-map-experience.js
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-map-experience.css?v=20261218-map-preview-close1" -o /tmp/gdr-map-experience.css
           grep -Fq '.gdr-map-suggestion-attribution' /tmp/gdr-map-experience.css
+          grep -Fq '.gdr-map-preview-titlebar' /tmp/gdr-map-experience.css
+          grep -Fq 'min-height:44px' /tmp/gdr-map-experience.css
+          grep -Fq 'grid-template-columns:repeat(3,minmax(0,1fr))' /tmp/gdr-map-experience.css
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-location-config.js?v=20261213-direct-owner-contact1" -o /tmp/gdr-location-config.js
           python3 - <<'PY'
           import json
@@ -525,6 +528,9 @@ jobs:
            grep -q 'tile.openstreetmap.org/{z}/{x}/{y}.png' /tmp/gdr-map-experience.js
           grep -q 'OVERPASS_ENDPOINTS' /tmp/gdr-map-experience.js
            grep -q 'function addAutomaticNearbyPlaces' /tmp/gdr-map-experience.js
+          if grep -Fq 'addAutomaticNearbyPlaces(state.renterMap)' /tmp/gdr-map-experience.js; then echo 'Renter map must not render non-property nearby POI overlays.'; exit 1; fi
+          grep -q 'loadRenterInventory:fetchInventory' /tmp/gdr-map-experience.js
+          grep -q 'getRenterRadius:()=>state.radiusKm' /tmp/gdr-map-experience.js
            if grep -Eq 'function addMapExploreControls|360° street imagery|openMapillaryAt|window\.open\(' /tmp/gdr-map-experience.js; then echo "External map controls/redirects must not be present in the property map."; exit 1; fi
           grep -q 'rankPhotonFeatures' /tmp/gdr-map-experience.js
           grep -q 'function resolveBhopalAreaQuery' /tmp/gdr-map-experience.js
@@ -614,7 +620,10 @@ jobs:
           if grep -q 'toolbar.appendChild(w)' /tmp/gdr-renter-experience.js; then echo 'Duplicate legacy map microphone is still present.'; exit 1; fi
           grep -q 'Tell GDR What Home' /tmp/gdr-renter-experience.js
           grep -q 'toggleCompare' /tmp/gdr-renter-experience.js
-          grep -q 'GDR_COMPARE_MANUAL_SELECTION_V3' /tmp/gdr-renter-experience.js
+          grep -q 'GDR_COMPARE_AUTO_NEARBY_V1' /tmp/gdr-renter-experience.js
+          grep -q 'Nearby Properties to Compare' /tmp/gdr-renter-experience.js
+          grep -q 'function listNearbyCompareProperties' /tmp/gdr-renter-experience.js
+          if grep -Eq 'id="gdrxCompare(Search|Bhk|Furnishing|Type|AddMore|ClearFilters)"' /tmp/gdr-renter-experience.js; then echo 'Manual comparison search/filter controls must not return.'; exit 1; fi
           grep -q 'r.continuous=false' /tmp/gdr-renter-experience.js
           grep -q 'review(finalText,{autoSearch:true})' /tmp/gdr-renter-experience.js
           grep -Fq 'review($("gdrxPrompt").value,{autoSearch:true})' /tmp/gdr-renter-experience.js
