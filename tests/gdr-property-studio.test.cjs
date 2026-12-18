@@ -177,7 +177,7 @@ test("Property Studio uses only free Photon, Leaflet and OpenStreetMap nearby di
   assert.match(studio, /photon\.komoot\.io/);
   assert.match(studio, /GDRMapExperience\.openOwnerMapPicker/);
   assert.doesNotMatch(mapExperience, /addAutomaticNearbyPlaces\(state\.ownerMap\)/);
-  assert.match(mapExperience, /addAutomaticNearbyPlaces\(state\.renterMap\)/);
+  assert.doesNotMatch(mapExperience, /addAutomaticNearbyPlaces\(state\.renterMap\)/);
   assert.match(studio, /overpass-api\.de\/api\/interpreter/);
   assert.match(studio, /out center tags/);
   assert.match(studio, /gdr_osm_nearby_v2/);
