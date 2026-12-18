@@ -145,10 +145,10 @@ test('map assistant starts with a greeting and an empty search field', () => {
 });
 
 
-test('renter map keeps automatic nearby places without duplicating Property Studio owner discovery', () => {
+test('renter map suppresses non-property POI overlays while retaining Property Studio nearby discovery', () => {
   assert.match(map, /tile\.openstreetmap\.org\/\{z\}\/\{x\}\/\{y\}\.png/);
   assert.match(map, /function addAutomaticNearbyPlaces\(map\)/);
-  assert.match(map, /addAutomaticNearbyPlaces\(state\.renterMap\)/);
+  assert.doesNotMatch(map, /addAutomaticNearbyPlaces\(state\.renterMap\)/);
   assert.doesNotMatch(map, /addAutomaticNearbyPlaces\(state\.ownerMap\)/);
   assert.match(map, /overpass-api\.de\/api\/interpreter/);
   assert.doesNotMatch(map, /function addMapExploreControls/);
