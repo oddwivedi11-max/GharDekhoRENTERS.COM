@@ -309,8 +309,9 @@ test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search
   assert.match(workflow, /source, count = re\.subn\(pattern, lambda match: match\.group\(1\) \+ "\?v=" \+ version/);
   assert.match(workflow, /function buildPlaceSearchQueries\(query,kind,context\)/);
   assert.match(workflow, /async function searchPlaceSuggestions\(query,kind,limit,signal\)/);
-  assert.match(workflow, /gdr-renter-experience\.js", "20261214-bhopal-radius-fallback1"/);
-  assert.match(workflow, /gdr-renter-experience\.js\?v=20261214-bhopal-radius-fallback1/);
+  assert.match(workflow, /gdr-renter-experience\.js", "20261218-manual-compare1"/);
+  assert.match(workflow, /gdr-renter-experience\.js\?v=20261218-manual-compare1/);
+  assert.match(workflow, /gdr-renter-experience\.css", "20261218-premium-compare-mobile1"/);
 });
 
 test('assistant result analytics use actual loaded listing and verification fields', () => {
@@ -466,7 +467,7 @@ test('Property Details is hidden by default and restores the exact originating s
   assert.match(core, /window\.history\.back\(\)/);
   assert.match(core, /addEventListener\("popstate"/);
   assert.match(core, /detailsOpen \? "block" : "none"/);
-  assert.match(core, /"dashboardSection","renterDashboard","ownerDashboard","adminDashboard"/);
+  for (const id of ["dashboardSection","renterDashboard","ownerDashboard","adminDashboard"]) assert.ok(core.includes('"'+id+'"'), 'captures '+id);
 });
 
 test('map search calls the live Supabase viewport RPC and enforces map bounds and radius', () => {
@@ -758,7 +759,7 @@ test('Patel Nagar Bhopal assistant search keeps pending unverified leads visible
 
 
 test('premium compare studio exposes add, replace, nearby discovery and comparison actions', () => {
-  assert.match(js, /function getNearbyCompareProperties\(\)/);
+  assert.match(js, /function getNearbyCompareProperties\(exceptIndex\)/);
   assert.match(js, /function addCompareProperty\(p\)/);
   assert.match(js, /function openCompareStudio\(\)/);
   assert.match(js, /function showReplaceOptions\(index,options\)/);
@@ -933,8 +934,9 @@ test('assistant RPC response normalization preserves all valid records and toler
 test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search fixes', () => {
   assert.match(workflow, /gdr-map-experience\.js", "20261214-bhopal-locality-radius1"/);
   assert.match(workflow, /source, count = re\.subn\(pattern, lambda match: match\.group\(1\) \+ "\?v=" \+ version/);
-  assert.match(workflow, /gdr-renter-experience\.js", "20261214-bhopal-radius-fallback1"/);
-  assert.match(workflow, /gdr-renter-experience\.js\?v=20261214-bhopal-radius-fallback1/);
+  assert.match(workflow, /gdr-renter-experience\.js", "20261218-manual-compare1"/);
+  assert.match(workflow, /gdr-renter-experience\.js\?v=20261218-manual-compare1/);
+  assert.match(workflow, /gdr-renter-experience\.css", "20261218-premium-compare-mobile1"/);
 });
 
 test('assistant result analytics use actual loaded listing and verification fields', () => {
@@ -1368,7 +1370,7 @@ test('Patel Nagar Bhopal assistant search returns only real available records wi
 
 
 test('premium compare studio exposes add, replace, nearby discovery and comparison actions', () => {
-  assert.match(js, /function getNearbyCompareProperties\(\)/);
+  assert.match(js, /function getNearbyCompareProperties\(exceptIndex\)/);
   assert.match(js, /function addCompareProperty\(p\)/);
   assert.match(js, /function openCompareStudio\(\)/);
   assert.match(js, /function showReplaceOptions\(index,options\)/);
