@@ -13454,20 +13454,89 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
   #renterFindHomeSection #renterSearchLocation,#gdrRenterPinSuggestions,#gdrRenterPinSuggestions .gdr-pin-option{transition:none}
 }
 </style>
-<script id="gdr-renter-pincode-area-suggestions-v2">
+<script id="gdr-renter-location-autocomplete-v3">
 (function(){
+  function normalizeRenterLocationQuery(value){
+    return String(value||"").normalize("NFKC")
+      .replace(/\b(?:india|bharat)\b/gi," ")
+      .replace(/[,\s]+/g," ").trim();
+  }
+  function renterLocationKey(value){
+    return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+      .toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  }
+  function buildRenterLocationSuggestion(feature){
+    const properties=feature&&feature.properties||{};
+    const coordinates=feature&&feature.geometry&&feature.geometry.coordinates||[];
+    if(!Array.isArray(coordinates)||coordinates.length<2)return null;
+    const lng=Number(coordinates[0]),lat=Number(coordinates[1]);
+    if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat<5||lat>38.8||lng<67||lng>98.2)return null;
+    const countryCode=String(properties.countrycode||properties.country_code||"").toLowerCase();
+    const country=renterLocationKey(properties.country||"");
+    if(countryCode&&countryCode!=="in")return null;
+    if(country&&!country.includes("india"))return null;
+    const candidates=[
+      properties.name,properties.street,properties.locality,properties.district,
+      properties.city,properties.state,properties.postcode,properties.formatted,
+      properties.country||"India"
+    ];
+    const seen=new Set(),parts=[];
+    candidates.forEach(value=>{
+      const label=String(value||"").replace(/\s+/g," ").trim(),key=renterLocationKey(label);
+      if(!label||!key||seen.has(key))return;
+      seen.add(key);parts.push(label);
+    });
+    if(!parts.length)return null;
+    const title=String(properties.name||properties.address_line1||properties.street||
+      properties.locality||properties.city||properties.district||parts[0]).trim();
+    const titleKey=renterLocationKey(title);
+    const detail=parts.filter(value=>renterLocationKey(value)!==titleKey).join(" · ")||"India";
+    return {title,detail,value:parts.join(", "),meta:{lat,lng}};
+  }
+  async function photonLocationFallback(query,signal){
+    const queries=Array.from(new Set([query+", India",query]));
+    const combined=[];
+    for(const candidate of queries){
+      if(signal&&signal.aborted)throw new DOMException("Search cancelled","AbortError");
+      try{
+        const url="https://photon.komoot.io/api/?limit=8&lang=en&q="+encodeURIComponent(candidate);
+        const response=await fetch(url,{headers:{Accept:"application/json"},signal});
+        if(!response.ok)continue;
+        const payload=await response.json();
+        if(Array.isArray(payload&&payload.features))combined.push(...payload.features);
+        if(combined.length>=8)break;
+      }catch(error){
+        if(error&&error.name==="AbortError")throw error;
+        console.info("GDR renter Photon fallback unavailable:",error);
+      }
+    }
+    return combined;
+  }
+  async function lookupIndianPlaces(query,signal){
+    const mapExperience=window.GDRMapExperience;
+    if(mapExperience&&typeof mapExperience.searchPlaceSuggestions==="function"){
+      try{
+        const features=await mapExperience.searchPlaceSuggestions(query,"renter",8,signal);
+        if(Array.isArray(features)&&features.length)return features;
+      }catch(error){
+        if((error&&error.name==="AbortError")||(signal&&signal.aborted))throw error;
+        console.info("GDR shared India location suggestions unavailable; using direct Photon fallback.",error);
+      }
+    }
+    return photonLocationFallback(query,signal);
+  }
   function init(){
     const input=document.getElementById("renterSearchLocation");
-    if(!input||input.dataset.gdrPinSuggestBound==="2")return;
-    input.dataset.gdrPinSuggestBound="2";
-    input.placeholder="Search area, city or PIN code (e.g. Patel Nagar, Bhopal)";
-    input.setAttribute("aria-label","Preferred location: city, area or PIN code");
+    if(!input||input.dataset.gdrLocationAutocompleteV3==="1")return;
+    input.dataset.gdrLocationAutocompleteV3="1";
+    input.placeholder="Search city, area, district or 6-digit PIN (e.g. Bhopal, Madhya Pradesh)";
+    input.setAttribute("aria-label","Preferred location: city, area, district or PIN code");
     const panel=document.createElement("div");
     panel.id="gdrRenterPinSuggestions";
     panel.setAttribute("role","listbox");
     panel.setAttribute("aria-label","Location suggestions");
     document.body.appendChild(panel);
-    let timer=null,postalController=null,geoController=null,lastQuery="",request=0,activeIndex=-1,options=[];
+    let timer=null,postalController=null,geoController=null,lastQuery="",request=0,activeIndex=-1,options=[],suppressNextInputLookup=false;
     function position(){
       if(panel.style.display==="none")return;
       const rect=input.getBoundingClientRect(),gap=7;
@@ -13507,6 +13576,8 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
       }else{
         delete input.dataset.gdSelectedLat;delete input.dataset.gdSelectedLng;delete input.dataset.gdSelectedDisplayName;
       }
+      lastQuery=normalizeRenterLocationQuery(value).toLowerCase();
+      suppressNextInputLookup=true;
       hide();
       input.dispatchEvent(new Event("input",{bubbles:true}));
       input.dispatchEvent(new Event("change",{bubbles:true}));
@@ -13535,33 +13606,31 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
     async function lookup(){
       const raw=input.value.trim();
       if(raw.length<3){lastQuery="";hide();return;}
-      const normalized=raw.toLowerCase();
+      const pinMatch=raw.match(/(?:^|\D)(\d{6})(?:\D|$)/);
+      const pin=pinMatch?pinMatch[1]:"";
+      const localityQuery=normalizeRenterLocationQuery(
+        raw.replace(/\b\d{6}\b/g," ").replace(/\b(?:pin|pincode|postal code)\b/gi," ")
+      );
+      const normalized=[localityQuery,pin].filter(Boolean).join("|").toLowerCase();
       if(normalized===lastQuery)return;
       lastQuery=normalized;
       if(postalController)postalController.abort();
       if(geoController)geoController.abort();
       postalController=new AbortController();geoController=new AbortController();
       const current=++request;
-      const pinMatch=raw.match(/(?:^|\D)(\d{6})(?:\D|$)/);
-      const pin=pinMatch?pinMatch[1]:"";
-      const localityQuery=raw.replace(/\b\d{6}\b/g," ").replace(/\b(?:pin|pincode|postal code)\b/gi," ").replace(/[ ,]+/g," ").trim();
-      status(pin?"Finding PIN areas and matching localities…":"Searching Indian cities and localities…");
+      status(pin?"Verifying the PIN with India Post and finding nearby areas…":"Searching Indian cities and localities…");
       const jobs=[];
       if(pin){
         jobs.push(fetch("https://api.postalpincode.in/pincode/"+pin,{signal:postalController.signal,headers:{Accept:"application/json"}})
-          .then(r=>{if(!r.ok)throw Error("PIN lookup failed");return r.json();})
-          .then(data=>{
-            const item=Array.isArray(data)?data[0]:null;
+          .then(response=>{if(!response.ok)throw Error("PIN lookup failed");return response.json();})
+          .then(payload=>{
+            const item=Array.isArray(payload)?payload[0]:null;
             const offices=item&&item.Status==="Success"&&Array.isArray(item.PostOffice)?item.PostOffice:[];
             return {type:"pin",pin,offices};
           }));
       }
       if(localityQuery.length>=3){
-        jobs.push(fetch("https://nominatim.openstreetmap.org/search?"+new URLSearchParams({
-          q:localityQuery+", India",format:"json",addressdetails:"1",limit:"8",countrycodes:"in"
-        }),{signal:geoController.signal,headers:{Accept:"application/json","Accept-Language":"en"}})
-          .then(r=>{if(!r.ok)throw Error("Location lookup failed");return r.json();})
-          .then(items=>({type:"geo",items:Array.isArray(items)?items:[]})));
+        jobs.push(lookupIndianPlaces(localityQuery,geoController.signal).then(features=>({type:"geo",features:Array.isArray(features)?features:[]})));
       }
       try{
         const results=await Promise.allSettled(jobs);
@@ -13572,50 +13641,49 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
           if(result.status!=="fulfilled"){failed=true;return;}
           const data=result.value;
           if(data.type==="pin"&&data.offices.length){
-            heading("PIN "+data.pin+" · Post office areas");
+            heading("PIN "+data.pin+" · India Post areas");
             const seen=new Set();
             data.offices.forEach(office=>{
               const name=String(office.Name||office.Block||office.District||"").trim();
               const district=String(office.District||"").trim(),state=String(office.State||"").trim();
               const key=[name,district,state].join("|").toLowerCase();
-              if(!name||seen.has(key))return;seen.add(key);
+              if(!name||seen.has(key))return;
+              seen.add(key);
               const value=[name,district,state,"PIN "+data.pin].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(", ");
               addOption(name,[office.Block&&office.Block!==name?office.Block:"",district,state,"PIN "+data.pin].filter(Boolean).join(" · "),value,null);
             });
-            found=true;
+            if(options.length)found=true;
           }
           if(data.type==="geo"){
-            const items=data.items.filter(item=>String(item.address?.country_code||"").toLowerCase()==="in");
-            if(items.length){
-              heading("Cities & localities");
-              items.forEach(item=>{
-                const parts=String(item.display_name||"").split(",").map(x=>x.trim()).filter(Boolean);
-                const title=parts.slice(0,2).join(", ")||"Location";
-                const detail=parts.slice(2,6).join(" · ")||"India";
-                addOption(title,detail,item.display_name,{lat:item.lat,lng:item.lon});
-              });
-              found=true;
-            }
+            const seen=new Set(),suggestions=data.features.map(buildRenterLocationSuggestion).filter(Boolean);
+            suggestions.forEach(item=>{
+              const key=renterLocationKey(item.value)+"|"+item.meta.lat.toFixed(4)+"|"+item.meta.lng.toFixed(4);
+              if(seen.has(key))return;
+              seen.add(key);
+              addOption(item.title,item.detail,item.value,item.meta);
+            });
+            if(suggestions.length&&options.length)found=true;
           }
         });
         if(!found){
           panel.replaceChildren();
           const row=document.createElement("div");row.className="gdr-pin-status";
-          row.textContent=failed?"Suggestions are temporarily unavailable. You can still type the location manually.":"No exact suggestion found. You can still use the location you typed.";
+          row.textContent=failed
+            ?"Location suggestions are temporarily unavailable. Your typed location is still searchable."
+            :"No matching place was returned. Try adding the city or PIN code; your typed location is still searchable.";
           panel.appendChild(row);
         }
         show();
       }catch(error){
-        if(error.name==="AbortError")return;
+        if(error&&error.name==="AbortError")return;
         if(current!==request)return;
-        status("Location suggestions are temporarily unavailable. You can still type the location manually.");
+        status("Location suggestions are temporarily unavailable. Your typed location is still searchable.");
       }
     }
     panel.addEventListener("pointerdown",event=>{
       const option=event.target.closest(".gdr-pin-option");
       if(!option)return;
-      event.preventDefault();
-      event.stopPropagation();
+      event.preventDefault();event.stopPropagation();
       const selected=options.find(item=>item.button===option);
       if(selected)selectLocationOption(selected.value,selected.meta);
     },true);
@@ -13624,12 +13692,19 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
     },true);
     input.setAttribute("aria-controls",panel.id);input.setAttribute("aria-expanded","false");
     input.addEventListener("input",()=>{
+      if(suppressNextInputLookup){
+        suppressNextInputLookup=false;clearTimeout(timer);
+        lastQuery=[normalizeRenterLocationQuery(input.value),"selected"].join("|").toLowerCase();
+        hide();return;
+      }
       delete input.dataset.gdSelectedLat;delete input.dataset.gdSelectedLng;delete input.dataset.gdSelectedDisplayName;
       clearTimeout(timer);lastQuery="";
       if(input.value.trim().length<3){hide();return;}
-      timer=setTimeout(lookup,550);
+      timer=setTimeout(lookup,420);
     });
-    input.addEventListener("focus",()=>{if(input.value.trim().length>=3){lastQuery="";lookup();}});
+    input.addEventListener("focus",()=>{
+      if(input.value.trim().length>=3){lastQuery="";lookup();}
+    });
     input.addEventListener("keydown",event=>{
       if(panel.style.display==="none")return;
       if(event.key==="Escape"){hide();return;}
@@ -13637,11 +13712,15 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
       if(event.key==="ArrowUp"&&options.length){event.preventDefault();activeIndex=Math.max(activeIndex-1,0);updateActive();}
       if(event.key==="Enter"&&activeIndex>=0){event.preventDefault();options[activeIndex].button.click();}
     });
-    document.addEventListener("pointerdown",event=>{if(event.target!==input&&!panel.contains(event.target))hide();});
-    window.addEventListener("resize",position,{passive:true});
-    window.addEventListener("scroll",position,{passive:true,capture:true});
+    document.addEventListener("pointerdown",event=>{
+      if(event.target!==input&&!panel.contains(event.target))hide();
+    });
+    window.addEventListener("resize",position);
+    window.addEventListener("scroll",position,true);
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});
+  else init();
+  window.addEventListener("load",init);
 })();
 </script>
 <script src="/assets/gdr-location-config.js?v=20261213-direct-owner-contact1"></script>
