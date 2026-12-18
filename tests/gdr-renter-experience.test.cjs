@@ -424,27 +424,47 @@ test('production headers allow same-origin microphone permission for browser spe
 });
 
 
-test('compare selection seeds the clicked home plus up to two nearest visible real listings', () => {
-  const start = js.indexOf('function buildCompareSelection(primary,available){');
-  const end = js.indexOf('\nfunction toggleCompare(p){', start);
-  assert.ok(start >= 0 && end > start, 'comparison selection helper is present');
+test('comparison selection never auto-adds nearby listings', () => {
+  const start = js.indexOf('function buildCompareSelection(primary){');
+  const end = js.indexOf('\nfunction getNearbyCompareProperties(', start);
+  assert.ok(start >= 0 && end > start, 'single-property selection helper is present');
   const helper = vm.runInNewContext(js.slice(start, end) + '; buildCompareSelection');
-  const selected = helper({id:'b'}, [
-    {id:'c',gdrDistanceKm:2},{id:'a',gdrDistanceKm:1},{id:'b',gdrDistanceKm:0},{id:'d',gdrDistanceKm:3}
-  ]);
-  assert.deepEqual(Array.from(selected,p=>p.id),['b','a','c']);
+  const selected = helper({id:'clicked'}, [{id:'nearby-a',gdrDistanceKm:1},{id:'nearby-b',gdrDistanceKm:2}]);
+  assert.deepEqual(Array.from(selected,p=>p.id), ['clicked']);
+  assert.deepEqual(Array.from(helper({title:'missing id'})), []);
 });
-test('compare selection deduplicates property ids and caps at three', () => {
-  const start = js.indexOf('function buildCompareSelection(primary,available){');
-  const end = js.indexOf('\nfunction toggleCompare(p){', start);
-  const helper = vm.runInNewContext(js.slice(start, end) + '; buildCompareSelection');
-  const selected = helper({id:1},[{id:1},{id:2},{id:2},{id:3},{id:4}]);
-  assert.deepEqual(Array.from(selected,p=>p.id),[1,2,3]);
+test('manual comparison actions prevent duplicates and enforce the three-property limit', () => {
+  assert.match(js, /state\.compare\.some\(x=>String\(x\.id\)===String\(p\.id\)\)/);
+  assert.match(js, /if\(state\.compare\.length>=3\)/);
+  assert.match(js, /function addCompareProperty\(p\)/);
+  assert.match(js, /function toggleCompare\(p\)/);
 });
-test('comparison persists for the current browser session', () => {
-  assert.match(js,/sessionStorage\.setItem\("gdrxCompareHomes"/);
-  assert.match(js,/sessionStorage\.getItem\("gdrxCompareHomes"/);
-  assert.match(js,/GDR_COMPARE_AUTOFILL_V2/);
+test('comparison persists for the current browser session without nearby auto-fill', () => {
+  assert.match(js, /sessionStorage\.setItem\("gdrxCompareHomes"/);
+  assert.match(js, /sessionStorage\.getItem\("gdrxCompareHomes"/);
+  assert.match(js, /GDR_COMPARE_MANUAL_SELECTION_V3/);
+  assert.doesNotMatch(js, /GDR_COMPARE_AUTOFILL_V2/);
+});
+test('known monthly expense includes recurring charges only and excludes the one-time deposit', () => {
+  const start = js.indexOf('function numericCompare(value){');
+  const end = js.indexOf('\nfunction getCompareAvailability(', start);
+  const helpers = vm.runInNewContext(js.slice(start, end) + '; getCompareMonthlyTotal');
+  assert.equal(helpers({rent:8000,monthly_maintenance:500,security_deposit:25000}), 8500);
+  assert.equal(helpers({rent:8000}), null);
+  assert.equal(helpers({rent:8000,monthly_maintenance:500,other_monthly_charges:200}), 8700);
+});
+
+
+test('Property Details is hidden by default and restores the exact originating screen', () => {
+  assert.match(index, /<section id="propertyDetails" style="display:none;"/);
+  assert.match(core, /captureGdrPropertyDetailsOrigin/);
+  assert.match(core, /openGdrPropertyDetailsNavigation/);
+  assert.match(core, /restoreGdrPropertyDetailsOrigin/);
+  assert.match(core, /history\.pushState/);
+  assert.match(core, /window\.history\.back\(\)/);
+  assert.match(core, /addEventListener\("popstate"/);
+  assert.match(core, /detailsOpen \? "block" : "none"/);
+  assert.match(core, /"dashboardSection","renterDashboard","ownerDashboard","adminDashboard"/);
 });
 
 test('map search calls the live Supabase viewport RPC and enforces map bounds and radius', () => {
@@ -749,20 +769,28 @@ test('map compare action has a dedicated premium button class', () => {
   assert.match(map, /gdr-map-compare-btn/);
 });
 
-test('comparison insights disclose amenities and equal-weight value criteria', () => {
+test('comparison insights use measurable fields and never invent an overall winner', () => {
+  assert.match(js, /GharDekho Comparison Insights/);
+  assert.match(js, /Lowest monthly rent/);
+  assert.match(js, /Lowest known monthly expense/);
   assert.match(js, /Most listed amenities/);
-  assert.match(js, /Best overall value/);
-  assert.match(js, /equal-weight ranking of monthly rent \+ recorded maintenance and distance/);
+  assert.doesNotMatch(js, /Best overall value|equal-weight ranking/);
+  assert.match(js, /Security deposits are one-time charges and are excluded from monthly expenses/);
 });
 
-test('comparison tray provides its own database-backed property picker and filters', () => {
+test('comparison picker loads on demand and supports name, locality, BHK, furnishing and type filters', () => {
+  assert.match(js, /id="gdrxCompareAddMore"/);
+  assert.match(js, /id="gdrxCompareSelector"/);
   assert.match(js, /id="gdrxCompareSearch"/);
   assert.match(js, /id="gdrxCompareBhk"/);
   assert.match(js, /id="gdrxCompareFurnishing"/);
+  assert.match(js, /id="gdrxCompareType"/);
+  assert.match(js, /id="gdrxCompareClearFilters"/);
   assert.match(js, /async function loadComparePickerInventory\(\)/);
   assert.match(js, /await loadPublicInventory\(\)/);
   assert.match(js, /function renderComparePicker\(\)/);
   assert.match(js, /gdrx-picker-add/);
+  assert.match(js, /gdrx-picker-retry/);
 });
 
 
@@ -1007,27 +1035,34 @@ test('production headers allow same-origin microphone permission for browser spe
 });
 
 
-test('compare selection seeds the clicked home plus up to two nearest visible real listings', () => {
-  const start = js.indexOf('function buildCompareSelection(primary,available){');
-  const end = js.indexOf('\nfunction toggleCompare(p){', start);
-  assert.ok(start >= 0 && end > start, 'comparison selection helper is present');
+test('comparison selection never auto-adds nearby listings', () => {
+  const start = js.indexOf('function buildCompareSelection(primary){');
+  const end = js.indexOf('\nfunction getNearbyCompareProperties(', start);
+  assert.ok(start >= 0 && end > start, 'single-property selection helper is present');
   const helper = vm.runInNewContext(js.slice(start, end) + '; buildCompareSelection');
-  const selected = helper({id:'b'}, [
-    {id:'c',gdrDistanceKm:2},{id:'a',gdrDistanceKm:1},{id:'b',gdrDistanceKm:0},{id:'d',gdrDistanceKm:3}
-  ]);
-  assert.deepEqual(Array.from(selected,p=>p.id),['b','a','c']);
+  const selected = helper({id:'clicked'}, [{id:'nearby-a',gdrDistanceKm:1},{id:'nearby-b',gdrDistanceKm:2}]);
+  assert.deepEqual(Array.from(selected,p=>p.id), ['clicked']);
+  assert.deepEqual(Array.from(helper({title:'missing id'})), []);
 });
-test('compare selection deduplicates property ids and caps at three', () => {
-  const start = js.indexOf('function buildCompareSelection(primary,available){');
-  const end = js.indexOf('\nfunction toggleCompare(p){', start);
-  const helper = vm.runInNewContext(js.slice(start, end) + '; buildCompareSelection');
-  const selected = helper({id:1},[{id:1},{id:2},{id:2},{id:3},{id:4}]);
-  assert.deepEqual(Array.from(selected,p=>p.id),[1,2,3]);
+test('manual comparison actions prevent duplicates and enforce the three-property limit', () => {
+  assert.match(js, /state\.compare\.some\(x=>String\(x\.id\)===String\(p\.id\)\)/);
+  assert.match(js, /if\(state\.compare\.length>=3\)/);
+  assert.match(js, /function addCompareProperty\(p\)/);
+  assert.match(js, /function toggleCompare\(p\)/);
 });
-test('comparison persists for the current browser session', () => {
-  assert.match(js,/sessionStorage\.setItem\("gdrxCompareHomes"/);
-  assert.match(js,/sessionStorage\.getItem\("gdrxCompareHomes"/);
-  assert.match(js,/GDR_COMPARE_AUTOFILL_V2/);
+test('comparison persists for the current browser session without nearby auto-fill', () => {
+  assert.match(js, /sessionStorage\.setItem\("gdrxCompareHomes"/);
+  assert.match(js, /sessionStorage\.getItem\("gdrxCompareHomes"/);
+  assert.match(js, /GDR_COMPARE_MANUAL_SELECTION_V3/);
+  assert.doesNotMatch(js, /GDR_COMPARE_AUTOFILL_V2/);
+});
+test('known monthly expense includes recurring charges only and excludes the one-time deposit', () => {
+  const start = js.indexOf('function numericCompare(value){');
+  const end = js.indexOf('\nfunction getCompareAvailability(', start);
+  const helpers = vm.runInNewContext(js.slice(start, end) + '; getCompareMonthlyTotal');
+  assert.equal(helpers({rent:8000,monthly_maintenance:500,security_deposit:25000}), 8500);
+  assert.equal(helpers({rent:8000}), null);
+  assert.equal(helpers({rent:8000,monthly_maintenance:500,other_monthly_charges:200}), 8700);
 });
 
 test('map search calls the live Supabase viewport RPC and enforces map bounds and radius', () => {
@@ -1331,20 +1366,28 @@ test('map compare action has a dedicated premium button class', () => {
   assert.match(map, /gdr-map-compare-btn/);
 });
 
-test('comparison insights disclose amenities and equal-weight value criteria', () => {
+test('comparison insights use measurable fields and never invent an overall winner', () => {
+  assert.match(js, /GharDekho Comparison Insights/);
+  assert.match(js, /Lowest monthly rent/);
+  assert.match(js, /Lowest known monthly expense/);
   assert.match(js, /Most listed amenities/);
-  assert.match(js, /Best overall value/);
-  assert.match(js, /equal-weight ranking of monthly rent \+ recorded maintenance and distance/);
+  assert.doesNotMatch(js, /Best overall value|equal-weight ranking/);
+  assert.match(js, /Security deposits are one-time charges and are excluded from monthly expenses/);
 });
 
-test('comparison tray provides its own database-backed property picker and filters', () => {
+test('comparison picker loads on demand and supports name, locality, BHK, furnishing and type filters', () => {
+  assert.match(js, /id="gdrxCompareAddMore"/);
+  assert.match(js, /id="gdrxCompareSelector"/);
   assert.match(js, /id="gdrxCompareSearch"/);
   assert.match(js, /id="gdrxCompareBhk"/);
   assert.match(js, /id="gdrxCompareFurnishing"/);
+  assert.match(js, /id="gdrxCompareType"/);
+  assert.match(js, /id="gdrxCompareClearFilters"/);
   assert.match(js, /async function loadComparePickerInventory\(\)/);
   assert.match(js, /await loadPublicInventory\(\)/);
   assert.match(js, /function renderComparePicker\(\)/);
   assert.match(js, /gdrx-picker-add/);
+  assert.match(js, /gdrx-picker-retry/);
 });
 
 
