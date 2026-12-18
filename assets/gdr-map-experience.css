@@ -947,3 +947,24 @@ body.gdr-owner-nearby-open> :not(#gdrOwnerNearbyExperience){display:none!importa
 
 .gdr-map-suggestion-attribution{padding:7px 10px 5px;color:#71817b;font-size:10px;line-height:1.35;border-top:1px solid #edf2ef;margin-top:4px}
 .gdr-map-suggestion-attribution a{color:#08745e;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+
+
+/* Renter property preview: title-row close control and three balanced actions. */
+.gdr-map-preview-copy{min-width:0}
+.gdr-map-preview-titlebar{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.gdr-map-preview-titlebar h4{flex:1;min-width:0;overflow-wrap:anywhere}
+.gdr-map-dismiss-btn{
+  display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;
+  padding:0;border:1px solid #cbdcd3;border-radius:12px;background:#f1f7f3;color:#174a3d;
+  font-size:27px;font-weight:650;line-height:1;cursor:pointer;
+  box-shadow:0 2px 6px rgba(18,62,49,.10);
+}
+.gdr-map-dismiss-btn:hover{background:#e3efe8;border-color:#9fbfae}
+.gdr-map-preview-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gdr-map-preview-actions button{min-width:0;padding:0 8px;white-space:nowrap}
+@media(max-width:760px){
+  .gdr-map-preview-titlebar{gap:6px}
+  .gdr-map-dismiss-btn{flex-basis:44px;width:44px;height:44px;min-height:44px}
+  .gdr-map-preview-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .gdr-map-preview-actions button{min-height:42px;padding:0 4px;font-size:11px}
+}

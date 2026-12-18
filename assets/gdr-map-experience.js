@@ -385,15 +385,19 @@
     const preview=$("gdrMapPreview");if(!preview)return;preview.replaceChildren();
     const main=node("div","gdr-map-preview-main"),img=document.createElement("img");
     img.alt="Property photograph";img.loading="lazy";img.src=safeImage(p.image_url||(Array.isArray(p.photo_urls)?p.photo_urls[0]:""))||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Crect width='100%25' height='100%25' fill='%23e9f1ee'/%3E%3C/svg%3E";
-    const copy=node("div","");
-    copy.append(node("h4","",p.title||p.name||"Rental property"),node("p","",[p.location,p.address].filter(Boolean).join(", ")||"Location details available"),node("p","gdr-map-rent",money(p.rent)+" / month"));
+    const copy=node("div","gdr-map-preview-copy");
+    const titleBar=node("div","gdr-map-preview-titlebar"),heading=node("h4","",p.title||p.name||"Rental property"),close=node("button","gdr-map-dismiss-btn","×");
+    close.type="button";close.setAttribute("aria-label","Close property preview");close.title="Close";
+    close.addEventListener("click",clearPreview);
+    titleBar.append(heading,close);
+    copy.append(titleBar,node("p","",[p.location,p.address].filter(Boolean).join(", ")||"Location details available"),node("p","gdr-map-rent",money(p.rent)+" / month"));
     const pendingGdrReview=String(p.status||"").toLowerCase()==="pending"||String(p.verification_status||"").toLowerCase()==="pending";
     const availabilityUnconfirmed=pendingGdrReview&&(p.listing_type==="pg"||p.listing_type==="hostel")&&Number(p.available_beds||0)<=0;
     const meta=[p.bhk?p.bhk+" BHK":"",p.furnishing||"",p.listing_type&&p.listing_type!=="home"?p.listing_type.toUpperCase():"Home",Number.isFinite(p.gdrDistanceKm)?p.gdrDistanceKm.toFixed(1)+" km away":"",availabilityUnconfirmed?"Availability unconfirmed":""].filter(Boolean).join(" · ");
     copy.append(node("p","",meta));if(Number.isFinite(Number(p.gdrMatchScore)))copy.append(node("p","gdr-map-match-score",p.gdrMatchScore+"% preference match"));
     copy.append(node("p","",pendingGdrReview?"⚠ Not verified by GDR. Do not pay before verification. Owner contact is locked until verification.":statusOf(p)+" · "+(p.owner_verified?"Verified owner":"Owner verification pending")+" · Owner contact is shown only on GDR-verified vacant listings."));
     main.append(img,copy);
-    const actions=node("div","gdr-map-preview-actions"),details=node("button","gdr-map-details-btn","View details"),favorite=node("button","gdr-map-details-btn","♡ Save"),compare=node("button","gdr-map-compare-btn","＋ Compare"),close=node("button","gdr-map-dismiss-btn","Close");
+    const actions=node("div","gdr-map-preview-actions"),details=node("button","gdr-map-details-btn","View details"),favorite=node("button","gdr-map-details-btn","♡ Save"),compare=node("button","gdr-map-compare-btn","＋ Compare");
     details.type="button";details.addEventListener("click",()=>{
       if(typeof window.openPropertyDetails==="function"){window.openPropertyDetails(p.id);return;}
       if(details.dataset.expanded==="1")return;
@@ -418,7 +422,7 @@
       finally{favorite.disabled=false;}
     });
     compare.type="button";compare.addEventListener("click",()=>{if(window.GDRRenterExperience&&typeof window.GDRRenterExperience.toggleCompare==="function")window.GDRRenterExperience.toggleCompare(p);else setStatus("Comparison tools are loading. Please try again.");});
-    close.type="button";close.addEventListener("click",clearPreview);actions.append(details,favorite,compare,close);preview.append(main,actions);preview.hidden=false;
+    actions.append(details,favorite,compare);preview.append(main,actions);preview.hidden=false;
   }
   function selectProperty(p,pan){
     if(!p||!p.id)return;
@@ -1263,7 +1267,6 @@
     addTiles(state.renterMap);
     window.L.control.zoom({position:"bottomright"}).addTo(state.renterMap);
     state.renterLayer=makeLayer(state.renterMap);
-    addAutomaticNearbyPlaces(state.renterMap);
     state.renterMap.setView(INDIA_CENTER,5);
     state.renterMap.on("click",e=>{
       state.searchUsesRadius=true;setRadiusControlMode(false);
@@ -1773,5 +1776,5 @@ function closeOwnerMapPicker(){
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{bind();loadOwnerRenterEditor();},{once:true});
   else {bind();loadOwnerRenterEditor();}
-  window.GDRMapExperience={openRenterMap,closeRenterMap,openOwnerMapPicker,closeOwnerMapPicker,centerOwnerMapPicker,clearOwnerMapSelectionForPinChange,searchRenterArea,searchTypedMapLocation,resolveMapQuery,buildPlaceSearchQueries,searchPlaceSuggestions,setRenterPin,searchAtCoordinates,showVoiceSearchResults,usePreciseOwnerLocation,openOwnerNearbyMap,closeOwnerNearbyMap,applyRenterFilters,setRenterSearchPreferences,setRenterRadius,getRenterVisibleProperties:()=>state.visible.slice(),renderBrowseViewport,getRenterSearchPreferences:()=>Object.assign({},state.currentPrefs),filterVisibleByLocation:function(query){const term=normalizedText(query);if(!term)return state.visible.slice();const rows=state.visible.filter(p=>normalizedText([p.location,p.address].filter(Boolean).join(" ")).includes(term));state.boundsRows=rows;renderMarkers(rows,state.searchCenter);return rows;}};
+  window.GDRMapExperience={openRenterMap,closeRenterMap,openOwnerMapPicker,closeOwnerMapPicker,centerOwnerMapPicker,clearOwnerMapSelectionForPinChange,searchRenterArea,searchTypedMapLocation,resolveMapQuery,buildPlaceSearchQueries,searchPlaceSuggestions,setRenterPin,searchAtCoordinates,showVoiceSearchResults,usePreciseOwnerLocation,openOwnerNearbyMap,closeOwnerNearbyMap,applyRenterFilters,setRenterSearchPreferences,setRenterRadius,loadRenterInventory:fetchInventory,getRenterRadius:()=>state.radiusKm,getRenterVisibleProperties:()=>state.visible.slice(),renderBrowseViewport,getRenterSearchPreferences:()=>Object.assign({},state.currentPrefs),filterVisibleByLocation:function(query){const term=normalizedText(query);if(!term)return state.visible.slice();const rows=state.visible.filter(p=>normalizedText([p.location,p.address].filter(Boolean).join(" ")).includes(term));state.boundsRows=rows;renderMarkers(rows,state.searchCenter);return rows;}};
 })();

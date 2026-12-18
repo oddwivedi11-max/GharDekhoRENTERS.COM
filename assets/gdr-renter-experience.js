@@ -1,12 +1,12 @@
 (function(){
 "use strict";
-/* GDR_COMPARE_MANUAL_SELECTION_V3: every comparison slot requires an explicit renter action. */
+/* GDR_COMPARE_AUTO_NEARBY_V1: discover verified available homes around the selected property. */
 if(window.GDRRenterExperience)return;
 const $=id=>document.getElementById(id),esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const state={compare:[],parsed:null,recognition:null,voiceSession:0,voiceActive:false,voiceDraft:"",lang:"hi-IN",lastMapSearch:null,mapReplyLanguage:"hi",assistantSearchId:0,assistantAbortController:null,assistantPaginationObserver:null};
 const publicInventoryCache={data:null,loadedAt:0,promise:null,hasMore:false,totalCount:0};
 const PUBLIC_INVENTORY_TTL_MS=20000;
-let comparePickerRows=[],comparePickerLoading=false,comparePickerError="",comparePickerQuery="",comparePickerBhk="",comparePickerFurnishing="",comparePickerType="";
+let comparePickerRows=[],comparePickerLoading=false,comparePickerError="",comparePickerLoadedAt=0;
 function loadPublicInventory(){
  const now=Date.now();
  if(publicInventoryCache.data&&now-publicInventoryCache.loadedAt<PUBLIC_INVENTORY_TTL_MS)return Promise.resolve(publicInventoryCache.data);
@@ -680,7 +680,7 @@ function mountMapVoice(){
 function mountCompare(){
   if($("gdrxCompare"))return;
   const tray=document.createElement("section");tray.id="gdrxCompare";tray.className="gdrx-compare-tray";tray.hidden=true;
-  tray.innerHTML='<div class="gdrx-tray-top"><div><span class="gdrx-eyebrow">GHARDEKHO COMPARISON</span><h3>Compare properties <small id="gdrxCompareCount">0 / 3</small></h3><p>Choose each home yourself. Up to three properties.</p></div><div class="gdrx-tray-actions"><button id="gdrxCompareClear" type="button">Clear all</button><button id="gdrxCompareMinimize" type="button" aria-label="Minimize comparison tray">−</button></div></div><div id="gdrxCompareGrid" class="gdrx-tray-selected" aria-live="polite"></div><div class="gdrx-tray-bottom"><button id="gdrxCompareAddMore" type="button" class="gdrx-add-more">＋ Add more properties</button><span id="gdrxCompareHint">Select properties manually</span><button id="gdrxCompareNow" type="button" class="gdrx-compare-now" disabled>Compare now <span aria-hidden="true">→</span></button></div><section id="gdrxCompareSelector" class="gdrx-compare-selector" hidden aria-label="Choose properties to compare"><div class="gdrx-selector-heading"><div><span class="gdrx-eyebrow">PROPERTY SELECTOR</span><strong>Add another property</strong></div><button id="gdrxCompareSelectorClose" type="button" aria-label="Close property selector">×</button></div><div class="gdrx-compare-picker-controls"><input id="gdrxCompareSearch" type="search" placeholder="Search property name or locality…" aria-label="Search by property name or location"><select id="gdrxCompareBhk" aria-label="Filter by BHK"><option value="">Any BHK</option><option value="1">1 BHK</option><option value="2">2 BHK</option><option value="3">3 BHK</option><option value="4">4 BHK</option><option value="5">5+ BHK</option></select><select id="gdrxCompareFurnishing" aria-label="Filter by furnishing"><option value="">Any furnishing</option><option value="Furnished">Furnished</option><option value="Semi-Furnished">Semi-Furnished</option><option value="Unfurnished">Unfurnished</option></select><select id="gdrxCompareType" aria-label="Filter by property type"><option value="">Any property type</option><option value="home">Home</option><option value="pg">PG</option><option value="hostel">Hostel</option><option value="flat">Flat</option><option value="apartment">Apartment</option><option value="house">House</option></select><button id="gdrxCompareClearFilters" type="button" class="gdrx-picker-clear">Clear filters</button></div><div class="gdrx-discovery-heading"><strong>Available properties</strong><span id="gdrxCompareNearbyCount" aria-live="polite">Open the selector to load homes</span></div><div id="gdrxCompareNearby" class="gdrx-nearby-options gdrx-compare-picker-results" aria-live="polite"></div></section>';
+  tray.innerHTML='<div class="gdrx-tray-top"><div><span class="gdrx-eyebrow">GHARDEKHO COMPARISON</span><h3>Compare properties <small id="gdrxCompareCount">0 / 3</small></h3><p>Select a home to discover verified rental alternatives nearby. Up to three properties.</p></div><div class="gdrx-tray-actions"><button id="gdrxCompareClear" type="button">Clear all</button><button id="gdrxCompareMinimize" type="button" aria-label="Minimize comparison tray">−</button></div></div><div id="gdrxCompareGrid" class="gdrx-tray-selected" aria-live="polite"></div><div class="gdrx-tray-bottom"><span id="gdrxCompareHint">Choose a property to see nearby homes</span><button id="gdrxCompareNow" type="button" class="gdrx-compare-now" disabled>Compare now <span aria-hidden="true">→</span></button></div><section id="gdrxCompareSelector" class="gdrx-compare-selector gdrx-tray-discovery" aria-label="Nearby Properties to Compare"><div class="gdrx-discovery-heading"><strong>Nearby Properties to Compare</strong><span id="gdrxCompareNearbyCount" aria-live="polite">Select a home to find nearby rentals</span></div><div id="gdrxCompareNearby" class="gdrx-nearby-options gdrx-compare-picker-results" aria-live="polite"></div></section>';
   document.body.appendChild(tray);
   const studio=document.createElement("section");studio.id="gdrxCompareStudio";studio.className="gdrx-compare-studio";studio.hidden=true;studio.tabIndex=-1;studio.setAttribute("aria-label","Compare selected properties");document.body.appendChild(studio);
   try{
@@ -688,129 +688,175 @@ function mountCompare(){
     if(Array.isArray(saved)){const ids=new Set();state.compare=saved.filter(p=>p&&p.id!=null&&!ids.has(String(p.id))&&ids.add(String(p.id))).slice(0,3)}
   }catch(_){}
   $("gdrxCompareClear").onclick=()=>{
-    state.compare=[];$("gdrxCompareSelector").hidden=true;studio.hidden=true;document.body.classList.remove("gdrx-studio-open");
+    state.compare=[];studio.hidden=true;document.body.classList.remove("gdrx-studio-open");
     renderCompare();toast("Comparison cleared.");
   };
   $("gdrxCompareMinimize").onclick=()=>tray.classList.toggle("is-minimized");
-  $("gdrxCompareAddMore").onclick=()=>{
-    const selector=$("gdrxCompareSelector");selector.hidden=!selector.hidden;
-    if(!selector.hidden){
-      tray.classList.remove("is-minimized");
-      if(!comparePickerRows.length||Date.now()-publicInventoryCache.loadedAt>=PUBLIC_INVENTORY_TTL_MS)loadComparePickerInventory();
-      else renderComparePicker();
-    }
-  };
-  $("gdrxCompareSelectorClose").onclick=()=>$("gdrxCompareSelector").hidden=true;
   $("gdrxCompareNow").onclick=openCompareStudio;
-  $("gdrxCompareSearch").addEventListener("input",e=>{comparePickerQuery=e.target.value||"";renderComparePicker()});
-  $("gdrxCompareBhk").addEventListener("change",e=>{comparePickerBhk=e.target.value||"";renderComparePicker()});
-  $("gdrxCompareFurnishing").addEventListener("change",e=>{comparePickerFurnishing=e.target.value||"";renderComparePicker()});
-  $("gdrxCompareType").addEventListener("change",e=>{comparePickerType=e.target.value||"";renderComparePicker()});
-  $("gdrxCompareClearFilters").onclick=clearComparePickerFilters;
   if(state.compare.length){renderCompare();loadComparePickerInventory()}
 }
 function buildCompareSelection(primary){
   if(!primary||primary.id===null||primary.id===undefined||String(primary.id).trim()==="")return [];
   return [primary];
 }
+function compareCoordinates(property){
+  if(!property)return null;
+  const rawLat=property.latitude!==undefined&&property.latitude!==null?property.latitude:property.lat;
+  const rawLng=property.longitude!==undefined&&property.longitude!==null?property.longitude:property.lng;
+  if(rawLat===null||rawLat===undefined||String(rawLat).trim()===""||rawLng===null||rawLng===undefined||String(rawLng).trim()==="")return null;
+  const lat=Number(rawLat),lng=Number(rawLng);
+  return Number.isFinite(lat)&&Number.isFinite(lng)&&lat>=-90&&lat<=90&&lng>=-180&&lng<=180?[lat,lng]:null;
+}
+function compareDistanceKm(from,to){
+  const origin=Array.isArray(from)?from:compareCoordinates(from),destination=Array.isArray(to)?to:compareCoordinates(to);
+  if(!origin||!destination||origin.length<2||destination.length<2)return null;
+  const radians=value=>Number(value)*Math.PI/180;
+  const lat1=radians(origin[0]),lat2=radians(destination[0]),deltaLat=radians(destination[0]-origin[0]),deltaLng=radians(destination[1]-origin[1]);
+  const h=Math.sin(deltaLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(deltaLng/2)**2;
+  const distance=6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(Math.max(0,1-h)));
+  return Number.isFinite(distance)?distance:null;
+}
+function compareListingAvailable(property){
+  if(!property||property.id===null||property.id===undefined||String(property.id).trim()==="")return false;
+  if(!compareCoordinates(property)||property.released_at)return false;
+  const status=String(property.status||"").trim().toLowerCase();
+  const verification=String(property.verification_status||"").trim().toLowerCase();
+  if(["occupied","rejected","removed","deleted","unavailable","released"].includes(status))return false;
+  if(verification!=="verified"||property.owner_verified!==true)return false;
+  const type=String(property.listing_type||"").trim().toLowerCase();
+  if((type==="pg"||type==="hostel")&&Number(property.available_beds||0)<=0)return false;
+  return true;
+}
+function listNearbyCompareProperties(rows,primary,selectedIds,radiusKm){
+  const origin=compareCoordinates(primary);
+  if(!origin)return [];
+  const excluded=new Set(Array.from(selectedIds||[],value=>String(value)));
+  if(primary&&primary.id!==null&&primary.id!==undefined)excluded.add(String(primary.id));
+  const requestedRadius=Number(radiusKm),maxRadius=Number.isFinite(requestedRadius)&&requestedRadius>0?Math.min(requestedRadius,10):5;
+  const unique=new Map();
+  (Array.isArray(rows)?rows:[]).forEach(property=>{
+    if(!compareListingAvailable(property)||excluded.has(String(property.id))||unique.has(String(property.id)))return;
+    const distance=compareDistanceKm(origin,property);
+    if(distance===null||distance>maxRadius)return;
+    unique.set(String(property.id),Object.assign({},property,{gdrDistanceKm:distance}));
+  });
+  return Array.from(unique.values()).sort((a,b)=>a.gdrDistanceKm-b.gdrDistanceKm||String(a.title||a.name||"").localeCompare(String(b.title||b.name||"")));
+}
+function getCompareRadiusKm(){
+  const map=window.GDRMapExperience;
+  const radius=map&&typeof map.getRenterRadius==="function"?Number(map.getRenterRadius()):5;
+  return Number.isFinite(radius)&&radius>0?Math.min(radius,10):5;
+}
 function getNearbyCompareProperties(exceptIndex){
-  const selected=new Set(state.compare.filter((p,index)=>index!==exceptIndex).map(p=>String(p.id)));
-  const visible=window.GDRMapExperience&&typeof window.GDRMapExperience.getRenterVisibleProperties==="function"?window.GDRMapExperience.getRenterVisibleProperties():[];
-  const rows=comparePickerRows.length?comparePickerRows:visible;
-  return (Array.isArray(rows)?rows:[]).filter(p=>p&&p.id!=null&&!selected.has(String(p.id))&&
-    (exceptIndex==null||!state.compare[exceptIndex]||String(p.id)!==String(state.compare[exceptIndex].id)))
-    .sort((a,b)=>{
-      const da=numericCompare(a.gdrDistanceKm),db=numericCompare(b.gdrDistanceKm);
-      if(da===null&&db===null)return String(a.title||a.name||"").localeCompare(String(b.title||b.name||""));
-      if(da===null)return 1;if(db===null)return -1;return da-db;
-    });
+  const replacing=Number.isInteger(exceptIndex)&&state.compare[exceptIndex];
+  const primary=replacing?state.compare[exceptIndex]:state.compare[0];
+  const selected=state.compare.filter((property,index)=>!replacing||index!==exceptIndex).map(property=>String(property.id));
+  return listNearbyCompareProperties(comparePickerRows,primary,selected,getCompareRadiusKm());
 }
 function comparePropertyImage(p){
   const photos=Array.isArray(p.photo_urls)?p.photo_urls:(Array.isArray(p.images)?p.images:[]);
   const value=p.image_url||p.cover_image||p.photo_url||p.thumbnail_url||photos[0]||"";
   return /^https?:\/\//i.test(String(value))?String(value):"/assets/gdr-property-placeholder.svg";
 }
-function clearComparePickerFilters(){
-  comparePickerQuery="";comparePickerBhk="";comparePickerFurnishing="";comparePickerType="";
-  ["gdrxCompareSearch","gdrxCompareBhk","gdrxCompareFurnishing","gdrxCompareType"].forEach(id=>{const el=$(id);if(el)el.value=""});
-  renderComparePicker();
-}
 function renderComparePicker(){
   const root=$("gdrxCompareNearby");if(!root)return;
-  const selected=new Set(state.compare.map(p=>String(p.id)));
-  const query=normalizeSearchText(comparePickerQuery.trim()),tokens=query.split(/\s+/).filter(Boolean);
-  const rows=filterAssistantListings(comparePickerRows,{}).filter(p=>{
-    if(!p||p.id==null||selected.has(String(p.id)))return false;
-    if(comparePickerBhk){const bhk=normalizedPropertyBhk(p);if(bhk===null||(comparePickerBhk==="5"?bhk<5:bhk!==Number(comparePickerBhk)))return false}
-    if(comparePickerFurnishing&&String(p.furnishing||"").trim().toLowerCase()!==comparePickerFurnishing.toLowerCase())return false;
-    if(comparePickerType){
-      const listing=String(p.listing_type||"").trim().toLowerCase(),type=String(p.property_type||"").trim().toLowerCase();
-      if(listing!==comparePickerType.toLowerCase()&&type!==comparePickerType.toLowerCase())return false;
-    }
-    if(tokens.length){
-      const hay=normalizeSearchText([p.title,p.name,p.location,p.area,p.address,p.pincode,p.bhk,p.configuration,p.furnishing,p.property_type,p.listing_type,p.rent].filter(Boolean).join(" "));
-      if(!tokens.every(token=>hay.includes(token)))return false;
-    }
-    return true;
-  });
-  rows.sort((a,b)=>String(a.title||a.name||"").localeCompare(String(b.title||b.name||"")));
-  const count=$("gdrxCompareNearbyCount");if(count)count.textContent=comparePickerLoading?"Loading…":rows.length?rows.length+" available properties":"No matching properties found";
+  const count=$("gdrxCompareNearbyCount"),primary=state.compare[0],radius=getCompareRadiusKm();
   root.replaceChildren();
+  if(!primary){
+    if(count)count.textContent="Select a home to find nearby rentals";
+    return;
+  }
+  if(!compareCoordinates(primary)){
+    if(count)count.textContent="Location unavailable";
+    const note=document.createElement("p");note.className="gdrx-no-nearby";note.textContent="This property has no usable map coordinates, so nearby alternatives cannot be calculated accurately.";
+    root.append(note);return;
+  }
   if(comparePickerLoading&&!comparePickerRows.length){
-    const note=document.createElement("p");note.className="gdrx-no-nearby";note.textContent="Loading available GharDekho properties…";root.append(note);return;
+    if(count)count.textContent="Finding nearby homes…";
+    const note=document.createElement("p");note.className="gdrx-no-nearby";note.textContent="Finding available rental homes near your selected property…";
+    root.append(note);return;
   }
   if(comparePickerError&&!comparePickerRows.length){
-    const note=document.createElement("p");note.className="gdrx-no-nearby";note.textContent=comparePickerError;
-    const retry=document.createElement("button");retry.type="button";retry.className="gdrx-picker-retry";retry.textContent="Try again";retry.onclick=loadComparePickerInventory;root.append(note,retry);return;
+    if(count)count.textContent="Nearby homes unavailable";
+    const note=document.createElement("p");note.className="gdrx-no-nearby";note.textContent="Nearby properties could not be loaded right now.";
+    const retry=document.createElement("button");retry.type="button";retry.className="gdrx-picker-retry";retry.textContent="Try again";retry.onclick=()=>loadComparePickerInventory(true);
+    root.append(note,retry);return;
   }
+  const rows=getNearbyCompareProperties();
+  const radiusText=radius.toFixed(1).replace(/\.0$/,"");
+  if(count)count.textContent=rows.length?rows.length+" homes within "+radiusText+" km":"Nearby homes within "+radiusText+" km";
   if(!rows.length){
-    const note=document.createElement("p");note.className="gdrx-no-nearby";note.textContent=comparePickerRows.length?"No properties match these filters. Try another search or clear filters.":"No available properties were returned by the database.";root.append(note);return;
+    const note=document.createElement("p");note.className="gdrx-no-nearby";
+    note.textContent="No verified, available rental properties with map locations were found within "+radiusText+" km.";
+    root.append(note);return;
   }
-  rows.slice(0,12).forEach(p=>{
-    const card=document.createElement("article");card.className="gdrx-picker-property";
-    const img=document.createElement("img");img.alt="";img.loading="lazy";img.src=comparePropertyImage(p);img.onerror=()=>{img.src="/assets/gdr-property-placeholder.svg"};
-    const details=document.createElement("div");details.className="gdrx-picker-details";
-    const name=document.createElement("strong");name.textContent=p.title||p.name||"Rental property";
-    const rent=document.createElement("b");rent.textContent=moneyCompare(p.rent)+"/month";
-    const meta=document.createElement("span");meta.textContent=[p.bhk?(p.bhk+" BHK"):"",p.furnishing||"",p.location||p.area||p.address||""].filter(Boolean).join(" · ")||"More property details available";
-    const add=document.createElement("button");add.type="button";add.className="gdrx-picker-add";add.textContent="＋ Add";
-    add.disabled=state.compare.length>=3;add.setAttribute("aria-label","Add "+name.textContent+" to comparison");add.onclick=()=>addCompareProperty(p);
-    details.append(name,rent,meta);card.append(img,details,add);root.append(card);
+  rows.slice(0,12).forEach(property=>{
+    const card=document.createElement("article");card.className="gdrx-nearby-compare-card";
+    const img=document.createElement("img");img.alt="";img.loading="lazy";img.src=comparePropertyImage(property);img.onerror=()=>{img.src="/assets/gdr-property-placeholder.svg"};
+    const details=document.createElement("div");details.className="gdrx-nearby-compare-details";
+    const name=document.createElement("strong");name.textContent=property.title||property.name||"Rental property";
+    const rent=document.createElement("b");rent.textContent=moneyCompare(property.rent)+"/month";
+    const configuration=property.configuration||(property.bhk?String(property.bhk)+" BHK":"");
+    const meta=document.createElement("span");meta.textContent=[configuration,property.furnishing,property.location||property.area||property.address].filter(Boolean).join(" · ");
+    const distance=document.createElement("small");distance.className="gdrx-nearby-compare-distance";distance.textContent=property.gdrDistanceKm.toFixed(1)+" km away";
+    const add=document.createElement("button");add.type="button";add.className="gdrx-nearby-compare-add";add.textContent="＋ Add";
+    add.disabled=state.compare.length>=3;add.setAttribute("aria-label","Add "+name.textContent+" to comparison");add.onclick=()=>addCompareProperty(property);
+    details.append(name,rent,meta);card.append(img,details,distance,add);root.append(card);
   });
-  if(rows.length>12){const more=document.createElement("p");more.className="gdrx-picker-more";more.textContent="Showing 12 of "+rows.length+" matches. Refine your search to narrow the list.";root.append(more)}
-  if(state.compare.length>=3){const note=document.createElement("p");note.className="gdrx-picker-limit";note.textContent="All three comparison slots are filled. Remove or replace a selected property to add another.";root.append(note)}
+  if(state.compare.length>=3){
+    const note=document.createElement("p");note.className="gdrx-picker-limit";note.textContent="All three comparison slots are filled. Remove a selected property to add another.";
+    root.append(note);
+  }
 }
-async function loadComparePickerInventory(){
+async function loadComparePickerInventory(force){
   if(comparePickerLoading)return publicInventoryCache.promise||Promise.resolve(comparePickerRows);
-  if(comparePickerRows.length&&Date.now()-publicInventoryCache.loadedAt<PUBLIC_INVENTORY_TTL_MS){renderComparePicker();return comparePickerRows}
+  if(!force&&comparePickerLoadedAt&&Date.now()-comparePickerLoadedAt<PUBLIC_INVENTORY_TTL_MS){renderComparePicker();return comparePickerRows}
   comparePickerLoading=true;comparePickerError="";renderComparePicker();
   try{
-    const rows=await loadPublicInventory();comparePickerRows=filterAssistantListings(rows,{});comparePickerError="";
+    let rows=null,lastError=null;
+    const map=window.GDRMapExperience;
+    if(map&&typeof map.loadRenterInventory==="function"){
+      try{rows=await map.loadRenterInventory()}catch(error){lastError=error}
+    }
+    if(!Array.isArray(rows)||!rows.length){
+      try{rows=await loadPublicInventory();lastError=null}catch(error){lastError=lastError||error}
+    }
+    if(!Array.isArray(rows))throw lastError||new Error("Property inventory is unavailable.");
+    comparePickerRows=rows;
+    comparePickerLoadedAt=Date.now();comparePickerError="";
     if(state.compare.length){
-      const byId=new Map(comparePickerRows.filter(p=>p&&p.id!=null).map(p=>[String(p.id),p])),oldCount=state.compare.length;
-      state.compare=state.compare.map(saved=>{
-        const current=byId.get(String(saved.id));if(current)return Object.assign({},saved,current);
-        return publicInventoryCache.hasMore?saved:null;
-      }).filter(Boolean).slice(0,3);
-      if(state.compare.length!==oldCount)toast("Unavailable saved properties were removed from your comparison.");
+      const byId=new Map(rows.filter(property=>property&&property.id!=null).map(property=>[String(property.id),property]));
+      state.compare=state.compare.map(saved=>byId.has(String(saved.id))?Object.assign({},saved,byId.get(String(saved.id))):saved).slice(0,3);
     }
     return comparePickerRows;
   }catch(error){
-    comparePickerError=error&&error.message?error.message:"Could not load properties. Please try again.";return comparePickerRows;
-  }finally{comparePickerLoading=false;renderComparePicker();renderCompare()}
+    const map=window.GDRMapExperience;
+    const visible=map&&typeof map.getRenterVisibleProperties==="function"?map.getRenterVisibleProperties():[];
+    if(Array.isArray(visible)&&visible.length){
+      comparePickerRows=visible;comparePickerLoadedAt=Date.now();comparePickerError="";
+      return comparePickerRows;
+    }
+    comparePickerError="Could not load nearby rental properties. Please try again.";
+    comparePickerRows=[];return comparePickerRows;
+  }finally{
+    comparePickerLoading=false;renderComparePicker();renderCompare();
+  }
 }
 function addCompareProperty(p){
   if(!p||p.id==null||String(p.id).trim()==="")return;
   if(state.compare.some(x=>String(x.id)===String(p.id))){toast("This property is already selected.");return}
-  if(state.compare.length>=3){toast("Remove or replace a property first. Maximum three.");return}
+  if(state.compare.length>=3){toast("You can compare up to three properties. Remove one to add another.");return}
   state.compare.push(p);renderCompare();toast("Property added to comparison.");
 }
 function toggleCompare(p){
   if(!p||p.id==null||String(p.id).trim()==="")return;
   if(state.compare.some(x=>String(x.id)===String(p.id))){renderCompare();toast("This property is already selected.");return}
   if(state.compare.length>=3){toast("You can compare up to three properties. Remove one to add another.");return}
-  if(!state.compare.length)state.compare=buildCompareSelection(p);else state.compare.push(p);
-  renderCompare();toast("Added one selected property to comparison.");
+  if(!state.compare.length){
+    state.compare=buildCompareSelection(p);renderCompare();loadComparePickerInventory();
+    toast("Selected home. Finding nearby rental properties…");return;
+  }
+  addCompareProperty(p);
 }
 function compareValue(p,key,formatter){
   const value=p&&p[key];if(value===null||value===undefined||value==="")return "Not Provided";
@@ -928,8 +974,8 @@ function compareFields(){
 function renderCompare(){
   const tray=$("gdrxCompare"),grid=$("gdrxCompareGrid");if(!tray||!grid)return;
   const count=state.compare.length;tray.hidden=!count;
-  $("gdrxCompareCount").textContent=count+" / 3";$("gdrxCompareNow").disabled=count<2;$("gdrxCompareAddMore").disabled=count>=3;
-  $("gdrxCompareHint").textContent=count<2?"Add at least one more property to compare":count+" properties selected · ready to compare";
+  $("gdrxCompareCount").textContent=count+" / 3";$("gdrxCompareNow").disabled=count<2;
+  $("gdrxCompareHint").textContent=count<2?"Choose one nearby property to compare":count+" properties selected · ready to compare";
   try{if(count)sessionStorage.setItem("gdrxCompareHomes",JSON.stringify(state.compare));else sessionStorage.removeItem("gdrxCompareHomes")}catch(_){}
   grid.replaceChildren();
   state.compare.forEach((p,index)=>{
@@ -945,9 +991,9 @@ function renderCompare(){
   if(!$("gdrxCompareStudio").hidden&&count>=2)renderCompareStudio();
 }
 function openCompareStudio(){
-  if(state.compare.length<2){toast("Select at least two properties before comparing.");$("gdrxCompareSelector").hidden=false;loadComparePickerInventory();return}
+  if(state.compare.length<2){toast("Choose one nearby property to compare.");loadComparePickerInventory();return}
   const studio=$("gdrxCompareStudio");if(!studio)return;
-  $("gdrxCompareSelector").hidden=true;studio.hidden=false;document.body.classList.add("gdrx-studio-open");renderCompareStudio();studio.focus?.();
+  studio.hidden=false;document.body.classList.add("gdrx-studio-open");renderCompareStudio();studio.focus?.();
 }
 function renderCompareStudio(){
   const studio=$("gdrxCompareStudio");if(!studio||studio.hidden)return;studio.replaceChildren();

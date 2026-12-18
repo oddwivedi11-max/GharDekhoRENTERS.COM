@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const js = fs.readFileSync('assets/gdr-renter-experience.js', 'utf8');
 const core = fs.readFileSync('assets/gdr-main-core.js', 'utf8');
 const map = fs.readFileSync('assets/gdr-map-experience.js', 'utf8');
+const mapCss = fs.readFileSync('assets/gdr-map-experience.css', 'utf8');
 const mapVoice = fs.readFileSync('assets/gdr-map-voice.js', 'utf8');
 const index = fs.readFileSync('index.html', 'utf8');
 const mapMigration = fs.readFileSync('supabase/migrations/20261107120000_available_map_search.sql', 'utf8');
@@ -305,13 +306,13 @@ test('assistant RPC response normalization preserves all valid records and toler
 });
 
 test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search fixes', () => {
-  assert.match(workflow, /gdr-map-experience\.js", "20261214-bhopal-locality-radius1"/);
+  assert.match(workflow, /gdr-map-experience\.js", "20261218-map-no-poi1"/);
   assert.match(workflow, /source, count = re\.subn\(pattern, lambda match: match\.group\(1\) \+ "\?v=" \+ version/);
   assert.match(workflow, /function buildPlaceSearchQueries\(query,kind,context\)/);
   assert.match(workflow, /async function searchPlaceSuggestions\(query,kind,limit,signal\)/);
-  assert.match(workflow, /gdr-renter-experience\.js", "20261218-manual-compare1"/);
-  assert.match(workflow, /gdr-renter-experience\.js\?v=20261218-manual-compare1/);
-  assert.match(workflow, /gdr-renter-experience\.css", "20261218-premium-compare-mobile1"/);
+  assert.match(workflow, /gdr-renter-experience\.js", "20261218-auto-nearby-compare1"/);
+  assert.match(workflow, /gdr-renter-experience\.js\?v=20261218-auto-nearby-compare1/);
+  assert.match(workflow, /gdr-renter-experience\.css", "20261218-auto-nearby-compare-mobile1"/);
 });
 
 test('assistant result analytics use actual loaded listing and verification fields', () => {
@@ -425,27 +426,48 @@ test('production headers allow same-origin microphone permission for browser spe
 });
 
 
-test('comparison selection never auto-adds nearby listings', () => {
-  const start = js.indexOf('function buildCompareSelection(primary){');
-  const end = js.indexOf('\nfunction getNearbyCompareProperties(', start);
-  assert.ok(start >= 0 && end > start, 'single-property selection helper is present');
-  const helper = vm.runInNewContext(js.slice(start, end) + '; buildCompareSelection');
-  const selected = helper({id:'clicked'}, [{id:'nearby-a',gdrDistanceKm:1},{id:'nearby-b',gdrDistanceKm:2}]);
-  assert.deepEqual(Array.from(selected,p=>p.id), ['clicked']);
-  assert.deepEqual(Array.from(helper({title:'missing id'})), []);
+test('nearby comparison uses real coordinates, verified availability and the selected radius', () => {
+  const start = js.indexOf('function compareCoordinates(property){');
+  const end = js.indexOf('\nfunction getCompareRadiusKm(', start);
+  assert.ok(start >= 0 && end > start, 'coordinate-based comparison helpers are present');
+  const helpers = vm.runInNewContext(js.slice(start, end) + '; ({compareCoordinates,compareDistanceKm,compareListingAvailable,listNearbyCompareProperties})');
+  const primary = {id:'primary',latitude:23.2599,longitude:77.4126,status:'available',verification_status:'verified',owner_verified:true};
+  const near = {id:'near',latitude:23.2609,longitude:77.4126,status:'available',verification_status:'verified',owner_verified:true};
+  const next = {id:'next',latitude:23.2700,longitude:77.4126,status:'available',verification_status:'verified',owner_verified:true};
+  const alreadySelected = {id:'selected',latitude:23.2610,longitude:77.4126,status:'available',verification_status:'verified',owner_verified:true};
+  const far = {id:'far',latitude:23.40,longitude:77.4126,status:'available',verification_status:'verified',owner_verified:true};
+  const occupied = {id:'occupied',latitude:23.2610,longitude:77.4126,status:'occupied',verification_status:'verified',owner_verified:true};
+  const pending = {id:'pending',latitude:23.2610,longitude:77.4126,status:'pending',verification_status:'pending',owner_verified:false};
+  const unverifiedOwner = {id:'unverified-owner',latitude:23.2610,longitude:77.4126,status:'available',verification_status:'verified',owner_verified:false};
+  const noBeds = {id:'no-beds',latitude:23.2610,longitude:77.4126,status:'available',verification_status:'verified',owner_verified:true,listing_type:'pg',available_beds:0};
+  const noCoordinates = {id:'no-coordinates',status:'available',verification_status:'verified',owner_verified:true};
+  const rows = [primary,near,Object.assign({},near,{title:'duplicate'}),next,alreadySelected,far,occupied,pending,unverifiedOwner,noBeds,noCoordinates];
+  const result = helpers.listNearbyCompareProperties(rows,primary,['selected'],5);
+  assert.deepEqual(Array.from(result,p=>p.id),['near','next']);
+  assert.ok(result[0].gdrDistanceKm < result[1].gdrDistanceKm, 'nearest property is first');
+  assert.equal(helpers.compareCoordinates(noCoordinates),null);
+  assert.equal(helpers.compareDistanceKm(primary,noCoordinates),null);
+  assert.deepEqual(Array.from(helpers.listNearbyCompareProperties(rows,noCoordinates,[],5)),[]);
+  assert.equal(helpers.compareListingAvailable(occupied),false);
+  assert.equal(helpers.compareListingAvailable(pending),false);
+  assert.equal(helpers.compareListingAvailable(noBeds),false);
 });
-test('manual comparison actions prevent duplicates and enforce the three-property limit', () => {
-  assert.match(js, /state\.compare\.some\(x=>String\(x\.id\)===String\(p\.id\)\)/);
-  assert.match(js, /if\(state\.compare\.length>=3\)/);
+test('comparison adds the selected home first, one-tap alternatives next, and never exceeds three', () => {
+  assert.match(js, /function buildCompareSelection\(primary\)/);
   assert.match(js, /function addCompareProperty\(p\)/);
   assert.match(js, /function toggleCompare\(p\)/);
+  assert.match(js, /loadComparePickerInventory\(\)/);
+  assert.match(js, /state\.compare\.some\(x=>String\(x\.id\)===String\(p\.id\)\)/);
+  assert.match(js, /if\(state\.compare\.length>=3\)/);
+  assert.match(js, /\$\("gdrxCompareNow"\)\.disabled=count<2/);
 });
-test('comparison persists for the current browser session without nearby auto-fill', () => {
+test('comparison persists for the current browser session using automatic nearby mode', () => {
   assert.match(js, /sessionStorage\.setItem\("gdrxCompareHomes"/);
   assert.match(js, /sessionStorage\.getItem\("gdrxCompareHomes"/);
-  assert.match(js, /GDR_COMPARE_MANUAL_SELECTION_V3/);
-  assert.doesNotMatch(js, /GDR_COMPARE_AUTOFILL_V2/);
+  assert.match(js, /GDR_COMPARE_AUTO_NEARBY_V1/);
+  assert.doesNotMatch(js, /GDR_COMPARE_MANUAL_SELECTION_V3/);
 });
+
 test('known monthly expense includes recurring charges only and excludes the one-time deposit', () => {
   const start = js.indexOf('function numericCompare(value){');
   const end = js.indexOf('\nfunction getCompareAvailability(', start);
@@ -792,21 +814,20 @@ test('comparison insights use measurable fields and never invent an overall winn
   assert.match(js, /Security deposits are one-time charges and are excluded from monthly expenses/);
 });
 
-test('comparison picker loads on demand and supports name, locality, BHK, furnishing and type filters', () => {
-  assert.match(js, /id="gdrxCompareAddMore"/);
-  assert.match(js, /id="gdrxCompareSelector"/);
-  assert.match(js, /id="gdrxCompareSearch"/);
-  assert.match(js, /id="gdrxCompareBhk"/);
-  assert.match(js, /id="gdrxCompareFurnishing"/);
-  assert.match(js, /id="gdrxCompareType"/);
-  assert.match(js, /id="gdrxCompareClearFilters"/);
-  assert.match(js, /async function loadComparePickerInventory\(\)/);
-  assert.match(js, /await loadPublicInventory\(\)/);
-  assert.match(js, /function renderComparePicker\(\)/);
-  assert.match(js, /gdrx-picker-add/);
-  assert.match(js, /gdrx-picker-retry/);
+test('comparison automatically recommends nearby homes without manual renter filters', () => {
+  assert.match(js, /GDR_COMPARE_AUTO_NEARBY_V1/);
+  assert.match(js, /Nearby Properties to Compare/);
+  assert.match(js, /id="gdrxCompareNearby"/);
+  assert.match(js, /loadRenterInventory/);
+  assert.match(js, /getRenterRadius/);
+  assert.match(js, /function listNearbyCompareProperties\(/);
+  assert.match(js, /gdrx-nearby-compare-add/);
+  for (const id of ["gdrxCompareAddMore","gdrxCompareSearch","gdrxCompareBhk","gdrxCompareFurnishing","gdrxCompareType","gdrxCompareClearFilters"]) {
+    assert.doesNotMatch(js, new RegExp('id="' + id + '"'));
+  }
+  assert.match(js, /if\(state\.compare\.length>=3\)/);
+  assert.match(js, /\$\("gdrxCompareNow"\)\.disabled=count<2/);
 });
-
 
 test('Live and legacy Explore Nearby exclude occupied homes from available-home counts', () => {
   const liveStart = index.indexOf('async function performRefresh(');
@@ -932,11 +953,11 @@ test('assistant RPC response normalization preserves all valid records and toler
 });
 
 test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search fixes', () => {
-  assert.match(workflow, /gdr-map-experience\.js", "20261214-bhopal-locality-radius1"/);
+  assert.match(workflow, /gdr-map-experience\.js", "20261218-map-no-poi1"/);
   assert.match(workflow, /source, count = re\.subn\(pattern, lambda match: match\.group\(1\) \+ "\?v=" \+ version/);
-  assert.match(workflow, /gdr-renter-experience\.js", "20261218-manual-compare1"/);
-  assert.match(workflow, /gdr-renter-experience\.js\?v=20261218-manual-compare1/);
-  assert.match(workflow, /gdr-renter-experience\.css", "20261218-premium-compare-mobile1"/);
+  assert.match(workflow, /gdr-renter-experience\.js", "20261218-auto-nearby-compare1"/);
+  assert.match(workflow, /gdr-renter-experience\.js\?v=20261218-auto-nearby-compare1/);
+  assert.match(workflow, /gdr-renter-experience\.css", "20261218-auto-nearby-compare-mobile1"/);
 });
 
 test('assistant result analytics use actual loaded listing and verification fields', () => {
@@ -1050,27 +1071,6 @@ test('production headers allow same-origin microphone permission for browser spe
 });
 
 
-test('comparison selection never auto-adds nearby listings', () => {
-  const start = js.indexOf('function buildCompareSelection(primary){');
-  const end = js.indexOf('\nfunction getNearbyCompareProperties(', start);
-  assert.ok(start >= 0 && end > start, 'single-property selection helper is present');
-  const helper = vm.runInNewContext(js.slice(start, end) + '; buildCompareSelection');
-  const selected = helper({id:'clicked'}, [{id:'nearby-a',gdrDistanceKm:1},{id:'nearby-b',gdrDistanceKm:2}]);
-  assert.deepEqual(Array.from(selected,p=>p.id), ['clicked']);
-  assert.deepEqual(Array.from(helper({title:'missing id'})), []);
-});
-test('manual comparison actions prevent duplicates and enforce the three-property limit', () => {
-  assert.match(js, /state\.compare\.some\(x=>String\(x\.id\)===String\(p\.id\)\)/);
-  assert.match(js, /if\(state\.compare\.length>=3\)/);
-  assert.match(js, /function addCompareProperty\(p\)/);
-  assert.match(js, /function toggleCompare\(p\)/);
-});
-test('comparison persists for the current browser session without nearby auto-fill', () => {
-  assert.match(js, /sessionStorage\.setItem\("gdrxCompareHomes"/);
-  assert.match(js, /sessionStorage\.getItem\("gdrxCompareHomes"/);
-  assert.match(js, /GDR_COMPARE_MANUAL_SELECTION_V3/);
-  assert.doesNotMatch(js, /GDR_COMPARE_AUTOFILL_V2/);
-});
 test('known monthly expense includes recurring charges only and excludes the one-time deposit', () => {
   const start = js.indexOf('function numericCompare(value){');
   const end = js.indexOf('\nfunction getCompareAvailability(', start);
@@ -1393,22 +1393,6 @@ test('comparison insights use measurable fields and never invent an overall winn
   assert.match(js, /Security deposits are one-time charges and are excluded from monthly expenses/);
 });
 
-test('comparison picker loads on demand and supports name, locality, BHK, furnishing and type filters', () => {
-  assert.match(js, /id="gdrxCompareAddMore"/);
-  assert.match(js, /id="gdrxCompareSelector"/);
-  assert.match(js, /id="gdrxCompareSearch"/);
-  assert.match(js, /id="gdrxCompareBhk"/);
-  assert.match(js, /id="gdrxCompareFurnishing"/);
-  assert.match(js, /id="gdrxCompareType"/);
-  assert.match(js, /id="gdrxCompareClearFilters"/);
-  assert.match(js, /async function loadComparePickerInventory\(\)/);
-  assert.match(js, /await loadPublicInventory\(\)/);
-  assert.match(js, /function renderComparePicker\(\)/);
-  assert.match(js, /gdrx-picker-add/);
-  assert.match(js, /gdrx-picker-retry/);
-});
-
-
 test('Live and legacy Explore Nearby exclude occupied homes from available-home counts', () => {
   const liveStart = index.indexOf('async function performRefresh(');
   const liveEnd = index.indexOf('async function refreshAtLocation', liveStart);
@@ -1473,4 +1457,20 @@ test('unverified pending PG leads with zero or unknown beds remain visible, but 
   assert.match(pendingUnverifiedListingsMigration,/p\.status = ''pending'' and p\.verification_status = ''pending''/);
   assert.match(pendingUnverifiedListingsMigration,/search_public_properties_for_assistant/);
   assert.match(pendingUnverifiedListingsMigration,/get_available_map_properties_in_bounds/);
+});
+
+
+test('renter map has no automatic non-property nearby POI layer or loading overlay', () => {
+  const start = map.indexOf('function initRenterMap(){');
+  const end = map.indexOf('\n  function ensureMapVoiceAssistant', start);
+  assert.ok(start >= 0 && end > start, 'renter map initializer is present');
+  assert.doesNotMatch(map.slice(start,end), /addAutomaticNearbyPlaces/);
+  assert.match(map, /loadRenterInventory:fetchInventory/);
+  assert.match(map, /getRenterRadius:\(\)=>state\.radiusKm/);
+});
+test('mobile map property preview has an accessible 44px close icon and three action buttons', () => {
+  assert.match(map, /gdr-map-preview-titlebar/);
+  assert.match(map, /aria-label","Close property preview"/);
+  assert.match(mapCss, /\.gdr-map-dismiss-btn\{[^}]*min-height:44px/s);
+  assert.match(mapCss, /\.gdr-map-preview-actions\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)/s);
 });
