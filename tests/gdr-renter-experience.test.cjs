@@ -786,6 +786,7 @@ test('comparison insights use measurable fields and never invent an overall winn
   assert.match(js, /Lowest monthly rent/);
   assert.match(js, /Lowest known monthly expense/);
   assert.match(js, /Most listed amenities/);
+  assert.match(js, /Best furnishing match/);
   assert.doesNotMatch(js, /Best overall value|equal-weight ranking/);
   assert.match(js, /Security deposits are one-time charges and are excluded from monthly expenses/);
 });
@@ -1385,6 +1386,7 @@ test('comparison insights use measurable fields and never invent an overall winn
   assert.match(js, /Lowest monthly rent/);
   assert.match(js, /Lowest known monthly expense/);
   assert.match(js, /Most listed amenities/);
+  assert.match(js, /Best furnishing match/);
   assert.doesNotMatch(js, /Best overall value|equal-weight ranking/);
   assert.match(js, /Security deposits are one-time charges and are excluded from monthly expenses/);
 });
