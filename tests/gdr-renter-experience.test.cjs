@@ -155,7 +155,9 @@ test('index loads renter experience assets', () => {
 
 test('map API exports a real radius setter so initialization cannot fail', () => {
   assert.match(map, /function setRenterRadius\(value,skipSearch\)/);
-  assert.match(map, /setRenterRadius,getRenterVisibleProperties/);
+  assert.match(map, /loadRenterInventory:fetchInventory/);
+  assert.match(map, /getRenterRadius:\(\)=>state\.radiusKm/);
+  assert.match(map, /getRenterVisibleProperties:\(\)=>state\.visible\.slice\(\)/);
 });
 test('map has one dedicated voice assistant microphone and status surface', () => {
   assert.match(mapVoice, /id="gdrMapVoiceMic"/);
