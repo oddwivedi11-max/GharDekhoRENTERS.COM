@@ -645,6 +645,91 @@ function openAdminLogin(){
         let passwordResetEmail = "";
         let passwordResetVerified = false;
 
+        /* Property Details navigation is explicit and independent of dashboard rendering. */
+        const GDR_PROPERTY_DETAILS_SCREEN_IDS = [
+            "loggedOutLanding","homeSection","propertiesSection","dashboardSection",
+            "renterDashboard","ownerDashboard","adminDashboard","renterFindHomeSection",
+            "ownerNearbyMapSection","ownerNearbyHomesSection","ownerMapSection",
+            "visitSection","loginSection","passwordResetSection","gdAuthGateway",
+            "propertyDetails","gdMobileBottomNav","gdrxCompare","gdrxCompareStudio"
+        ];
+        function captureGdrPropertyDetailsOrigin() {
+            const screens = GDR_PROPERTY_DETAILS_SCREEN_IDS.map(id => {
+                const el = document.getElementById(id);
+                if (!el) return null;
+                return {
+                    id,
+                    display: el.style.getPropertyValue("display"),
+                    displayPriority: el.style.getPropertyPriority("display"),
+                    hidden: el.hasAttribute("hidden"),
+                    ariaHiddenPresent: el.hasAttribute("aria-hidden"),
+                    ariaHidden: el.getAttribute("aria-hidden"),
+                    scrollTop: el.scrollTop,
+                    scrollLeft: el.scrollLeft
+                };
+            }).filter(Boolean);
+            const routeClasses = ["gd-owner-mode","gd-owner-explore-mode","gd-renter-mode","gd-renter-explore-mode","gd-authenticated","gdrx-studio-open"];
+            const classes = {};
+            routeClasses.forEach(name => { classes[name] = document.body.classList.contains(name); });
+            return {open:false,historyPushed:false,propertyId:null,screens,classes,ownerExploreMode,scrollX:window.scrollX||0,scrollY:window.scrollY||0};
+        }
+        function openGdrPropertyDetailsNavigation(propertyId, origin, fromHistory) {
+            let nav = window.__gdrPropertyDetailsNavigation;
+            if (nav && nav.open) {
+                nav.propertyId = String(propertyId);
+                try {
+                    history.replaceState(Object.assign({},history.state||{},{gdrPropertyDetails:{propertyId:String(propertyId)}}),document.title,window.location.href);
+                } catch (_) {}
+                return nav;
+            }
+            nav = origin || captureGdrPropertyDetailsOrigin();
+            nav.open = true;
+            nav.propertyId = String(propertyId);
+            window.__gdrPropertyDetailsNavigation = nav;
+            if (fromHistory) {
+                nav.historyPushed = true;
+            } else {
+                try {
+                    history.pushState(Object.assign({},history.state||{},{gdrPropertyDetails:{propertyId:String(propertyId)}}),document.title,window.location.href);
+                    nav.historyPushed = true;
+                } catch (error) { console.warn("GDR Property Details history state could not be saved:",error); }
+            }
+            return nav;
+        }
+        function restoreGdrPropertyDetailsOrigin() {
+            const nav = window.__gdrPropertyDetailsNavigation;
+            if (!nav || !nav.open) return false;
+            window.__gdrPropertyDetailsNavigation = null;
+            ownerExploreMode = Boolean(nav.ownerExploreMode);
+            Object.entries(nav.classes||{}).forEach(([name,present])=>document.body.classList.toggle(name,Boolean(present)));
+            (nav.screens||[]).forEach(snapshot=>{
+                const el=document.getElementById(snapshot.id);if(!el)return;
+                if(snapshot.display)el.style.setProperty("display",snapshot.display,snapshot.displayPriority||"");
+                else el.style.removeProperty("display");
+                if(snapshot.hidden)el.setAttribute("hidden","");else el.removeAttribute("hidden");
+                if(snapshot.ariaHiddenPresent)el.setAttribute("aria-hidden",snapshot.ariaHidden==null?"":snapshot.ariaHidden);
+                else el.removeAttribute("aria-hidden");
+                el.scrollTop=snapshot.scrollTop||0;el.scrollLeft=snapshot.scrollLeft||0;
+            });
+            const restoreScroll=()=>{
+                window.scrollTo(nav.scrollX||0,nav.scrollY||0);
+                const map=window.GDRMapExperience;
+                if(map&&typeof map.invalidateVisibleMaps==="function")map.invalidateVisibleMaps();
+            };
+            if(typeof window.requestAnimationFrame==="function")window.requestAnimationFrame(restoreScroll);else setTimeout(restoreScroll,0);
+            return true;
+        }
+        if (!window.__gdrPropertyDetailsPopstateBound) {
+            window.__gdrPropertyDetailsPopstateBound = true;
+            window.addEventListener("popstate",event=>{
+                const nav=window.__gdrPropertyDetailsNavigation;
+                if(nav&&nav.open){restoreGdrPropertyDetailsOrigin();return;}
+                const route=event&&event.state&&event.state.gdrPropertyDetails;
+                if(route&&route.propertyId&&typeof window.openPropertyDetails==="function")window.openPropertyDetails(route.propertyId,{fromHistory:true});
+            });
+        }
+
+
         function isValidGharDekhoPhone(phone) {
     const normalized = normalizePhone(phone);
     const digits = normalized.replace(/^\+91/, "");
@@ -1200,7 +1285,11 @@ function setRoleSpecificUI(role) {
     // Renter-only public/search surface.
     if (homeSection) homeSection.style.display = canExploreHomes ? "block" : "none";
     if (propertiesSection) propertiesSection.style.display = canExploreHomes ? "block" : "none";
-    if (propertyDetails) propertyDetails.style.display = canExploreHomes ? propertyDetails.style.display : "none";
+    if (propertyDetails) {
+        const detailsOpen = Boolean(window.__gdrPropertyDetailsNavigation && window.__gdrPropertyDetailsNavigation.open);
+        propertyDetails.style.display = detailsOpen ? "block" : "none";
+        propertyDetails.setAttribute("aria-hidden", detailsOpen ? "false" : "true");
+    }
     if (visitSection) visitSection.style.display = canExploreHomes ? visitSection.style.display : "none";
 
     if (homeNavLink) homeNavLink.style.display = canExploreHomes ? "inline-block" : "none";
@@ -1239,6 +1328,14 @@ function exitOwnerExploreMode() {
     scrollToSection("dashboardSection");
 }
 function resetRoleSpecificUI() {
+    window.__gdrPropertyDetailsNavigation = null;
+    try {
+        if (history.state && history.state.gdrPropertyDetails) {
+            const nextState = Object.assign({},history.state);
+            delete nextState.gdrPropertyDetails;
+            history.replaceState(nextState,document.title,window.location.href);
+        }
+    } catch (_) {}
     ownerExploreMode = false;
     const landing = document.getElementById("loggedOutLanding");
     const homeSection = document.getElementById("homeSection");
@@ -4584,14 +4681,11 @@ async function renderActiveDashboard() {
             }
         }
         async function openPropertyDetails(propertyId) {
-            /* Property details are an intentional discovery surface. Owners use
-               owner-explore mode; renters use renter-explore mode. */
-            if (activeRole === "owner" && currentUser) {
-                ownerExploreMode = true;
-                setRoleSpecificUI("owner");
-            } else if (activeRole === "renter" && currentUser) {
-                document.body.classList.add("gd-renter-explore-mode");
-            }
+            const navigationOptions = arguments[1] || null;
+            // Capture the exact originating screen before any role or visibility state changes.
+            const detailsOrigin = window.__gdrPropertyDetailsNavigation && window.__gdrPropertyDetailsNavigation.open
+                ? window.__gdrPropertyDetailsNavigation
+                : captureGdrPropertyDetailsOrigin();
 
             /* Owner dashboard properties come from the owner inventory query.
                Reuse that trusted row first. This avoids a second direct
@@ -4910,13 +5004,29 @@ async function renderActiveDashboard() {
                     </div>
                 </div>`;
 
-            // Property details is a focused view: keep the homepage, search hero,
-            // listing grid and authentication gateway out of the way while it is open.
-            ["loggedOutLanding","homeSection","propertiesSection","loginSection","gdAuthGateway"].forEach(id => {
+            // Enter a dedicated details route only after the requested row is loaded.
+            if (activeRole === "owner" && currentUser) {
+                ownerExploreMode = true;
+                setRoleSpecificUI("owner");
+            } else if (activeRole === "renter" && currentUser) {
+                document.body.classList.add("gd-renter-explore-mode");
+            }
+            openGdrPropertyDetailsNavigation(propertyId, detailsOrigin, Boolean(navigationOptions && navigationOptions.fromHistory));
+            [
+                "loggedOutLanding","homeSection","propertiesSection","dashboardSection",
+                "renterDashboard","ownerDashboard","adminDashboard","renterFindHomeSection",
+                "ownerNearbyMapSection","ownerNearbyHomesSection","ownerMapSection",
+                "visitSection","loginSection","passwordResetSection","gdAuthGateway",
+                "gdMobileBottomNav","gdrxCompare","gdrxCompareStudio"
+            ].forEach(id => {
                 const section = document.getElementById(id);
-                if (section) section.style.setProperty("display", "none", "important");
+                if (section) {
+                    section.style.setProperty("display", "none", "important");
+                    section.setAttribute("aria-hidden", "true");
+                }
             });
-            details.style.display = "block";
+            details.hidden = false;
+            details.style.setProperty("display", "block", "important");
             content.querySelectorAll("[data-gdr-gallery-src]").forEach(button => {
                 button.addEventListener("click", () => {
                     const mainImage = document.getElementById("gdrPropertyDetailMainImage");
@@ -4924,33 +5034,16 @@ async function renderActiveDashboard() {
                 });
             });
             details.setAttribute("aria-hidden", "false");
-            content.querySelectorAll("[data-gdr-gallery-src]").forEach(button => {
-                button.addEventListener("click", () => {
-                    const mainImage = document.getElementById("gdrPropertyDetailMainImage");
-                    if (mainImage) mainImage.src = button.getAttribute("data-gdr-gallery-src");
-                });
-            });
-
             const backButton = document.getElementById("backToPropertiesBtn");
             if (backButton) {
-                backButton.addEventListener("click", () => {
-                    if (activeRole === "owner") {
-                        ownerExploreMode = false;
-                        setRoleSpecificUI("owner");
-                        scrollToSection("dashboardSection");
+                backButton.onclick = () => {
+                    const navigation = window.__gdrPropertyDetailsNavigation;
+                    if (navigation && navigation.open && navigation.historyPushed) {
+                        window.history.back();
                         return;
                     }
-                    const detailsSection = document.getElementById("propertyDetails");
-                    const homeSection = document.getElementById("homeSection");
-                    const propertiesSection = document.getElementById("propertiesSection");
-                    if (detailsSection) {
-                        detailsSection.style.display = "none";
-                        detailsSection.setAttribute("aria-hidden", "true");
-                    }
-                    if (homeSection) homeSection.style.display = "block";
-                    if (propertiesSection) propertiesSection.style.display = "block";
-                    scrollToSection("propertiesSection");
-                });
+                    restoreGdrPropertyDetailsOrigin();
+                };
             }
 
             const whatsappShareButton = document.getElementById("detailsWhatsAppBtn");
@@ -4971,6 +5064,14 @@ async function renderActiveDashboard() {
                     if (!stillListed) {
                         details.style.display = "none";
                         details.setAttribute("aria-hidden", "true");
+                        window.__gdrPropertyDetailsNavigation = null;
+                        try {
+                            if (history.state && history.state.gdrPropertyDetails) {
+                                const nextState = Object.assign({},history.state);
+                                delete nextState.gdrPropertyDetails;
+                                history.replaceState(nextState,document.title,window.location.href);
+                            }
+                        } catch (_) {}
                         ownerExploreMode = false;
                         setRoleSpecificUI("owner");
                         await renderActiveDashboard();

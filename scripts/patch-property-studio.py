@@ -345,7 +345,10 @@ details_new = '''            details.style.display = "block";
                     if (mainImage) mainImage.src = button.getAttribute("data-gdr-gallery-src");
                 });
             });'''
-replace_once(details_old, details_new, "bind renter property gallery thumbnails")
+if 'content.querySelectorAll("[data-gdr-gallery-src]").forEach(button => {' in source:
+    print("Already applied: bind renter property gallery thumbnails")
+else:
+    replace_once(details_old, details_new, "bind renter property gallery thumbnails")
 
 path.write_text(source, encoding="utf-8")
 print("Updated index.html successfully with Property Studio, role isolation and renter-facing gallery.")
