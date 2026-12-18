@@ -13536,7 +13536,7 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
     panel.setAttribute("role","listbox");
     panel.setAttribute("aria-label","Location suggestions");
     document.body.appendChild(panel);
-    let timer=null,postalController=null,geoController=null,lastQuery="",request=0,activeIndex=-1,options=[],suppressNextInputLookup=false;
+    let timer=null,postalController=null,geoController=null,lastQuery="",request=0,activeIndex=-1,options=[],suppressNextInputLookup=false,suppressNextFocusLookup=false;
     function position(){
       if(panel.style.display==="none")return;
       const rect=input.getBoundingClientRect(),gap=7;
@@ -13578,6 +13578,7 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
       }
       lastQuery=normalizeRenterLocationQuery(value).toLowerCase();
       suppressNextInputLookup=true;
+      suppressNextFocusLookup=document.activeElement!==input;
       hide();
       input.dispatchEvent(new Event("input",{bubbles:true}));
       input.dispatchEvent(new Event("change",{bubbles:true}));
@@ -13703,6 +13704,7 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
       timer=setTimeout(lookup,420);
     });
     input.addEventListener("focus",()=>{
+      if(suppressNextFocusLookup){suppressNextFocusLookup=false;return;}
       if(input.value.trim().length>=3){lastQuery="";lookup();}
     });
     input.addEventListener("keydown",event=>{
