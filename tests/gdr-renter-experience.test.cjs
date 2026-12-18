@@ -47,10 +47,11 @@ test('renter location autocomplete normalizes India suffixes and uses the shared
   );
   assert.equal(helpers.normalizeRenterLocationQuery('Bhopal Madhya Pradesh, India'), 'Bhopal Madhya Pradesh');
   assert.equal(helpers.normalizeRenterLocationQuery('Patel Nagar, Bhopal, Madhya Pradesh, India'), 'Patel Nagar Bhopal Madhya Pradesh');
+  assert.equal(helpers.normalizeRenterLocationQuery('India Colony, Bhopal, Madhya Pradesh, India'), 'India Colony Bhopal Madhya Pradesh');
   const bhopal = helpers.buildRenterLocationSuggestion({
     type:'Feature',
     geometry:{type:'Point',coordinates:[77.4126,23.2599]},
-    properties:{name:'Bhopal',city:'Bhopal',district:'Bhopal',state:'Madhya Pradesh',country:'India',countrycode:'in'}
+    properties:{name:'Bhopal',city:'Bhopal',district:'Bhopal',state:'Madhya Pradesh',formatted:'Bhopal, Bhopal, Madhya Pradesh, India',country:'India',countrycode:'in'}
   });
   assert.equal(bhopal.title, 'Bhopal');
   assert.equal(bhopal.value, 'Bhopal, Madhya Pradesh, India');
