@@ -844,8 +844,10 @@ function getCompareMonthlyTotal(p){
   if(rent===null||maintenance===null)return null;
   let total=rent+maintenance;
   const extraKey=["other_monthly_charges","monthly_other_charges","other_recurring_charges"].find(key=>Object.prototype.hasOwnProperty.call(p,key));
-  if(extraKey&&p[extraKey]!==null&&p[extraKey]!==undefined&&p[extraKey]!==""){
-    const extras=numericCompare(p[extraKey]);if(extras===null)return null;total+=extras;
+  if(extraKey){
+    const extras=numericCompare(p[extraKey]);
+    if(extras===null)return null;
+    total+=extras;
   }
   return total;
 }
@@ -905,7 +907,8 @@ function compareFields(){
     {label:"Distance from search location",get:p=>{const d=numericCompare(p.gdrDistanceKm);return d===null?"Not Provided":d.toFixed(1)+" km"},raw:p=>numericCompare(p.gdrDistanceKm),kind:"low"},
     {label:"Nearby places",get:p=>formatCompareList(p.nearby_places)},
     {label:"Map location",get:p=>{
-      const lat=Number(p.latitude),lng=Number(p.longitude);
+      const hasCoords=p.latitude!==null&&p.latitude!==undefined&&String(p.latitude).trim()!==""&&p.longitude!==null&&p.longitude!==undefined&&String(p.longitude).trim()!=="";
+      const lat=hasCoords?Number(p.latitude):NaN,lng=hasCoords?Number(p.longitude):NaN;
       return Number.isFinite(lat)&&Number.isFinite(lng)&&lat>=-90&&lat<=90&&lng>=-180&&lng<=180?"Exact coordinates provided":(p.address||p.location)?"Address provided":"Not Provided";
     }},
     {section:"ROOM & FURNISHING"},
