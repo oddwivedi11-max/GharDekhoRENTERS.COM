@@ -1014,6 +1014,11 @@ function renderCompareStudio(){
   lowestInsight(state.compare.map(p=>({property:p,value:getCompareMonthlyTotal(p)})).filter(x=>x.value!==null),"Lowest known monthly expense",moneyCompare);
   lowestInsight(state.compare.map(p=>({property:p,value:numericCompare(p.gdrDistanceKm)})).filter(x=>x.value!==null),"Closest among properties with distance data",v=>v.toFixed(1)+" km");
   lowestInsight(state.compare.map(p=>({property:p,value:getCompareAmenityCount(p)})).filter(x=>x.value!==null),"Most listed amenities",v=>v+" listed");
+  const preferredFurnishing=String((state.parsed&&state.parsed.furnishing)||$("renterSearchFurnishing")?.value||"").trim().toLowerCase();
+  if(preferredFurnishing){
+    const furnishingMatches=state.compare.filter(p=>String(p.furnishing||"").trim().toLowerCase()===preferredFurnishing);
+    if(furnishingMatches.length)lines.push("Best furnishing match ("+preferredFurnishing+"): "+furnishingMatches.map(comparePropertyName).join(", "));
+  }
   const note=document.createElement("p");note.textContent=lines.length?lines.join("  •  "):"There is not enough comparable listing information to highlight a measurable difference yet.";insights.append(note);studio.append(insights);
   const footer=document.createElement("p");footer.className="gdrx-studio-footnote";
   footer.textContent="No overall winner is calculated. Missing information is shown as Not Provided. Security deposits are one-time charges and are excluded from monthly expenses. Monthly expense uses rent plus explicitly listed recurring charges only.";
