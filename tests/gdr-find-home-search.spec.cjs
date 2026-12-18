@@ -59,6 +59,14 @@ test.describe('Renter Find Home premium search regression', () => {
     }, null, { timeout: 20000 });
 
     await page.evaluate(() => {
+      ['dashboardSection','renterDashboard','renterFindHomeSection'].forEach(id => {
+        const section = document.getElementById(id);
+        if (section) {
+          section.hidden = false;
+          section.style.setProperty('display', 'block', 'important');
+          section.style.setProperty('visibility', 'visible', 'important');
+        }
+      });
       window.__gdrLocationSuggestionCalls = [];
       window.GDRMapExperience.searchPlaceSuggestions = async (query, kind, limit) => {
         window.__gdrLocationSuggestionCalls.push({ query, kind, limit });
