@@ -21,7 +21,7 @@ test.describe('Renter Find Home premium search regression', () => {
 
     const section = page.locator('#renterFindHomeSection');
     await expect(section).toHaveCount(1);
-    await expect(page.locator('#renterSearchLocation')).toHaveAttribute('placeholder', /Search area, city or PIN code/i);
+    await expect(page.locator('#renterSearchLocation')).toHaveAttribute('placeholder', /Search city, area, district or 6-digit PIN/i);
     await expect(page.locator('#renterMinBudgetPreset')).toHaveCount(1);
     await expect(page.locator('#renterMaxBudgetPreset')).toHaveCount(1);
     await expect(page.locator('#renterStayType')).toHaveCount(1);
