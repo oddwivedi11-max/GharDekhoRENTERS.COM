@@ -4680,7 +4680,8 @@ async function renderActiveDashboard() {
                 window.location.href = desktopWhatsAppUrl;
             }
         }
-        async function openPropertyDetails(propertyId, navigationOptions) {
+        async function openPropertyDetails(propertyId) {
+            const navigationOptions = arguments[1] || null;
             // Capture the exact originating screen before any role or visibility state changes.
             const detailsOrigin = window.__gdrPropertyDetailsNavigation && window.__gdrPropertyDetailsNavigation.open
                 ? window.__gdrPropertyDetailsNavigation
