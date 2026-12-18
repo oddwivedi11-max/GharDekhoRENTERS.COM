@@ -46,6 +46,7 @@ test.describe('Renter Find Home premium search regression', () => {
     expect(source).toContain('No matching rental properties found');
     expect(checks.nearbyFeaturePreserved).toBe(true);
     expect(checks.pageWidth).toBeLessThanOrEqual(checks.mobileWidth + 1);
+  });
 
   test('suggests Bhopal for city, state and India input without duplicating the country', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -105,6 +106,5 @@ test.describe('Renter Find Home premium search regression', () => {
       lng: input.dataset.gdSelectedLng
     }));
     expect(selected).toEqual({ lat: '23.2599', lng: '77.4126' });
-  });
   });
 });
