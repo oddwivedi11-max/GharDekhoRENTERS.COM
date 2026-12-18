@@ -13458,7 +13458,7 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
 (function(){
   function normalizeRenterLocationQuery(value){
     return String(value||"").normalize("NFKC")
-      .replace(/\b(?:india|bharat)\b/gi," ")
+      .replace(/(?:,\s*|\s+)(?:india|bharat)\s*$/i,"")
       .replace(/[,\s]+/g," ").trim();
   }
   function renterLocationKey(value){
@@ -13477,9 +13477,9 @@ body.gd-auth-page #gdAuthFormShell #gdLoginPhoneField .gd-phone-prefix{display:f
     if(country&&!country.includes("india"))return null;
     const candidates=[
       properties.name,properties.street,properties.locality,properties.district,
-      properties.city,properties.state,properties.postcode,properties.formatted,
-      properties.country||"India"
+      properties.city,properties.state,properties.postcode,properties.country||"India"
     ];
+    if(!candidates.some(value=>String(value||"").trim())&&properties.formatted)candidates.push(properties.formatted);
     const seen=new Set(),parts=[];
     candidates.forEach(value=>{
       const label=String(value||"").replace(/\s+/g," ").trim(),key=renterLocationKey(label);
