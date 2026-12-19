@@ -10,7 +10,7 @@ const rentalSuite = fs.readFileSync('assets/gdr-rental-suite-v2.js', 'utf8');
 const core = fs.readFileSync('assets/gdr-main-core.js', 'utf8');
 
 test('mobile Account tab opens a dedicated renter-only account screen', () => {
-  assert.match(account, /#gdMobileNav \[data-gd-nav="account"\]/);
+  assert.match(account, /destination === "account" && renterUser\(\)/);
   assert.match(account, /function renterUser\(\)/);
   assert.match(account, /function openAccount\(\)/);
   assert.match(account, /root\.classList\.add\("gdr-account-open"\)/);
