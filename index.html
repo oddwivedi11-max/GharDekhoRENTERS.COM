@@ -10147,7 +10147,8 @@ body.gd-owner-explore-mode #propertiesSection {
     <!-- SUPABASE -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <script src="/assets/gdr-main-core.js?v=build-20261214a1b2c3d4"></script>
+    <script src="/assets/gdr-geolocation.js?v=20261219-location-resilience1"></script>
+<script src="/assets/gdr-main-core.js?v=build-20261214a1b2c3d4"></script>
     <script src="/assets/gdr-auth-unified.js?v=20261217-google-account-ui1"></script>
 
 
@@ -15719,27 +15720,40 @@ body.gd-auth-page.gd-password-recovery #passwordResetSection #updatePasswordBtn{
     updateLiveText("Requesting your location… Allow location access in your browser to search nearby homes.");
     const locating=byId("renterLiveNearbyContainer");
     if(locating) locating.innerHTML='<div class="renter-live-empty-state"><span>⌖</span><strong>Locating you…</strong><p>Nearby inventory will appear after your location is received and the search succeeds.</p></div>';
+    let fallbackAttempted=false;
     try{
       watchId=navigator.geolocation.watchPosition(
         position=>{handlePosition(position,token);},
         error=>{
-          if(token!==sessionToken) return;
-          const message=error?.code===1
-            ?"Location permission was denied. Enable location access in your browser settings, then tap Start Live Nearby again."
-            :error?.code===3
-              ?"Your location request timed out. Move to an area with better GPS reception and retry."
-              :"Your location is unavailable right now. Check device location services and retry.";
+          if(token!==sessionToken)return;
           console.warn("GharDekho geolocation issue:",error?.code||"unknown");
-          failStart(message);
+          if(Number(error&&error.code)===1){
+            failStart(window.GDRGeolocation.getErrorMessage(error));
+            return;
+          }
+          if(!firstFixReceived&&!fallbackAttempted){
+            fallbackAttempted=true;
+            updateLiveText("GPS is taking longer than expected. Trying your device's network location…");
+            window.GDRGeolocation.getCurrentPosition(
+              position=>{if(token===sessionToken)handlePosition(position,token);},
+              fallbackError=>{if(token===sessionToken&&!firstFixReceived)failStart(window.GDRGeolocation.getErrorMessage(fallbackError));},
+              {enableHighAccuracy:false,timeout:15000,maximumAge:180000}
+            );
+            return;
+          }
+          if(firstFixReceived){
+            updateLiveText("Your location signal is temporarily interrupted. Keeping the last successful location while the device reconnects…");
+            return;
+          }
+          failStart(window.GDRGeolocation.getErrorMessage(error));
         },
-        {enableHighAccuracy:true,timeout:20000,maximumAge:5000}
+        {enableHighAccuracy:false,timeout:30000,maximumAge:120000}
       );
     }catch(error){
       console.error("GharDekho could not start geolocation:",error);
-      failStart("Live location could not be started. Please retry.");
+      failStart(window.GDRGeolocation.getErrorMessage(error,"Live location could not be started. Please retry."));
     }
   }
-
   function stopLiveNearby(){
     const hadActiveSession=tracking;
     const hadPendingSession=starting;

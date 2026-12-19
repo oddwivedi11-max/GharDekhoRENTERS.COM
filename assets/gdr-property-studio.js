@@ -524,27 +524,28 @@ async function reverseGeocode(lat,lng){
 }
 async function useGps(){
  if(!navigator.geolocation){message("GPS is not supported in this browser. Search for the address or use the map pin.","error");return;}
- message("Requesting high-accuracy GPS and placing the property pin automatically…","info");
- navigator.geolocation.getCurrentPosition(async pos=>{
+ message("Requesting device location and placing the property pin…","info");
+ window.GDRGeolocation.getCurrentPosition(async pos=>{
   const lat=Number(pos.coords.latitude),lng=Number(pos.coords.longitude);
+  const accuracy=Number(pos.coords.accuracy);
   try{
    const found=await reverseGeocode(lat,lng);
-   if(!found.address)throw new Error("Address could not be identified");
+   if(!found.address)throw new Error("Address lookup returned no readable address");
    state.pinCenter={lat,lng};state.pinCenterSource="gps";state.resolvedPincode=found.pincode||"";
-   setLocation(found.address,lat,lng,found.pincode||"",true,pos.coords.accuracy);
+   setLocation(found.address,lat,lng,found.pincode||"",true,accuracy);
    if(window.GDRMapExperience&&typeof window.GDRMapExperience.centerOwnerMapPicker==="function")window.GDRMapExperience.centerOwnerMapPicker(lat,lng,found.address);
-   message("High-accuracy GPS pin placed and saved automatically. No manual map confirmation is needed.","success");
+   message("Device location captured ("+(Number.isFinite(accuracy)?"±"+Math.round(accuracy)+" m":"accuracy unavailable")+"). Review the property pin before publishing.","success");
   }catch(e){
    state.pinCenter={lat,lng};state.pinCenterSource="gps";state.resolvedPincode="";
-   setLocation(state.address||"Current location",lat,lng,"",true,pos.coords.accuracy);
+   setLocation(state.address||"Current location",lat,lng,"",true,accuracy);
    if(window.GDRMapExperience&&typeof window.GDRMapExperience.centerOwnerMapPicker==="function")window.GDRMapExperience.centerOwnerMapPicker(lat,lng,state.address||"Current location");
-   message("GPS coordinates were pinned and saved automatically. The readable address could not be retrieved; you can edit the address field.","info");
+   message("GPS coordinates were saved ("+(Number.isFinite(accuracy)?"±"+Math.round(accuracy)+" m":"accuracy unavailable")+"). The readable address service is unavailable; edit the address if needed.","info");
   }
  },err=>{
-  const reason=err.code===1?"Location permission was denied. Allow location access, or choose a matching address suggestion for automatic pin placement.":"Could not detect GPS location. Please retry or choose a matching address suggestion.";
-  message(reason,"error");
- },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+  message(window.GDRGeolocation.getErrorMessage(err,"Could not detect your device location. Retry or choose a matching address suggestion."),"error");
+ },{enableHighAccuracy:true,timeout:20000,maximumAge:60000});
 }
+
 function moveMapToStudio(){
  const panel=$("#gdrOwnerMapPicker"),host=$("#gdrStudioMapHost");
  if(!panel||!host)return false;

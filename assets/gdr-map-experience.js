@@ -1245,20 +1245,19 @@
   }
   function locateRenter(){
     if(!navigator.geolocation){setStatus("This browser does not support location. Search for a city or locality instead.");return;}
-    setStatus("Requesting your location permission…");
-    navigator.geolocation.getCurrentPosition(async pos=>{
+    setStatus("Requesting your device location…");
+    window.GDRGeolocation.getCurrentPosition(async pos=>{
       const lat=Number(pos.coords.latitude),lng=Number(pos.coords.longitude),accuracy=Number(pos.coords.accuracy);
-      if(!validPoint(lat,lng)){setStatus("Your device returned an invalid GPS location. Search for a locality instead.");return;}
+      if(!validPoint(lat,lng)){setStatus("Your device returned an invalid location. Search for a locality instead.");return;}
       state.searchUsesRadius=true;setRadiusControlMode(false);
       const mapSearchInput=$("gdrMapPlaceSearch");if(mapSearchInput)mapSearchInput.value="";
       setRenterPin({lat,lng},"My location");
       state.renterMap.setView(state.searchCenter,13,{animate:true});
-      setStatus("GPS location found"+(Number.isFinite(accuracy)?" (±"+Math.round(accuracy)+" m)":"")+". Searching all available homes within "+state.radiusKm+" km…");
+      setStatus("Device location found"+(Number.isFinite(accuracy)?" (±"+Math.round(accuracy)+" m)":"")+". Searching homes within "+state.radiusKm+" km…");
       await searchRenterArea(undefined,true);
     },error=>{
-      const message=error.code===1?"Location permission is blocked. Click the location icon beside the website address, allow Location, then try My Location again.":error.code===3?"GPS timed out. Turn on device Location Services and try again.":"Your current location could not be determined. Check device location services and retry.";
-      setStatus(message);
-    },{enableHighAccuracy:true,timeout:20000,maximumAge:30000});
+      setStatus(window.GDRGeolocation.getErrorMessage(error,"Your current location could not be determined. Search for a city or locality instead."));
+    },{enableHighAccuracy:false,timeout:15000,maximumAge:180000});
   }
   function initRenterMap(){
     if(state.renterMap)return;
@@ -1509,10 +1508,10 @@ function closeOwnerMapPicker(){
     closeOwnerMapPicker();
   }
   async function usePreciseOwnerLocation(){
-    if(!state.ownerMap){updateOwnerStatus("Open the map first, then request your precise location.");return;}
+    if(!state.ownerMap){updateOwnerStatus("Open the map first, then request your location.");return;}
     if(!navigator.geolocation){updateOwnerStatus("This device/browser does not support GPS location. Search the address or place the pin manually.");return;}
-    updateOwnerStatus("Requesting high-accuracy GPS location. Keep location services enabled…");
-    navigator.geolocation.getCurrentPosition(async pos=>{
+    updateOwnerStatus("Requesting your device location. Keep Location Services enabled…");
+    window.GDRGeolocation.getCurrentPosition(async pos=>{
       const lat=Number(pos.coords.latitude),lng=Number(pos.coords.longitude),accuracy=Number(pos.coords.accuracy);
       if(!validPoint(lat,lng)){updateOwnerStatus("The device returned an invalid location. Search or place the pin manually.");return;}
       state.ownerMap.setView([lat,lng],18,{animate:true});
@@ -1520,27 +1519,26 @@ function closeOwnerMapPicker(){
       if(state.ownerAccuracyCircle)state.ownerMap.removeLayer(state.ownerAccuracyCircle);
       state.ownerAccuracyCircle=window.L.circle([lat,lng],{radius:Math.max(accuracy||0,1),color:"#0f766e",weight:1,fillColor:"#14b8a6",fillOpacity:.12}).addTo(state.ownerMap);
       const accuracyText=Number.isFinite(accuracy)?"±"+Math.round(accuracy)+" m":"accuracy unavailable";
-      updateOwnerStatus("GPS fix received ("+accuracyText+"). Review the pin at street level and drag it to the property entrance if needed.");
+      updateOwnerStatus("Device location received ("+accuracyText+"). Review the pin at street level and drag it to the property entrance if needed.");
       let address=String(state.ownerSelection&&state.ownerSelection.label||"").trim();
       try{
         const response=await fetch("https://photon.komoot.io/reverse?lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lng)+"&lang=en",{headers:{Accept:"application/json"}});
         if(response.ok){
           const payload=await response.json(),feature=payload&&payload.features&&payload.features[0];
           const label=photonLabel(feature&&feature.properties);
-          if(label){address=label;const input=$("gdrOwnerMapSearch");if(input)input.value=label;state.ownerSelection.label=label;}
+          if(label){address=label;const input=$("gdrOwnerMapSearch");if(input)input.value=label;if(state.ownerSelection)state.ownerSelection.label=label;}
         }
       }catch(error){console.info("Reverse geocoding unavailable; exact GPS coordinates are retained.",error);}
       const gpsLabel=address||"Current location";
       if(typeof window.__gdrSetPropertyLocation==="function"&&window.__gdrSetPropertyLocation(gpsLabel,lat,lng)){
-        updateOwnerStatus("GPS pin saved automatically ("+accuracyText+"). You can continue without dragging or confirming the map marker.");
+        updateOwnerStatus("Device location saved automatically ("+accuracyText+"). Review the address and property entrance before publishing.");
         closeOwnerMapPicker();
       }else{
-        updateOwnerStatus("GPS pin placed ("+accuracyText+"). It is ready to save; map confirmation is optional in Property Studio.");
+        updateOwnerStatus("Device location placed ("+accuracyText+"). Drag the pin to the exact property entrance if needed.");
       }
     },error=>{
-      const message=error.code===1?"Location permission denied. Allow location access in browser settings, or search/place the pin manually.":error.code===3?"GPS request timed out. Move outdoors or near a window and try again.":"Unable to get a GPS fix. Check device location services and try again.";
-      updateOwnerStatus(message);
-    },{enableHighAccuracy:true,timeout:25000,maximumAge:0});
+      updateOwnerStatus(window.GDRGeolocation.getErrorMessage(error,"Unable to get a device location. Search or place the pin manually."));
+    },{enableHighAccuracy:true,timeout:20000,maximumAge:60000});
   }
 
   // Dedicated owner Nearby Properties map. This is intentionally independent

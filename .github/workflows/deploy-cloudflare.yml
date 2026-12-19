@@ -1,7 +1,7 @@
 name: Deploy GharDekho to Cloudflare Workers
 
 # Trigger a fresh deployment of the current main branch.
-# Map locality search and radius accuracy cache version: 20261218-map-no-poi1.
+# Map locality search and radius accuracy cache version: 20261219-location-resilience1.
 # Validation expectation updated for map state preservation.
 # Manual redeploys can be started from the Actions tab via workflow_dispatch.
 on:
@@ -97,12 +97,13 @@ jobs:
               ("gdr-owner-command-center-hotfix.js", "20261213-direct-owner-contact1"),
               ("gdr-owner-renter-page.js", "20261114-renter-detail-route1"),
               ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
-              ("gdr-map-experience.js", "20261218-map-no-poi1"),
+              ("gdr-map-experience.js", "20261219-location-resilience1"),
               ("gdr-map-experience.css", "20261218-map-preview-close1"),
               ("gdr-location-config.js", "20261213-direct-owner-contact1"),
+              ("gdr-geolocation.js", "20261219-location-resilience1"),
               ("gdr-main-core.js", main_core_version),
               ("gdr-auth-unified.js", "20261217-google-account-ui1"),
-              ("gdr-property-studio.js", "20261213-owner-phone-multi-listing1"),
+              ("gdr-property-studio.js", "20261219-location-resilience1"),
               ("gdr-property-studio.css", "20261213-owner-multi-listing1"),
               ("gdr-owner-property-archive.js", "20261109-soft-archive1"),
           ]
@@ -159,6 +160,8 @@ jobs:
           node --test tests/gdr-role-portal-switch.spec.cjs
           node --test tests/gdr-role-switch-navigation.test.cjs
           node --test tests/gdr-role-enablement.test.cjs
+          node --check assets/gdr-geolocation.js
+          node --test tests/gdr-geolocation.test.cjs
           node --check assets/gdr-map-experience.js
           node --check assets/gdr-map-voice.js
           node --test tests/gdr-map-voice.test.cjs
@@ -342,10 +345,10 @@ jobs:
           grep -q 'gdr-location-config.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-root.html \
             || grep -q 'gdr-location-config.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-index.html \
             || grep -q 'gdr-location-config.js?v=20261213-direct-owner-contact1' /tmp/gdr-live-login.html
-          grep -q 'gdr-map-experience.js?v=20261218-map-no-poi1' /tmp/gdr-live-root.html \
-            || grep -q 'gdr-map-experience.js?v=20261218-map-no-poi1' /tmp/gdr-live-index.html \
-            || grep -q 'gdr-map-experience.js?v=20261218-map-no-poi1' /tmp/gdr-live-login.html
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-map-experience.js?v=20261218-map-no-poi1" -o /tmp/gdr-map-experience.js
+          grep -q 'gdr-map-experience.js?v=20261219-location-resilience1' /tmp/gdr-live-root.html \
+            || grep -q 'gdr-map-experience.js?v=20261219-location-resilience1' /tmp/gdr-live-index.html \
+            || grep -q 'gdr-map-experience.js?v=20261219-location-resilience1' /tmp/gdr-live-login.html
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-map-experience.js?v=20261219-location-resilience1" -o /tmp/gdr-map-experience.js
           grep -Fq 'https://api.geoapify.com/v1/geocode/autocomplete' /tmp/gdr-map-experience.js
           grep -Fq 'GDR Geoapify suggestions unavailable; using Photon:' /tmp/gdr-map-experience.js
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-map-experience.css?v=20261218-map-preview-close1" -o /tmp/gdr-map-experience.css
@@ -524,8 +527,10 @@ jobs:
           grep -q 'gdr-map-experience.js' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js' /tmp/gdr-live-index.html
           echo "Live map script reference:"
           grep -oE 'gdr-map-experience.js[^"]*' /tmp/gdr-live-login.html | head -5
-          grep -q 'gdr-map-experience.js?v=20261218-map-no-poi1' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js?v=20261218-map-no-poi1' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js?v=20261218-map-no-poi1' /tmp/gdr-live-index.html
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-map-experience.js?v=20261218-map-no-poi1" -o /tmp/gdr-map-experience.js
+          grep -q 'gdr-map-experience.js?v=20261219-location-resilience1' /tmp/gdr-live-login.html || grep -q 'gdr-map-experience.js?v=20261219-location-resilience1' /tmp/gdr-live-root.html || grep -q 'gdr-map-experience.js?v=20261219-location-resilience1' /tmp/gdr-live-index.html
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-geolocation.js?v=20261219-location-resilience1" -o /tmp/gdr-geolocation.js
+          grep -q "function getCurrentPosition" /tmp/gdr-geolocation.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-map-experience.js?v=20261219-location-resilience1" -o /tmp/gdr-map-experience.js
           grep -q 'GDRMapExperience' /tmp/gdr-map-experience.js
           grep -q 'const rent=Number(p.rent||0),short=money(rent)' /tmp/gdr-map-experience.js
           grep -Fq 'fitBounds(coordinates,{padding:[48,48],maxZoom:cityLike?11:15,animate:false})' /tmp/gdr-map-experience.js
@@ -560,7 +565,7 @@ jobs:
           grep -oE 'gdr-property-studio.js[^" ]*' /tmp/gdr-live-root.html | head -3 || true
           grep -oE 'gdr-property-studio.js[^" ]*' /tmp/gdr-live-index.html | head -3 || true
           grep -oE 'gdr-property-studio.js[^" ]*' /tmp/gdr-live-login.html | head -3 || true
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.js?v=20261213-owner-phone-multi-listing1" -o /tmp/gdr-property-studio.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.js?v=20261219-location-resilience1" -o /tmp/gdr-property-studio.js
           grep -q 'bindPropertyStudioLauncher();' /tmp/gdr-property-studio.js
           grep -q 'function showLauncherFeedback(text,tone)' /tmp/gdr-property-studio.js
           grep -q 'dash.getBoundingClientRect()' /tmp/gdr-property-studio.js
@@ -710,12 +715,12 @@ jobs:
           grep -q 'searchNearbyBhopalLocalityProperties' /tmp/gdr-main-core.js
           grep -q 'No matching rental properties found' /tmp/gdr-main-core.js
           grep -q 'List Your Property' /tmp/gdr-live-root.html || grep -q 'List Your Property' /tmp/gdr-live-login.html || grep -q 'List Your Property' /tmp/gdr-live-index.html
-          grep -q 'gdr-property-studio.js?v=20261213-owner-phone-multi-listing1' /tmp/gdr-live-root.html || grep -q 'gdr-property-studio.js?v=20261213-owner-phone-multi-listing1' /tmp/gdr-live-login.html || grep -q 'gdr-property-studio.js?v=20261213-owner-phone-multi-listing1' /tmp/gdr-live-index.html
+          grep -q 'gdr-property-studio.js?v=20261219-location-resilience1' /tmp/gdr-live-root.html || grep -q 'gdr-property-studio.js?v=20261219-location-resilience1' /tmp/gdr-live-login.html || grep -q 'gdr-property-studio.js?v=20261219-location-resilience1' /tmp/gdr-live-index.html
           grep -q 'gdr-property-studio.css?v=20261213-owner-multi-listing1' /tmp/gdr-live-root.html || grep -q 'gdr-property-studio.css?v=20261213-owner-multi-listing1' /tmp/gdr-live-login.html || grep -q 'gdr-property-studio.css?v=20261213-owner-multi-listing1' /tmp/gdr-live-index.html
           grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-root.html || grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-login.html || grep -q 'gdr-rental-suite-v2.js?v=20261210-report-action-regex-fix1' /tmp/gdr-live-index.html
           grep -q 'href="/assets/gdr-rental-suite.css"' /tmp/gdr-live-root.html || grep -q 'href="/assets/gdr-rental-suite.css"' /tmp/gdr-live-login.html || grep -q 'href="/assets/gdr-rental-suite.css"' /tmp/gdr-live-index.html
           if grep -q 'id="dashboardRoleSwitch"' /tmp/gdr-live-root.html || grep -q 'id="dashboardRoleSwitch"' /tmp/gdr-live-login.html || grep -q 'id="dashboardRoleSwitch"' /tmp/gdr-live-index.html; then echo 'Dashboard role switch UI still present'; exit 1; fi
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.js?v=20261213-owner-phone-multi-listing1" -o /tmp/gdr-property-studio.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.js?v=20261219-location-resilience1" -o /tmp/gdr-property-studio.js
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-property-archive.js?v=20261109-soft-archive1" -o /tmp/gdr-owner-property-archive.js
           grep -q 'owner_archive_property' /tmp/gdr-owner-property-archive.js
           grep -q 'owner_publish_property_studio' /tmp/gdr-property-studio.js && grep -q 'const radius=2000' /tmp/gdr-property-studio.js && grep -q 'Confirm nearby' /tmp/gdr-property-studio.js
@@ -724,7 +729,7 @@ jobs:
           grep -q 'state.locationConfirmed=valid' /tmp/gdr-property-studio.js
           grep -q 'Automatic map pin' /tmp/gdr-property-studio.js
           if grep -Eq 'SpeechRecognition|webkitSpeechRecognition|SpeechSynthesisUtterance|speechSynthesis|processVoiceTurn|state\\.voice|gdrStudioVoice|gdrStudioLive|gdrStudioNext|startVoice|stopVoice|openByVoice|gdrListPropertySpeak' /tmp/gdr-property-studio.js; then echo 'Removed owner voice assistant code is still present.'; exit 1; fi
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.txt?v=20261213-owner-phone-multi-listing1" -o /tmp/gdr-property-studio.html
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-property-studio.txt?v=20261219-location-resilience1" -o /tmp/gdr-property-studio.html
           grep -q 'id="gdrStudioPanelStage"' /tmp/gdr-property-studio.html
           grep -q 'data-gdr-studio-panel="4"' /tmp/gdr-property-studio.html
           grep -q 'gdr-renter-experience.js?v=20261219-compare-clearall1' /tmp/gdr-live-root.html || grep -q 'gdr-renter-experience.js?v=20261219-compare-clearall1' /tmp/gdr-live-login.html || grep -q 'gdr-renter-experience.js?v=20261219-compare-clearall1' /tmp/gdr-live-index.html

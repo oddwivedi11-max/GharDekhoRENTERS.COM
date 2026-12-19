@@ -3966,7 +3966,6 @@ async function renderActiveDashboard() {
         }
 
         function startLiveNearby() {
-            // Stop either GPS tracking or a fixed, typed-location nearby search.
             if (liveNearbyWatchId !== null || liveNearbySearchMode) {
                 stopLiveNearby();
                 return;
@@ -3984,16 +3983,8 @@ async function renderActiveDashboard() {
                     try {
                         const point = await resolveTypedSearchLocation(typedLocation);
                         if (!liveNearbySearchMode) return;
-                        // Match the visible homepage radius so this button does
-                        // not silently use a narrower one-kilometre GPS default.
                         const selectedRadius = Number(document.getElementById("radiusSelect")?.value || 5);
-                        await refreshLiveNearby(
-                            point.latitude,
-                            point.longitude,
-                            true,
-                            point.label,
-                            selectedRadius
-                        );
+                        await refreshLiveNearby(point.latitude, point.longitude, true, point.label, selectedRadius);
                     } catch (error) {
                         console.error("Live nearby typed-location search failed:", error);
                         if (!liveNearbySearchMode) return;
@@ -4013,9 +4004,10 @@ async function renderActiveDashboard() {
             }
 
             setLiveNearbyButton(true);
-            updateLiveNearbyPanel("Getting your current location...");
+            updateLiveNearbyPanel("Getting your current location…");
             const status = document.getElementById("locationStatus");
-            if (status) status.textContent = "Waiting for precise location permission...";
+            if (status) status.textContent = "Requesting device location…";
+            let fallbackAttempted = false;
 
             liveNearbyWatchId = navigator.geolocation.watchPosition(
                 position => {
@@ -4025,18 +4017,50 @@ async function renderActiveDashboard() {
                     refreshLiveNearby(latitude, longitude, liveNearbyLastLatitude === null);
                 },
                 error => {
-                    console.error("Live geolocation error:", error);
-                    if (status) status.textContent = "Location permission was denied or unavailable.";
-                    stopLiveNearby();
+                    console.warn("Live geolocation error:", error);
+                    if (Number(error && error.code) === 1) {
+                        stopLiveNearby();
+                        if (status) status.textContent = window.GDRGeolocation.getErrorMessage(error);
+                        return;
+                    }
+                    if (liveNearbyLastLatitude === null && !fallbackAttempted) {
+                        fallbackAttempted = true;
+                        if (status) status.textContent = "GPS is taking longer than expected. Trying the device network location…";
+                        window.GDRGeolocation.getCurrentPosition(position => {
+                            if (liveNearbyLastLatitude !== null) return;
+                            const latitude = Number(position.coords.latitude);
+                            const longitude = Number(position.coords.longitude);
+                            if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+                                refreshLiveNearby(latitude, longitude, true);
+                            }
+                        }, fallbackError => {
+                            if (liveNearbyLastLatitude !== null) return;
+                            stopLiveNearby();
+                            if (status) status.textContent = window.GDRGeolocation.getErrorMessage(fallbackError);
+                        }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 180000 });
+                        return;
+                    }
+                    if (liveNearbyLastLatitude !== null) {
+                        if (status) status.textContent = "Your location signal is temporarily interrupted. Keeping the last successful location while the device reconnects…";
+                        return;
+                    }
+                    if (!fallbackAttempted) {
+                        fallbackAttempted = true;
+                        window.GDRGeolocation.getCurrentPosition(position => {
+                            if (liveNearbyLastLatitude !== null) return;
+                            refreshLiveNearby(Number(position.coords.latitude), Number(position.coords.longitude), true);
+                        }, fallbackError => {
+                            stopLiveNearby();
+                            if (status) status.textContent = window.GDRGeolocation.getErrorMessage(fallbackError);
+                        }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 180000 });
+                    } else {
+                        stopLiveNearby();
+                        if (status) status.textContent = window.GDRGeolocation.getErrorMessage(error);
+                    }
                 },
-                {
-                    enableHighAccuracy: true,
-                    timeout: 12000,
-                    maximumAge: 15000
-                }
+                { enableHighAccuracy: false, timeout: 30000, maximumAge: 120000 }
             );
         }
-
         function showNoNearbyPropertiesPopup(radiusKm, contextLabel="your area"){
     let modal=document.getElementById("gdNoNearbyPopup");
     if(!modal){
@@ -4154,8 +4178,7 @@ async function renderActiveDashboard() {
                 scrollToSection("propertiesSection");
             };
 
-            // A typed city/locality takes priority so all homepage discovery
-            // buttons search the same requested area. Clear the field to use GPS.
+            // A manually entered place remains the source of truth when supplied.
             if (typedLocation) {
                 if (status) status.textContent = "Finding nearby homes around " + typedLocation + "…";
                 try {
@@ -4169,33 +4192,30 @@ async function renderActiveDashboard() {
             }
 
             if (!navigator.geolocation) {
-                if (status) status.textContent = "Location is not supported by this browser.";
+                if (status) status.textContent = "Location is not supported by this browser. Search for a city or locality instead.";
                 return;
             }
             if (status) status.textContent = "Getting your current location…";
-            navigator.geolocation.getCurrentPosition(
-                async position => {
-                    const latitude = Number(position.coords.latitude);
-                    const longitude = Number(position.coords.longitude);
-                    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-                        if (status) status.textContent = "Could not read a valid location.";
-                        return;
-                    }
-                    try {
-                        await searchNearbyAt(latitude, longitude, "your current location");
-                    } catch (error) {
-                        console.error("Nearby property backend error:", error);
-                        if (status) status.textContent = getSafeErrorMessage(error, "Nearby properties could not be loaded.");
-                    }
-                },
-                error => {
-                    console.error("Geolocation error:", error);
-                    if (status) status.textContent = "Location permission was denied or unavailable.";
-                },
-                { enableHighAccuracy: false, timeout: 7000, maximumAge: 120000 }
-            );
+            try {
+                const position = await window.GDRGeolocation.getCurrentPosition({
+                    enableHighAccuracy: false,
+                    timeout: 15000,
+                    maximumAge: 180000
+                });
+                const latitude = Number(position.coords.latitude);
+                const longitude = Number(position.coords.longitude);
+                if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+                    throw new Error("Your device returned invalid location coordinates.");
+                }
+                await searchNearbyAt(latitude, longitude, "your current location");
+            } catch (error) {
+                console.error("Nearby location search failed:", error);
+                const message = error && error.code
+                    ? window.GDRGeolocation.getErrorMessage(error)
+                    : getSafeErrorMessage(error, "Nearby properties could not be loaded.");
+                if (status) status.textContent = message;
+            }
         }
-
         function calculateDistanceKm(lat1, lon1, lat2, lon2) {
             const toRad = value => value * Math.PI / 180;
             const earthRadiusKm = 6371;
@@ -5312,8 +5332,8 @@ async function refreshSaveButtons(propertyId) {
             if (message) message.textContent = "Allow location access. Make sure you are standing at the property.";
             try {
                 const position = await new Promise((resolve,reject) => {
-                    navigator.geolocation.getCurrentPosition(resolve,reject,{
-                        enableHighAccuracy:true, timeout:20000, maximumAge:0
+                    window.GDRGeolocation.getCurrentPosition(resolve,reject,{
+                        enableHighAccuracy:true, timeout:20000, maximumAge:60000
                     });
                 });
                 const latitude = Number(position.coords.latitude);
@@ -5355,10 +5375,7 @@ async function refreshSaveButtons(propertyId) {
                 const verifyButton = document.getElementById("verifyLocationBtn");
                 if (verifyButton) verifyButton.textContent = "✓ Location Captured";
             } catch (error) {
-                const reason = error?.code === 1 ? "Location permission was denied. Allow location access in your browser." :
-                    error?.code === 2 ? "Your device could not determine its location. Try again or enter the address manually." :
-                    error?.code === 3 ? "Location request timed out. Try again." :
-                    (error?.message || "Unable to get your current location.");
+                const reason = window.GDRGeolocation.getErrorMessage(error, "Unable to get your current location. Enter the address manually or try again.");
                 if (message) message.textContent = "❌ " + reason;
             } finally {
                 if (button) { button.disabled = false; button.textContent = "📍 Use Current Location"; }
