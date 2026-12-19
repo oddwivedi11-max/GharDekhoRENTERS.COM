@@ -42,6 +42,8 @@ test('Account property, payments and saved homes reuse the current renter featur
 test('Account sections restore their original dashboard position when navigating back', () => {
   assert.match(account, /function rememberAndMove/);
   assert.match(account, /function restoreMovedNodes/);
+  assert.match(account, /function restoreDashboardPanels\(\)/);
+  assert.match(account, /if \(saved\) saved\.hidden = false/);
   assert.match(account, /function returnToOverview/);
   assert.match(account, /function exitAccount/);
   assert.match(account, /event\.stopImmediatePropagation\(\)/);

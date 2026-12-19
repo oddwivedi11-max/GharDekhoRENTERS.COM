@@ -263,6 +263,15 @@
     return true;
   }
 
+  function restoreDashboardPanels() {
+    restoreMovedNodes();
+    var saved = byId("renterSavedPropertiesSection");
+    // The rental suite hides Saved Properties while a tenancy or payment
+    // detail panel is open. Restore the dashboard's normal saved section
+    // visibility before returning to its overview or another nav destination.
+    if (saved) saved.hidden = false;
+  }
+
   function restoreMovedNodes() {
     state.moved.forEach(function (location, node) {
       if (location.parent) {
@@ -349,7 +358,7 @@
       var panel = byId(id);
       if (panel && state.moved.has(panel)) panel.hidden = true;
     });
-    restoreMovedNodes();
+    restoreDashboardPanels();
     var overview = byId("gdRenterAccountOverview");
     var subview = byId("gdRenterAccountSubview");
     if (overview) overview.hidden = false;
@@ -367,7 +376,7 @@
       var panel = byId(id);
       if (panel && state.moved.has(panel)) panel.hidden = true;
     });
-    restoreMovedNodes();
+    restoreDashboardPanels();
     var root = byId("renterDashboard");
     var page = byId(PAGE_ID);
     if (root) root.classList.remove("gdr-account-open");
@@ -399,7 +408,7 @@
     var root = byId("renterDashboard");
     var page = byId(PAGE_ID);
     if (!root || !page) return false;
-    restoreMovedNodes();
+    restoreDashboardPanels();
     var dashboard = byId("dashboardSection");
     if (dashboard) {
       dashboard.style.display = "block";
