@@ -16,7 +16,7 @@ test("Admin actions use one document-level capture delegate for dynamically rend
   const binding = sourceBetween("function bindAdminControls()", "async function refreshAdminData()");
   assert.match(binding, /gdrAdminActionDelegationV2/);
   assert.match(binding, /document\.addEventListener\("click", async function gdrAdminActionDelegationV2\(event\)/);
-  assert.match(binding, /target\?\.closest\("#adminDashboard \[data-admin-action\]"\)/);
+  assert.match(binding, /target\?\.closest\("#adminDashboard \[data-admin-action\], #adminOwnerDetailsModal \[data-admin-action\]"\)/);
   assert.match(binding, /event\.stopImmediatePropagation\(\)/);
   assert.match(binding, /action === "verify-property"/);
   assert.match(binding, /case "edit-property"/);
