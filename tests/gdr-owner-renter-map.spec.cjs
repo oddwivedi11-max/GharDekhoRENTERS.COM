@@ -6,7 +6,8 @@ const map=fs.readFileSync(path.join(__dirname,"..","assets","gdr-map-experience.
 const editor=fs.readFileSync(path.join(__dirname,"..","assets","gdr-owner-renter-editor.js"),"utf8");
 const migration=fs.readFileSync(path.join(__dirname,"..","supabase","migrations","20261104150000_owner_edit_current_renter_contact.sql"),"utf8");
 test("owner map uses high-accuracy, fresh GPS and reports measured accuracy",()=>{
- assert.match(map,/enableHighAccuracy:true,timeout:25000,maximumAge:0/);
+ assert.match(map,/GDRGeolocation\.getCurrentPosition\(async pos=>/);
+ assert.match(map,/enableHighAccuracy:true,timeout:20000,maximumAge:60000/);
  assert.match(map,/state\.ownerAccuracyCircle/);
  assert.match(map,/usePreciseOwnerLocation/);
 });

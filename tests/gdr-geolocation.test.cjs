@@ -99,6 +99,7 @@ test('provides separate guidance for permission, timeout and device-service erro
 test('shared location helper loads before the main application bundle', () => {
   const html = fs.readFileSync('index.html', 'utf8');
   const helper = html.indexOf('<script src="/assets/gdr-geolocation.js');
-  const main = html.indexOf('<script src="/assets/gdr-main-core.js');
-  assert.ok(helper >= 0 && main >= 0 && helper < main);
+  const mainPreload = html.indexOf('<link rel="preload" as="script" href="/assets/gdr-main-core.js');
+  assert.ok(helper >= 0 && mainPreload >= 0 && helper < mainPreload,
+    'The shared GPS helper must load in the document head before the main application bundle is requested.');
 });
