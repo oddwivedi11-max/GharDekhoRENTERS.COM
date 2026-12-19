@@ -88,6 +88,8 @@ jobs:
           assets = [
               ("gdr-renter-experience.js", "20261219-compare-clearall1"),
               ("gdr-renter-experience.css", "20261219-compare-clearall-mobile1"),
+              ("gdr-renter-account.js", "20261219-account-mobile1"),
+              ("gdr-renter-account.css", "20261219-account-mobile1"),
               ("gdr-admin-command-center.js", "20261211-disable-renter-report-launcher2"),
               ("gdr-rental-suite-v2.js", "20261210-report-action-regex-fix1"),
               ("gdr-owner-payments.js", "20261211-owner-payment-submit-return1"),
@@ -162,6 +164,8 @@ jobs:
           node --test tests/gdr-map-voice.test.cjs
           node --check assets/gdr-renter-experience.js
           node --test tests/gdr-renter-experience.test.cjs
+          node --check assets/gdr-renter-account.js
+          node --test tests/gdr-renter-account.test.cjs
           node --check assets/gdr-rental-suite.js
           node --check assets/gdr-owner-command-center-hotfix.js
           node --check tests/gdr-owner-ui-navigation-regression.test.cjs

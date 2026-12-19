@@ -1,0 +1,547 @@
+/* Dedicated renter Account screen — mobile-first, forest / cream GharDekho system. */
+#renterDashboard.gdr-account-open > :not(#gdRenterAccountPage) {
+  display: none !important;
+}
+#gdRenterAccountPage[hidden],
+#gdRenterAccountOverview[hidden],
+#gdRenterAccountSubview[hidden] {
+  display: none !important;
+}
+#gdRenterAccountPage {
+  width: 100% !important;
+  max-width: 980px !important;
+  margin: 0 auto !important;
+  padding: 18px 0 112px !important;
+  color: #183a32 !important;
+  scroll-margin-top: 18px;
+}
+#gdRenterAccountPage *,
+#gdRenterAccountPage *::before,
+#gdRenterAccountPage *::after {
+  box-sizing: border-box;
+}
+#gdRenterAccountPage button {
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.gdr-account-topline {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 2px 0 18px;
+}
+.gdr-account-eyebrow,
+.gdr-account-section-heading>div>span,
+.gdr-account-subview-heading>span,
+.gdr-account-security-card>div>span {
+  display: block;
+  color: #9b8051;
+  font-size: 9px;
+  font-weight: 950;
+  letter-spacing: .18em;
+}
+.gdr-account-topline h2 {
+  margin: 5px 0 4px;
+  color: #113c33;
+  font-size: clamp(27px, 5vw, 36px);
+  font-weight: 950;
+  line-height: 1.05;
+  letter-spacing: -.05em;
+}
+.gdr-account-topline p {
+  margin: 0;
+  color: #6e817a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.gdr-account-dashboard-button,
+.gdr-account-back-button {
+  min-height: 42px !important;
+  padding: 0 13px !important;
+  border: 1px solid #d4e3dc !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  color: #24564a !important;
+  font-size: 12px !important;
+  font-weight: 850 !important;
+  white-space: nowrap;
+}
+.gdr-account-identity-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  margin-bottom: 13px;
+  padding: 19px;
+  border: 1px solid #c7ad78;
+  border-radius: 21px;
+  background:
+    radial-gradient(circle at 94% 4%, rgba(221,190,126,.20), transparent 13rem),
+    linear-gradient(125deg, #123d35 0%, #0b3029 62%, #194a3e 100%);
+  box-shadow: 0 14px 32px rgba(11,48,39,.14);
+  color: #fff;
+}
+.gdr-account-avatar {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(245,222,174,.72);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #f8e8c7, #d7bd88);
+  color: #163e34;
+  font-size: 19px;
+  font-weight: 950;
+  box-shadow: 0 7px 16px rgba(0,0,0,.13);
+}
+.gdr-account-identity-copy {
+  min-width: 0;
+  flex: 1;
+}
+.gdr-account-role {
+  color: #efd8a8;
+  font-size: 8px;
+  font-weight: 950;
+  letter-spacing: .18em;
+}
+.gdr-account-identity-copy h3 {
+  margin: 4px 0 3px;
+  color: #fff;
+  font-size: clamp(18px, 4vw, 22px);
+  font-weight: 900;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.gdr-account-identity-copy p {
+  margin: 0;
+  color: #dce9e2;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.gdr-account-live-dot {
+  flex: 0 0 10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #72d6a3;
+  box-shadow: 0 0 0 5px rgba(114,214,163,.13);
+}
+.gdr-account-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 10px;
+  margin: 0 0 13px;
+}
+.gdr-account-stat-card {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 13px;
+  border: 1px solid #dce8e1;
+  border-radius: 16px;
+  background: linear-gradient(145deg,#fff,#f7faf7);
+  box-shadow: 0 7px 18px rgba(18,61,49,.045);
+}
+.gdr-account-stat-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 3px;
+  border-radius: 10px;
+  background: #e9f3ed;
+  color: #176348;
+  font-size: 18px;
+  font-weight: 900;
+}
+.gdr-account-stat-payment .gdr-account-stat-icon {
+  background: #e6f0ff;
+  color: #22528d;
+}
+.gdr-account-stat-saved .gdr-account-stat-icon {
+  background: #fff0ef;
+  color: #a94e55;
+}
+.gdr-account-stat-card small {
+  color: #75877e;
+  font-size: 8px;
+  font-weight: 950;
+  letter-spacing: .11em;
+}
+.gdr-account-stat-card strong {
+  display: block;
+  min-width: 0;
+  color: #173d34;
+  font-size: clamp(13px, 2.8vw, 16px);
+  font-weight: 950;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.gdr-account-stat-card>span:last-child {
+  color: #7a8b83;
+  font-size: 10px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.gdr-account-panel {
+  margin: 0 0 13px;
+  padding: 17px;
+  border: 1px solid #dce8e1;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 9px 24px rgba(18,61,49,.045);
+}
+.gdr-account-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.gdr-account-section-heading h3 {
+  margin: 4px 0 3px;
+  color: #173d34;
+  font-size: 18px;
+  font-weight: 950;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+.gdr-account-section-heading p {
+  margin: 0;
+  color: #7a8a83;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.gdr-account-edit-button {
+  flex: 0 0 auto;
+  min-height: 40px !important;
+  padding: 0 13px !important;
+  border: 1px solid #d6c293 !important;
+  border-radius: 11px !important;
+  background: #fbf5e8 !important;
+  color: #5c4a2b !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+}
+.gdr-account-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+}
+.gdr-account-detail {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #e6eee9;
+  border-radius: 12px;
+  background: #f9fbf9;
+}
+.gdr-account-detail span {
+  display: block;
+  margin-bottom: 4px;
+  color: #809087;
+  font-size: 10px;
+  font-weight: 750;
+}
+.gdr-account-detail strong {
+  display: block;
+  color: #25483e;
+  font-size: 12px;
+  font-weight: 850;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.gdr-account-contact-note {
+  margin: 11px 0 0;
+  color: #84928b;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.gdr-account-actions {
+  display: grid;
+  gap: 9px;
+}
+.gdr-account-action {
+  width: 100%;
+  min-width: 0;
+  min-height: 76px !important;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 13px !important;
+  border: 1px solid #dce8e1 !important;
+  border-radius: 15px !important;
+  background: linear-gradient(145deg,#fff,#f8fbf8) !important;
+  color: #1b4439 !important;
+  text-align: left;
+  box-shadow: 0 5px 0 #e5ede7, 0 10px 18px rgba(18,61,49,.04);
+}
+.gdr-account-action:active {
+  transform: translateY(1px) !important;
+  box-shadow: 0 2px 0 #e5ede7 !important;
+}
+.gdr-account-action-icon {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #e8f3ec;
+  color: #176348;
+  font-size: 21px;
+  font-weight: 900;
+}
+.gdr-account-action-blue {
+  background: #e7f0ff;
+  color: #22528d;
+}
+.gdr-account-action-coral {
+  background: #fff0ef;
+  color: #a94e55;
+}
+.gdr-account-action>span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.gdr-account-action strong {
+  color: #1b4439;
+  font-size: 14px;
+  font-weight: 950;
+  line-height: 1.25;
+}
+.gdr-account-action small {
+  color: #74847c;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.gdr-account-action em {
+  color: #9b8051;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 850;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.gdr-account-arrow {
+  flex: 0 0 auto;
+  color: #82988c;
+  font-size: 26px;
+  line-height: 1;
+}
+.gdr-account-security-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px;
+  padding: 15px 16px;
+  border: 1px solid #dbe7e1;
+  border-radius: 16px;
+  background: linear-gradient(145deg,#f9fbf8,#eef5f0);
+}
+.gdr-account-security-card strong {
+  display: block;
+  margin-top: 4px;
+  color: #1b4439;
+  font-size: 14px;
+  font-weight: 950;
+}
+.gdr-account-security-card p {
+  margin: 3px 0 0;
+  color: #7a8b82;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.gdr-account-security-card button {
+  flex: 0 0 auto;
+  min-height: 42px !important;
+  padding: 0 14px !important;
+  border: 1px solid #b9d2c5 !important;
+  border-radius: 11px !important;
+  background: #fff !important;
+  color: #1c5d49 !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+}
+.gdr-account-logout {
+  width: 100%;
+  min-height: 48px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 13px;
+  border: 1px solid #efd5d3 !important;
+  border-radius: 14px !important;
+  background: #fff7f6 !important;
+  color: #99474c !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+}
+.gdr-account-logout span {
+  font-size: 19px;
+}
+.gdr-account-footer-note {
+  margin: 12px 8px 0;
+  color: #8a9891;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+}
+.gdr-account-back-button {
+  margin-bottom: 14px;
+}
+.gdr-account-subview-heading {
+  margin-bottom: 14px;
+}
+.gdr-account-subview-heading h3 {
+  margin: 4px 0;
+  color: #163d34;
+  font-size: 25px;
+  font-weight: 950;
+  line-height: 1.1;
+  letter-spacing: -.04em;
+}
+.gdr-account-subview-heading p {
+  margin: 0;
+  color: #77877f;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.gdr-account-subview #renterSavedPropertiesSection,
+.gdr-account-subview #gdrRenterHomePanel,
+.gdr-account-subview #gdrRenterPaymentsPanel {
+  margin-top: 0 !important;
+  scroll-margin-top: 14px;
+}
+.gdr-account-inline-notice {
+  padding: 15px;
+  border: 1px solid #e8dfc8;
+  border-radius: 13px;
+  background: #fffaf0;
+  color: #806b40;
+  font-size: 12px;
+}
+@media (max-width: 680px) {
+  #renterDashboard.gdr-account-open {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+  #gdRenterAccountPage {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 10px 0 calc(110px + env(safe-area-inset-bottom)) !important;
+  }
+  .gdr-account-topline {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 0 13px;
+    padding: 0 2px;
+  }
+  .gdr-account-topline>div {
+    min-width: 0;
+  }
+  .gdr-account-topline h2 {
+    font-size: 29px;
+  }
+  .gdr-account-dashboard-button {
+    min-height: 38px !important;
+    padding: 0 11px !important;
+  }
+  .gdr-account-identity-card {
+    padding: 15px;
+    border-radius: 18px;
+  }
+  .gdr-account-avatar {
+    width: 49px;
+    height: 49px;
+    flex-basis: 49px;
+    border-radius: 15px;
+  }
+  .gdr-account-stat-grid {
+    gap: 7px;
+  }
+  .gdr-account-stat-card {
+    padding: 10px 9px;
+    border-radius: 13px;
+  }
+  .gdr-account-stat-card strong {
+    font-size: 12px;
+  }
+  .gdr-account-stat-card>span:last-child {
+    font-size: 9px;
+  }
+  .gdr-account-panel {
+    padding: 14px;
+    border-radius: 17px;
+  }
+  .gdr-account-section-heading h3 {
+    font-size: 17px;
+  }
+  .gdr-account-detail-grid {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .gdr-account-detail {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 11px;
+  }
+  .gdr-account-detail span {
+    flex: 0 0 39%;
+    margin: 1px 0 0;
+  }
+  .gdr-account-detail strong {
+    flex: 1;
+    text-align: right;
+  }
+  .gdr-account-action {
+    min-height: 73px !important;
+    padding: 11px !important;
+  }
+  .gdr-account-security-card {
+    align-items: flex-start;
+  }
+  .gdr-account-security-card button {
+    min-height: 40px !important;
+  }
+}
+@media (max-width: 370px) {
+  .gdr-account-stat-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .gdr-account-stat-card:last-child {
+    grid-column: 1 / -1;
+  }
+  .gdr-account-section-heading {
+    align-items: flex-start;
+  }
+  .gdr-account-detail span {
+    flex-basis: 35%;
+  }
+  .gdr-account-security-card {
+    flex-direction: column;
+  }
+  .gdr-account-security-card button {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gdRenterAccountPage *,
+  #gdRenterAccountPage *::before,
+  #gdRenterAccountPage *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
