@@ -9042,6 +9042,68 @@ body:not(.gd-renter-explore-mode) #renterDashboard~#propertiesSection{display:no
 
 
 <link rel="stylesheet" href="/assets/gdr-admin-command-center.css?v=20261213-admin-portal-fix1">
+<style id="gdr-admin-owner-details-css">
+.gdr-admin-owner-name-button{appearance:none;border:0;background:transparent;color:#174a47;padding:0;text-align:left;font:inherit;font-weight:900;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(23,74,71,.25);text-underline-offset:3px}
+.gdr-admin-owner-name-button:hover{color:#0b766d;text-decoration-color:currentColor}
+.gdr-admin-owner-details{position:fixed;inset:0;z-index:10050;display:none;align-items:flex-start;justify-content:center;padding:18px;background:rgba(8,25,22,.68);backdrop-filter:blur(8px);overflow:auto}
+.gdr-admin-owner-details.active{display:flex}
+.gdr-admin-owner-details-backdrop{position:fixed;inset:0;z-index:0;background:transparent}
+.gdr-admin-owner-details-card{position:relative;z-index:1;width:min(1160px,100%);max-height:calc(100vh - 36px);overflow:auto;border:1px solid #dce8e3;border-radius:24px;background:#f7faf8;box-shadow:0 32px 90px rgba(0,0,0,.3);color:#173b37}
+.gdr-admin-owner-details-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 22px;background:rgba(255,255,255,.96);border-bottom:1px solid #e1ebe6;backdrop-filter:blur(12px)}
+.gdr-admin-owner-details-head h2{margin:0;font-size:1.2rem;color:#123f39}
+.gdr-admin-owner-details-close{width:42px;height:42px;flex:0 0 42px;border:0;border-radius:12px;background:#eaf2ee;color:#174a47;font-size:24px;font-weight:800;cursor:pointer}
+.gdr-admin-owner-details-content{padding:22px}
+.gdr-admin-owner-hero{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px;border:1px solid #dce9e3;border-radius:20px;background:linear-gradient(135deg,#fff 0%,#eef7f2 100%);box-shadow:0 10px 30px rgba(21,57,48,.06)}
+.gdr-admin-owner-hero-main{display:flex;align-items:center;gap:15px;min-width:0}
+.gdr-admin-owner-avatar{width:64px;height:64px;display:grid;place-items:center;flex:0 0 64px;border-radius:20px;background:#174a47;color:#fff;font-size:1.4rem;font-weight:950}
+.gdr-admin-owner-hero h3{margin:0 0 5px;font-size:1.4rem;overflow-wrap:anywhere}
+.gdr-admin-owner-hero p{margin:3px 0;color:#60736d;overflow-wrap:anywhere}
+.gdr-admin-owner-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+.gdr-admin-owner-kpi{padding:14px;border:1px solid #e0e9e4;border-radius:15px;background:#fff;min-width:0}
+.gdr-admin-owner-kpi span{display:block;color:#6b7c76;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.gdr-admin-owner-kpi strong{display:block;margin-top:5px;color:#174a47;font-size:1.35rem;overflow-wrap:anywhere}
+.gdr-admin-owner-section{margin-top:16px;padding:18px;border:1px solid #e0e9e4;border-radius:18px;background:#fff}
+.gdr-admin-owner-section h3{margin:0 0 13px;color:#174a47;font-size:1rem}
+.gdr-admin-owner-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.gdr-admin-owner-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gdr-admin-owner-field{min-width:0;padding:11px 12px;border-radius:12px;background:#f4f8f5}
+.gdr-admin-owner-field span{display:block;margin-bottom:4px;color:#72817b;font-size:.72rem;font-weight:850;text-transform:uppercase;letter-spacing:.045em}
+.gdr-admin-owner-field strong{display:block;color:#203e38;font-size:.91rem;overflow-wrap:anywhere}
+.gdr-admin-owner-property-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.gdr-admin-owner-property{min-width:0;overflow:hidden;border:1px solid #e0e9e4;border-radius:16px;background:#fff}
+.gdr-admin-owner-property-body{padding:14px}
+.gdr-admin-owner-property h4{margin:0 0 7px;color:#173d37;font-size:1rem}
+.gdr-admin-owner-property p{margin:7px 0;color:#62736d;font-size:.87rem;line-height:1.5;overflow-wrap:anywhere}
+.gdr-admin-owner-property-tags{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+.gdr-admin-owner-property-tags span{padding:5px 8px;border-radius:999px;background:#edf5f0;color:#28574b;font-size:.72rem;font-weight:850}
+.gdr-admin-owner-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:9px;background:#f2f6f3}
+.gdr-admin-owner-gallery a{display:block;min-width:0;overflow:hidden;border-radius:10px;background:#e3ebe6}
+.gdr-admin-owner-gallery img{display:block;width:100%;height:132px;object-fit:cover}
+.gdr-admin-owner-empty{padding:16px;border:1px dashed #cad9d1;border-radius:12px;background:#f7faf8;color:#73827c;text-align:center}
+.gdr-admin-owner-list{display:grid;gap:9px}
+.gdr-admin-owner-list-item{display:flex;justify-content:space-between;gap:12px;padding:12px;border:1px solid #e6eee9;border-radius:12px;background:#fbfdfb}
+.gdr-admin-owner-list-item strong{color:#21463e}
+.gdr-admin-owner-list-item p{margin:4px 0 0;color:#6b7b75;font-size:.84rem;line-height:1.45;overflow-wrap:anywhere}
+.gdr-admin-owner-proof{display:inline-flex;align-items:center;gap:7px;margin-top:10px;padding:9px 12px;border-radius:10px;background:#eaf4ed;color:#175044;font-weight:850;text-decoration:none}
+.gdr-admin-owner-loading{padding:42px 20px;text-align:center;color:#527067;font-weight:850}
+.gdr-admin-owner-gallery img[data-error="1"]{display:none}
+body.gdr-admin-owner-detail-open{overflow:hidden}
+@media(max-width:760px){
+ .gdr-admin-owner-details{padding:0}
+ .gdr-admin-owner-details-card{max-height:100vh;height:100%;border:0;border-radius:0}
+ .gdr-admin-owner-details-content{padding:13px}
+ .gdr-admin-owner-hero{align-items:flex-start;flex-direction:column;padding:16px}
+ .gdr-admin-owner-hero-main{align-items:flex-start}
+ .gdr-admin-owner-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gdr-admin-owner-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gdr-admin-owner-property-grid{grid-template-columns:1fr}
+ .gdr-admin-owner-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gdr-admin-owner-gallery img{height:120px}
+ .gdr-admin-owner-section{padding:13px}
+ .gdr-admin-owner-details-head{padding:12px 15px}
+}
+@media(max-width:420px){.gdr-admin-owner-fields{grid-template-columns:1fr}.gdr-admin-owner-list-item{flex-direction:column}}
+</style>
 </head>
 
 <body>
@@ -9899,6 +9961,18 @@ body:not(.gd-renter-explore-mode) #renterDashboard~#propertiesSection{display:no
 </section>
 <div id="adminAccessDenied" class="gd-property-editor" aria-hidden="true"><div class="gd-property-editor-card"><h3>Admin access only</h3><p>This area is restricted to the configured administrator account.</p><button type="button" class="dashboard-primary-action" onclick="closeAdminDenied()">OK</button></div></div>
 <div id="adminOwnerEditor" class="gd-property-editor" aria-hidden="true"><div class="gd-property-editor-card"><h3>Edit Owner</h3><form id="adminOwnerForm"><input type="hidden" id="adminOwnerId"><label>Name<input id="adminOwnerName" maxlength="120" required autocomplete="off"></label><label>Email<input id="adminOwnerEmail" type="email" maxlength="254" required autocomplete="off"></label><label>Phone<span class="gd-phone-wrap"><span class="gd-phone-prefix">+91</span><input id="adminOwnerPhone" name="gd_adminOwnerPhone_mobile" maxlength="10" inputmode="numeric" autocomplete="off"></span></label><p class="gd-admin-muted">Verification is controlled by the administrator. Role changes remain database-controlled.</p><div class="gd-editor-actions"><button type="button" class="secondary-button" onclick="closeAdminOwnerEditor()">Cancel</button><button type="submit" class="dashboard-primary-action">Save</button></div><p id="adminOwnerMessage" class="small-text"></p></form></div></div>
+<div id="adminOwnerDetailsModal" class="gdr-admin-owner-details" aria-hidden="true">
+  <div class="gdr-admin-owner-details-backdrop" data-admin-action="close-owner-details" aria-label="Close owner details"></div>
+  <section class="gdr-admin-owner-details-card" role="dialog" aria-modal="true" aria-labelledby="adminOwnerDetailsTitle" tabindex="-1">
+    <header class="gdr-admin-owner-details-head">
+      <h2 id="adminOwnerDetailsTitle">Owner profile & property details</h2>
+      <button type="button" id="adminOwnerDetailsClose" class="gdr-admin-owner-details-close" data-admin-action="close-owner-details" aria-label="Close owner details">×</button>
+    </header>
+    <div id="adminOwnerDetailsContent" class="gdr-admin-owner-details-content">
+      <div class="gdr-admin-owner-loading">Select an owner to view their complete profile.</div>
+    </div>
+  </section>
+</div>
 <div id="ownerProfileEditor" class="gd-property-editor" aria-hidden="true"><div class="gd-property-editor-card"><h3>Edit My Owner Details</h3><form id="ownerProfileForm"><label>Name<input id="ownerProfileEditName" maxlength="120" required autocomplete="off"></label><label>Contact email<input id="ownerProfileEditEmail" type="text" inputmode="email" maxlength="254" required autocomplete="email"></label><label>Phone<span class="gd-phone-wrap"><span class="gd-phone-prefix">+91</span><input id="ownerProfileEditPhone" name="gd_ownerProfileEditPhone_mobile" maxlength="10" inputmode="numeric" autocomplete="off"></span></label><p class="gd-admin-muted">These details update your GharDekho owner profile. Your login credential is not changed here.</p><div class="gd-editor-actions"><button type="button" class="secondary-button" onclick="closeOwnerProfileEditor()">Cancel</button><button type="submit" class="dashboard-primary-action">Save details</button></div><p id="ownerProfileMessage" class="small-text" aria-live="polite" hidden></p></form></div></div>
 <div id="renterProfileEditor" class="gd-property-editor" aria-hidden="true"><div class="gd-property-editor-card"><h3>Edit My Renter Details</h3><form id="renterProfileForm"><label>Name<input id="renterProfileEditName" maxlength="120" required autocomplete="off"></label><label>Contact email<input id="renterProfileEditEmail" type="text" inputmode="email" maxlength="254" required autocomplete="email"></label><label>Phone<span class="gd-phone-wrap"><span class="gd-phone-prefix">+91</span><input id="renterProfileEditPhone" name="gd_renterProfileEditPhone_mobile" maxlength="10" inputmode="numeric" autocomplete="off"></span></label><p class="gd-admin-muted">These details update your GharDekho renter profile. Your login credential is not changed here.</p><div class="gd-editor-actions"><button type="button" class="secondary-button" onclick="closeRenterProfileEditor()">Cancel</button><button type="submit" class="dashboard-primary-action">Save details</button></div><p id="renterProfileMessage" class="small-text" aria-live="polite" hidden></p></form></div></div>
         
@@ -12249,12 +12323,12 @@ async function renderActiveDashboard() {
                     ? '<button type="button" class="secondary-button gd-admin-release" data-admin-action="release-occupancy" data-id="'+escapeHtml(pid)+'">↩ Release renter</button>'
                     : '';
                 return '<tr><td><strong>'+escapeHtml(p.title||p.name||"Untitled property")+'</strong><br><span class="small-text">'+escapeHtml(p.listing_type||"home")+' • '+escapeHtml(p.bhk?p.bhk+" BHK":"—")+'</span></td>' +
-                    '<td class="gd-admin-owner"><strong>'+escapeHtml(o.name)+'</strong> '+ownerStatus+'<br>'+escapeHtml(o.email||"Email unavailable")+'<br>'+escapeHtml(o.phone||"Phone unavailable")+'</td>' +
+                    '<td class="gd-admin-owner">'+(oid ? '<button type="button" class="gdr-admin-owner-name-button" data-admin-action="view-owner" data-id="'+escapeHtml(oid)+'">'+escapeHtml(o.name)+'</button>' : '<strong>'+escapeHtml(o.name)+'</strong>')+' '+ownerStatus+'<br>'+escapeHtml(o.email||"Email unavailable")+'<br>'+escapeHtml(o.phone||"Phone unavailable")+'</td>' +
                     '<td>₹'+Number(p.rent||0).toLocaleString("en-IN")+'<br>'+propertyStatusLabel+renterInfo+'</td>' +
                     '<td>'+escapeHtml(p.address||p.location||"—")+'</td>' +
                     '<td><div class="gd-admin-actions">' +
                     '<button type="button" class="secondary-button" data-admin-action="edit-property" data-id="'+escapeHtml(pid)+'">✏️ Edit</button>' +
-                    (oid ? '<button type="button" class="secondary-button gd-admin-edit-owner" data-admin-action="edit-owner" data-id="'+escapeHtml(oid)+'">👤 Owner</button>' : '') +
+                    (oid ? '<button type="button" class="secondary-button gd-admin-edit-owner" data-admin-action="view-owner" data-id="'+escapeHtml(oid)+'">👤 View Owner</button>' : '') +
                     verifyPropertyButton +
                     verifyOwnerButton +
                     occupancyButton +
@@ -12330,7 +12404,7 @@ async function renderActiveDashboard() {
                         : ownerStatus==="rejected"
                             ? '<button type="button" class="dashboard-secondary-action" data-admin-action="verify-owner" data-id="'+escapeHtml(u.id)+'">✓ Verify</button>'
                             : '<button type="button" class="dashboard-primary-action" data-admin-action="verify-owner" data-id="'+escapeHtml(u.id)+'">✓ Approve & Verify</button><button type="button" class="secondary-button gd-admin-danger" data-admin-action="reject-owner" data-id="'+escapeHtml(u.id)+'">✕ Reject</button>';
-                    return '<tr><td><strong>'+escapeHtml(u.name||"—")+'</strong> '+(String(u.verification_status||"pending").toLowerCase()==="verified"?'<span class="owner-badge">✓ Verified</span>':String(u.verification_status||"pending").toLowerCase()==="rejected"?'<span class="pending-badge">✕ Rejected</span>':'<span class="pending-badge">Pending</span>')+'</td><td>'+escapeHtml(u.email||"—")+'</td><td>'+escapeHtml(u.phone||"—")+'</td><td>'+count+'</td><td><div class="gd-admin-actions"><button type="button" class="secondary-button" data-admin-action="edit-owner" data-id="'+escapeHtml(u.id)+'">Edit</button>'+verifyOwnerAction+'</div></td></tr>';
+                    return '<tr><td><button type="button" class="gdr-admin-owner-name-button" data-admin-action="view-owner" data-id="'+escapeHtml(u.owner_profile_id||u.id)+'">'+escapeHtml(u.name||"—")+'</button> '+(String(u.verification_status||"pending").toLowerCase()==="verified"?'<span class="owner-badge">✓ Verified</span>':String(u.verification_status||"pending").toLowerCase()==="rejected"?'<span class="pending-badge">✕ Rejected</span>':'<span class="pending-badge">Pending</span>')+'</td><td>'+escapeHtml(u.email||"—")+'</td><td>'+escapeHtml(u.phone||"—")+'</td><td>'+count+'</td><td><div class="gd-admin-actions"><button type="button" class="secondary-button gdr-admin-view-owner" data-admin-action="view-owner" data-id="'+escapeHtml(u.owner_profile_id||u.id)+'">View details</button><button type="button" class="secondary-button" data-admin-action="edit-owner" data-id="'+escapeHtml(u.id)+'">Edit</button>'+verifyOwnerAction+'</div></td></tr>';
                 }).join("")||'<tr><td colspan="5">No owners found.</td></tr>';
             }
 
@@ -12507,7 +12581,243 @@ async function renderActiveDashboard() {
             if(r.error){showMessage("backendMessage",getSafeErrorMessage(r.error,"Unable to delete property. Admin database policy may need to be enabled."),"error");return;}
             showMessage("backendMessage","Property deleted successfully.","success"); await Promise.allSettled([loadAdminDashboard(),loadProperties()]);
         }
-        function openAdminOwnerEditor(ownerId) {
+        
+function gdrAdminOwnerSafeHttpUrl(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return "";
+    try {
+        const url = new URL(raw, window.location.origin);
+        return (url.protocol === "https:" || url.protocol === "http:") ? url.href : "";
+    } catch (error) { return ""; }
+}
+function gdrAdminOwnerDate(value) {
+    if (!value) return "Not available";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? escapeHtml(value) : escapeHtml(date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }));
+}
+function gdrAdminOwnerPropertyImage(value) {
+    const direct = gdrAdminOwnerSafeHttpUrl(value);
+    if (direct) return direct;
+    let path = String(value || "").trim().replace(/^\/+/, "");
+    const marker = "/property-images/";
+    const markerIndex = path.indexOf(marker);
+    if (markerIndex >= 0) path = path.slice(markerIndex + marker.length);
+    if (path.indexOf("property-images/") === 0) path = path.slice("property-images/".length);
+    if (!path || path.split("/").includes("..")) return "";
+    const result = supabaseClient.storage.from("property-images").getPublicUrl(path);
+    return gdrAdminOwnerSafeHttpUrl(result && result.data ? result.data.publicUrl : "");
+}
+async function gdrAdminOwnerSignedUrl(bucket, rawPath, markerName) {
+    let path = String(rawPath || "").trim();
+    if (!path) return "";
+    if (/^https?:\/\//i.test(path)) {
+        try {
+            const parsed = new URL(path);
+            const marker = "/" + markerName + "/";
+            const index = parsed.pathname.indexOf(marker);
+            if (index >= 0) path = decodeURIComponent(parsed.pathname.slice(index + marker.length));
+            else return gdrAdminOwnerSafeHttpUrl(path);
+        } catch (error) { return ""; }
+    }
+    path = path.replace(/^\/+/, "");
+    if (path.indexOf(markerName + "/") === 0) path = path.slice(markerName.length + 1);
+    if (!path || path.split("/").includes("..")) return "";
+    const result = await supabaseClient.storage.from(bucket).createSignedUrl(path, 300);
+    if (result.error || !result.data || !result.data.signedUrl) return "";
+    return gdrAdminOwnerSafeHttpUrl(result.data.signedUrl);
+}
+function closeAdminOwnerDetails() {
+    const modal = document.getElementById("adminOwnerDetailsModal");
+    if (!modal) return;
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("gdr-admin-owner-detail-open");
+}
+function gdrAdminOwnerField(label, value) {
+    return '<div class="gdr-admin-owner-field"><span>' + escapeHtml(label) + '</span><strong>' + escapeHtml(value === null || value === undefined || value === "" ? "—" : value) + '</strong></div>';
+}
+async function openAdminOwnerDetails(ownerId) {
+    if (!isAdminAccount()) return showAdminDenied();
+    if (!ownerId) return showMessage("backendMessage", "No owner profile is linked to this account.", "error");
+    const modal = document.getElementById("adminOwnerDetailsModal");
+    const content = document.getElementById("adminOwnerDetailsContent");
+    if (!modal || !content) return;
+    modal.classList.add("active");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("gdr-admin-owner-detail-open");
+    content.innerHTML = '<div class="gdr-admin-owner-loading">Loading complete owner profile, properties and records…</div>';
+    document.getElementById("adminOwnerDetailsClose")?.focus();
+
+    try {
+        const result = await supabaseClient.rpc("admin_get_owner_detail", { p_owner_id: String(ownerId) });
+        if (result.error) throw result.error;
+        const record = Array.isArray(result.data) ? result.data[0] : result.data;
+        const owner = record && record.owner ? record.owner : null;
+        if (!owner) throw new Error("Owner details were not returned. Refresh Admin data and try again.");
+
+        const properties = Array.isArray(record.properties) ? record.properties : [];
+        const visits = Array.isArray(record.visits) ? record.visits : [];
+        const occupancies = Array.isArray(record.occupancies) ? record.occupancies : [];
+        const settings = Array.isArray(record.payment_settings) ? record.payment_settings : [];
+        const rentPayments = Array.isArray(record.rent_payments) ? record.rent_payments : [];
+        const ledger = Array.isArray(record.ledger_entries) ? record.ledger_entries : [];
+        const charges = Array.isArray(record.charges) ? record.charges : [];
+        const activeRenters = occupancies.filter(item => !item.released_at).length;
+        const initials = String(owner.name || "O").trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join("").toUpperCase() || "O";
+        const status = String(owner.verification_status || "pending").toLowerCase();
+        const statusLabel = status === "verified" ? "✓ Verified" : status === "rejected" ? "✕ Rejected" : "Pending verification";
+        const user = owner.user_profile || {};
+
+        let ownerProof = "";
+        if (owner.proof_path) ownerProof = await gdrAdminOwnerSignedUrl("owner-documents", owner.proof_path, "owner-documents");
+        const ownerProofHtml = ownerProof
+            ? '<a class="gdr-admin-owner-proof" href="' + escapeHtml(ownerProof) + '" target="_blank" rel="noopener noreferrer">↗ View owner verification document (5 min link)</a>'
+            : (owner.proof_path ? '<p>Verification document is recorded, but a preview link is not available.</p>' : '<p>No verification document is on file.</p>');
+
+        const propertyHtml = properties.map(function (property) {
+            const images = [];
+            [property.image_url].concat(Array.isArray(property.photo_urls) ? property.photo_urls : []).forEach(function (candidate) {
+                const url = gdrAdminOwnerPropertyImage(candidate);
+                if (url && !images.includes(url)) images.push(url);
+            });
+            const title = property.title || property.name || "Untitled property";
+            const tags = [
+                property.property_type || property.listing_type || "Property",
+                property.configuration || (property.bhk ? String(property.bhk) + " BHK" : "—"),
+                property.furnishing || "Furnishing not set",
+                property.verification_status || "Not verified",
+                property.status || "Status not set"
+            ].map(value => '<span>' + escapeHtml(value) + '</span>').join("");
+            const gallery = images.length
+                ? '<div class="gdr-admin-owner-gallery">' + images.map((url, index) =>
+                    '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer" aria-label="Open property photo ' + (index + 1) + '"><img src="' + escapeHtml(url) + '" loading="lazy" alt="' + escapeHtml(title) + ' photo ' + (index + 1) + '"></a>'
+                  ).join("") + '</div>'
+                : '<div class="gdr-admin-owner-empty">No property photos have been uploaded.</div>';
+
+            const nearby = Array.isArray(property.nearby_places)
+                ? property.nearby_places.map(item => typeof item === "string" ? item : (item && (item.name || item.title) ? item.name || item.title : "")).filter(Boolean).join(", ")
+                : "";
+            return '<article class="gdr-admin-owner-property">' + gallery +
+                '<div class="gdr-admin-owner-property-body"><h4>' + escapeHtml(title) + '</h4>' +
+                '<div class="gdr-admin-owner-property-tags">' + tags + '</div>' +
+                '<p><strong>Rent:</strong> ₹' + Number(property.rent || 0).toLocaleString("en-IN") +
+                (property.security_deposit ? ' · <strong>Deposit:</strong> ₹' + Number(property.security_deposit).toLocaleString("en-IN") : '') + '</p>' +
+                '<p><strong>Address:</strong> ' + escapeHtml(property.address || property.location || "Location not provided") +
+                (property.pincode ? ' · PIN ' + escapeHtml(property.pincode) : '') + '</p>' +
+                '<p><strong>Room / beds:</strong> ' + escapeHtml(property.room_type || "—") + ' · ' +
+                escapeHtml(property.available_beds == null ? "—" : property.available_beds) + ' available of ' +
+                escapeHtml(property.total_beds == null ? "—" : property.total_beds) + '</p>' +
+                '<p><strong>Property ID:</strong> ' + escapeHtml(property.id || "—") + '</p>' +
+                (property.gender_preference ? '<p><strong>Preference:</strong> ' + escapeHtml(property.gender_preference) + '</p>' : '') +
+                (property.food_included !== null && property.food_included !== undefined ? '<p><strong>Food included:</strong> ' + (property.food_included ? "Yes" : "No") + '</p>' : '') +
+                (property.description ? '<p><strong>Description:</strong> ' + escapeHtml(property.description) + '</p>' : '') +
+                (nearby ? '<p><strong>Nearby places:</strong> ' + escapeHtml(nearby) + '</p>' : '') +
+                '<p><strong>Listed:</strong> ' + gdrAdminOwnerDate(property.created_at) +
+                (property.deleted_at ? ' · <strong>Archived:</strong> ' + gdrAdminOwnerDate(property.deleted_at) : '') + '</p>' +
+                '</div></article>';
+        }).join("");
+
+        const visitHtml = visits.slice(0, 40).map(visit =>
+            '<div class="gdr-admin-owner-list-item"><div><strong>' + escapeHtml(visit.name || "Visit / contact") + '</strong><p>' +
+            escapeHtml(visit.phone || "Phone not provided") + (visit.renter_email ? ' · ' + escapeHtml(visit.renter_email) : '') +
+            '<br>' + escapeHtml(visit.property_title || "Property unavailable") + ' · ' + escapeHtml(visit.property_location || "Location unavailable") +
+            '</p></div><div><strong>' + escapeHtml(visit.status || "pending") + '</strong><p>' +
+            escapeHtml([visit.visit_date, visit.visit_time].filter(Boolean).join(" ") || "Visit date not set") +
+            '<br>' + gdrAdminOwnerDate(visit.created_at) + '</p></div></div>'
+        ).join("") || '<div class="gdr-admin-owner-empty">No visit or contact requests recorded.</div>';
+
+        const occupancyHtml = occupancies.map(item =>
+            '<div class="gdr-admin-owner-list-item"><div><strong>' + escapeHtml(item.renter_name || "Renter") + '</strong><p>' +
+            escapeHtml(item.renter_phone || "Phone not provided") + (item.renter_email ? ' · ' + escapeHtml(item.renter_email) : '') +
+            '<br>' + escapeHtml(item.property_title || "Property unavailable") + '</p></div><div><strong>' +
+            (!item.released_at ? "Currently staying" : "Past renter") + '</strong><p>Joined: ' + gdrAdminOwnerDate(item.occupied_at) +
+            '<br>Move-out: ' + gdrAdminOwnerDate(item.released_at || item.expected_move_out_at) + '</p></div></div>'
+        ).join("") || '<div class="gdr-admin-owner-empty">No renter occupancy records found.</div>';
+
+        const paymentHtml = settings.map(setting => {
+            const qrPath = String(setting.upi_qr_path || "").replace(/^\/+/, "");
+            let qrUrl = gdrAdminOwnerSafeHttpUrl(setting.upi_qr_path);
+            if (!qrUrl && qrPath && !qrPath.split("/").includes("..")) {
+                const result = supabaseClient.storage.from("owner-payment-qr").getPublicUrl(qrPath);
+                qrUrl = gdrAdminOwnerSafeHttpUrl(result && result.data ? result.data.publicUrl : "");
+            }
+            return '<div class="gdr-admin-owner-fields">' +
+                gdrAdminOwnerField("Payee name", setting.payee_name) +
+                gdrAdminOwnerField("UPI ID", setting.upi_id) +
+                gdrAdminOwnerField("Payment mobile", setting.payment_mobile) +
+                gdrAdminOwnerField("Due day", setting.due_day) +
+                gdrAdminOwnerField("Late fee", "₹" + Number(setting.late_fee_amount || 0).toLocaleString("en-IN") + " · " + (setting.late_fee_grace_days || 0) + " grace days") +
+                gdrAdminOwnerField("Instructions", setting.instructions) +
+                (qrUrl ? '<div class="gdr-admin-owner-field"><span>UPI QR</span><strong><a href="' + escapeHtml(qrUrl) + '" target="_blank" rel="noopener noreferrer">Open QR image</a></strong></div>' : '') +
+                '</div>';
+        }).join("") || '<div class="gdr-admin-owner-empty">No payment setup has been saved for this owner.</div>';
+
+        const paymentsHtml = await Promise.all(rentPayments.slice(0, 40).map(async payment => {
+            const proofUrl = payment.proof_path
+                ? await gdrAdminOwnerSignedUrl("rent-payment-proofs", payment.proof_path, "rent-payment-proofs")
+                : "";
+            return '<div class="gdr-admin-owner-list-item"><div><strong>₹' + Number(payment.total_amount || 0).toLocaleString("en-IN") + ' · ' + escapeHtml(payment.status || "unknown") + '</strong><p>' +
+                escapeHtml(payment.renter_name || "Renter") + (payment.renter_phone ? ' · ' + escapeHtml(payment.renter_phone) : '') +
+                (payment.property_title ? '<br>' + escapeHtml(payment.property_title) : '') +
+                '<br>Billing period: ' + escapeHtml(payment.billing_period || "—") +
+                (payment.utr ? ' · UTR: ' + escapeHtml(payment.utr) : '') +
+                (payment.owner_note ? '<br>Owner note: ' + escapeHtml(payment.owner_note) : '') +
+                '</p></div><div><strong>' + escapeHtml(payment.payment_method || "Payment method not set") + '</strong><p>Created: ' + gdrAdminOwnerDate(payment.created_at) +
+                '<br>Paid: ' + gdrAdminOwnerDate(payment.payment_date) +
+                '<br>Verified: ' + gdrAdminOwnerDate(payment.verified_at) +
+                (proofUrl ? '<br><a href="' + escapeHtml(proofUrl) + '" target="_blank" rel="noopener noreferrer">View payment proof</a>' : '') +
+                '</p></div></div>';
+        })).then(items => items.join("")) || '<div class="gdr-admin-owner-empty">No rent payment records found.</div>';
+
+        const ledgerHtml = ledger.map(entry =>
+            '<div class="gdr-admin-owner-list-item"><div><strong>₹' + Number(entry.amount || 0).toLocaleString("en-IN") + ' received</strong><p>' +
+            escapeHtml(entry.property_title || "Property") + (entry.renter_name ? ' · ' + escapeHtml(entry.renter_name) : '') +
+            (entry.reference ? '<br>Reference: ' + escapeHtml(entry.reference) : '') +
+            (entry.note ? '<br>Note: ' + escapeHtml(entry.note) : '') +
+            '</p></div><div><strong>' + escapeHtml(entry.payment_method || "Method not set") + '</strong><p>' +
+            gdrAdminOwnerDate(entry.received_at || entry.created_at) + '</p></div></div>'
+        ).join("") || '<div class="gdr-admin-owner-empty">No rent ledger entries found.</div>';
+
+        const chargesHtml = charges.map(charge =>
+            '<div class="gdr-admin-owner-list-item"><div><strong>' + escapeHtml(charge.title || "Charge") + ' · ₹' + Number(charge.amount || 0).toLocaleString("en-IN") + '</strong><p>' +
+            escapeHtml(charge.description || charge.property_title || "No description") +
+            (charge.renter_name ? '<br>Renter: ' + escapeHtml(charge.renter_name) : '') +
+            '</p></div><div><strong>' + escapeHtml(charge.frequency || "—") + (charge.is_active ? " · Active" : " · Inactive") + '</strong><p>Due day: ' +
+            escapeHtml(charge.due_day || "—") + '<br>Created: ' + gdrAdminOwnerDate(charge.created_at) + '</p></div></div>'
+        ).join("") || '<div class="gdr-admin-owner-empty">No additional renter charges have been created.</div>';
+
+        const roles = Array.isArray(user.roles) ? user.roles.join(", ") : (user.role || "Owner");
+        const totalPayment = rentPayments.reduce((sum, payment) => sum + Number(payment.total_amount || 0), 0);
+
+        content.innerHTML =
+            '<section class="gdr-admin-owner-hero"><div class="gdr-admin-owner-hero-main"><div class="gdr-admin-owner-avatar">' + escapeHtml(initials) + '</div><div><h3>' + escapeHtml(owner.name || "Owner") + '</h3><p>' + escapeHtml(owner.email || "Email not available") + '</p><p>' + escapeHtml(owner.phone || "Phone not available") + '</p><p>' + escapeHtml(statusLabel) + '</p></div></div><button type="button" class="dashboard-primary-action" data-admin-action="edit-owner" data-id="' + escapeHtml(owner.id || ownerId) + '">✏️ Edit owner details</button></section>' +
+            '<div class="gdr-admin-owner-kpis"><div class="gdr-admin-owner-kpi"><span>Properties</span><strong>' + properties.length + '</strong></div><div class="gdr-admin-owner-kpi"><span>Visits / contacts</span><strong>' + visits.length + '</strong></div><div class="gdr-admin-owner-kpi"><span>Current renters</span><strong>' + activeRenters + '</strong></div><div class="gdr-admin-owner-kpi"><span>Payment records</span><strong>' + rentPayments.length + '</strong></div><div class="gdr-admin-owner-kpi"><span>Recorded payments</span><strong>₹' + totalPayment.toLocaleString("en-IN") + '</strong></div></div>' +
+            '<section class="gdr-admin-owner-section"><h3>Owner account details</h3><div class="gdr-admin-owner-fields">' +
+            gdrAdminOwnerField("Full name", owner.name) +
+            gdrAdminOwnerField("Email", owner.email) +
+            gdrAdminOwnerField("Mobile", owner.phone) +
+            gdrAdminOwnerField("Owner joined", gdrAdminOwnerDate(owner.created_at)) +
+            gdrAdminOwnerField("Account created", gdrAdminOwnerDate(user.created_at)) +
+            gdrAdminOwnerField("Account roles", roles) +
+            gdrAdminOwnerField("Owner verification", owner.verification_status || "pending") +
+            gdrAdminOwnerField("Verification document type", owner.proof_type || "Not provided") +
+            gdrAdminOwnerField("Owner profile ID", owner.id) +
+            '</div>' + ownerProofHtml + '</section>' +
+            '<section class="gdr-admin-owner-section"><div class="gdr-admin-owner-section-head"><h3>All properties & photos</h3><strong>' + properties.length + ' listing(s)</strong></div>' +
+            (propertyHtml ? '<div class="gdr-admin-owner-property-grid">' + propertyHtml + '</div>' : '<div class="gdr-admin-owner-empty">This owner has not listed a property yet.</div>') + '</section>' +
+            '<section class="gdr-admin-owner-section"><h3>Visits & renter enquiries</h3><div class="gdr-admin-owner-list">' + visitHtml + '</div></section>' +
+            '<section class="gdr-admin-owner-section"><h3>Current & previous renters</h3><div class="gdr-admin-owner-list">' + occupancyHtml + '</div></section>' +
+            '<section class="gdr-admin-owner-section"><h3>Owner payment setup</h3>' + paymentHtml + '</section>' +
+            '<section class="gdr-admin-owner-section"><h3>Rent payment history & proofs</h3><div class="gdr-admin-owner-list">' + (paymentsHtml || '<div class="gdr-admin-owner-empty">No rent payment records found.</div>') + '</div></section>' +
+            '<section class="gdr-admin-owner-section"><h3>Owner rent collection ledger</h3><div class="gdr-admin-owner-list">' + ledgerHtml + '</div></section>' +
+            '<section class="gdr-admin-owner-section"><h3>Additional charges & late fees</h3><div class="gdr-admin-owner-list">' + chargesHtml + '</div></section>';
+    } catch (error) {
+        console.error("Admin owner details failed:", error);
+        content.innerHTML = '<div class="gdr-admin-owner-empty"><strong>Could not load this owner.</strong><p>' + escapeHtml(getSafeErrorMessage(error, "Refresh Admin data and try again.")) + '</p></div>';
+    }
+}
+
+function openAdminOwnerEditor(ownerId) {
             if(!isAdminAccount())return showAdminDenied(); if(!ownerId)return showMessage("backendMessage","No owner profile is linked to this property.","error");
             const o=(window.__ghAdminOwners&&window.__ghAdminOwners.get(ownerId))||window.__ghAdminOwnerUsers?.get(String(ownerId))||{};
             const actualOwnerId=o.owner_profile_id||o.id||ownerId;
@@ -15412,7 +15722,7 @@ function updateStayTypeFields() {
                 document.documentElement.dataset.gdrAdminActionDelegationV2 = "1";
                 document.addEventListener("click", async function gdrAdminActionDelegationV2(event) {
                     const target = event.target && event.target.closest ? event.target : null;
-                    const button = target?.closest("#adminDashboard [data-admin-action]");
+                    const button = target?.closest("#adminDashboard [data-admin-action], #adminOwnerDetailsModal [data-admin-action]");
                     if (!button || button.disabled) return;
 
                     const action = String(button.dataset.adminAction || "");
@@ -15457,8 +15767,10 @@ function updateStayTypeFields() {
 
                     try {
                         switch (action) {
+                            case "view-owner": await openAdminOwnerDetails(id); break;
+                            case "close-owner-details": closeAdminOwnerDetails(); break;
                             case "edit-property": openAdminPropertyEditor(id); break;
-                            case "edit-owner": openAdminOwnerEditor(id); break;
+                            case "edit-owner": closeAdminOwnerDetails(); openAdminOwnerEditor(id); break;
                             case "verify-owner": await verifyAdminOwner(id); break;
                             case "reject-owner": await rejectAdminOwner(id); break;
                             case "revoke-owner": await revokeAdminOwner(id); break;

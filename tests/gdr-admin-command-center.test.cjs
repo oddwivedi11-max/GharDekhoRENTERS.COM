@@ -106,3 +106,36 @@ test('Workers static assets resolve the Admin folder index explicitly', () => {
   assert.ok(adminLogin.includes('/admin/control?auth=1&admin_session=1'), 'the dedicated Admin login hands off to the canonical clean route');
 });
 
+
+
+test('Admin Owners tab opens a complete owner profile, property galleries and rental records securely', () => {
+  const html = read('admin/control.html');
+  assert.match(html, /data-admin-action="view-owner"/);
+  assert.match(html, /id="adminOwnerDetailsModal"/);
+  assert.match(html, /async function openAdminOwnerDetails\(ownerId\)/);
+  assert.match(html, /admin_get_owner_detail/);
+  assert.match(html, /property\.photo_urls/);
+  assert.match(html, /property\.image_url/);
+  assert.match(html, /createSignedUrl\(path, 300\)/);
+  assert.match(html, /close-owner-details/);
+  assert.match(html, /Visits & renter enquiries/);
+  assert.match(html, /Current & previous renters/);
+  assert.match(html, /Owner payment setup/);
+  assert.match(html, /Rent payment history & proofs/);
+  assert.match(html, /Owner rent collection ledger/);
+  assert.match(html, /Additional charges & late fees/);
+
+  const sql = read('supabase/migrations/20261219154500_admin_owner_details_view.sql');
+  assert.match(sql, /create or replace function public\.admin_get_owner_detail/i);
+  assert.match(sql, /public\.admin_users/i);
+  assert.match(sql, /revoke all on function public\.admin_get_owner_detail\(uuid\) from public/i);
+  assert.match(sql, /grant execute on function public\.admin_get_owner_detail\(uuid\) to authenticated/i);
+  assert.match(sql, /owner_docs_admin_read/i);
+  assert.match(sql, /public\.is_ghardekho_admin\(\)/i);
+
+  const financialSql = read('supabase/migrations/20261219154501_admin_owner_financial_detail.sql');
+  assert.match(financialSql, /'rent_payments'/i);
+  assert.match(financialSql, /'ledger_entries'/i);
+  assert.match(financialSql, /'charges'/i);
+  assert.match(financialSql, /rent_payment_proofs_admin_read/i);
+});
