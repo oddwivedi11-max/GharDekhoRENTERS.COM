@@ -532,7 +532,7 @@ async function useGps(){
    const found=await reverseGeocode(lat,lng);
    if(!found.address)throw new Error("Address lookup returned no readable address");
    state.pinCenter={lat,lng};state.pinCenterSource="gps";state.resolvedPincode=found.pincode||"";
-   setLocation(found.address,lat,lng,found.pincode||"",true,accuracy);
+   setLocation(found.address,lat,lng,found.pincode||"",true,pos.coords.accuracy);
    if(window.GDRMapExperience&&typeof window.GDRMapExperience.centerOwnerMapPicker==="function")window.GDRMapExperience.centerOwnerMapPicker(lat,lng,found.address);
    message("Device location captured ("+(Number.isFinite(accuracy)?"±"+Math.round(accuracy)+" m":"accuracy unavailable")+"). Review the property pin before publishing.","success");
   }catch(e){
