@@ -436,10 +436,10 @@
     state.navBound = true;
     document.addEventListener("click", function (event) {
       var target = event.target && event.target.closest
-        ? event.target.closest("#gdMobileNav [data-gd-nav]")
+        ? event.target.closest("#gdMobileNav [data-gd-nav], #gdMobileBottomNav [data-mobile-nav]")
         : null;
       if (!target) return;
-      var destination = target.getAttribute("data-gd-nav");
+      var destination = target.getAttribute("data-gd-nav") || target.getAttribute("data-mobile-nav");
       if (destination === "account" && renterUser()) {
         event.preventDefault();
         event.stopImmediatePropagation();
