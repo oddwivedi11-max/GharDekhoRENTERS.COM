@@ -72,7 +72,7 @@ test("Deployment versions corrected owner/map/gallery assets and runs regression
  assert.match(workflow,/gdr-rental-suite-v2\.js", "20261210-report-action-regex-fix1"/);
  assert.ok(workflow.includes('("gdr-map-experience.js", "20261219-location-resilience1")'));
  assert.ok(workflow.includes('("gdr-map-experience.css", "20261218-map-preview-close1")'));
- assert.ok(workflow.includes('("gdr-property-studio.js", "20261213-owner-phone-multi-listing1")'));
+ assert.ok(workflow.includes('("gdr-property-studio.js", "20261219-location-resilience1")'));
  assert.ok(workflow.includes('("gdr-property-studio.css", "20261213-owner-multi-listing1")'));
  assert.match(workflow,/gdr-owner-property-filters\.test\.cjs/);
  assert.match(workflow,/gdr-owner-profile-nearby-mobile-scroll\.test\.cjs/);
