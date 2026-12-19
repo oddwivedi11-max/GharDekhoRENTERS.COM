@@ -1476,3 +1476,15 @@ test('mobile map property preview has an accessible 44px close icon and three ac
   assert.match(mapCss, /\.gdr-map-dismiss-btn\{[^}]*min-height:44px/s);
   assert.match(mapCss, /\.gdr-map-preview-actions\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)/s);
 });
+
+
+test('mobile comparison Clear All remains one-line, compact and secondary to Compare now', () => {
+  assert.match(js, /id="gdrxCompareClear"[^>]*aria-label="Clear all selected properties"/);
+  assert.match(js, /class="gdrx-clear-all-icon"/);
+  assert.match(css, /GDR_COMPARE_CLEAR_ALL_MOBILE_V1/);
+  assert.match(css, /\.gdrx-compare-tray \.gdrx-tray-actions\{[^}]*flex:0 0 auto!important/s);
+  assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{[^}]*min-width:94px!important/s);
+  assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{[^}]*white-space:nowrap!important/s);
+  assert.match(css, /@media\(max-width:760px\)\{[^}]*\.gdrx-compare-tray #gdrxCompareClear\{[^}]*min-width:92px!important/s);
+  assert.match(css, /@media\(max-width:390px\)\{[^}]*\.gdrx-compare-tray #gdrxCompareClear\{[^}]*white-space:nowrap!important/s);
+});

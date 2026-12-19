@@ -839,3 +839,128 @@
   .gdrx-compare-tray #gdrxCompareHint{grid-column:1!important;text-align:left!important}
   .gdrx-compare-tray #gdrxCompareNow{width:100%!important;min-height:42px!important}
 }
+
+
+/* GDR_COMPARE_CLEAR_ALL_MOBILE_V1 — stable, readable tray actions at every viewport. */
+.gdrx-compare-tray .gdrx-tray-top>div:first-child{
+  flex:1 1 auto!important;
+  min-width:0!important;
+}
+.gdrx-compare-tray .gdrx-tray-actions{
+  display:flex!important;
+  flex:0 0 auto!important;
+  flex-shrink:0!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:7px!important;
+  min-width:max-content!important;
+  margin-left:8px!important;
+}
+.gdrx-compare-tray #gdrxCompareClear{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  width:auto!important;
+  min-width:94px!important;
+  min-height:42px!important;
+  padding:0 12px!important;
+  border:1px solid #efd6cf!important;
+  border-radius:12px!important;
+  background:linear-gradient(180deg,#fffaf8 0%,#fff1ed 100%)!important;
+  color:#985044!important;
+  font-size:11px!important;
+  font-weight:850!important;
+  line-height:1!important;
+  letter-spacing:.005em!important;
+  white-space:nowrap!important;
+  word-break:keep-all!important;
+  overflow-wrap:normal!important;
+  writing-mode:horizontal-tb!important;
+  box-shadow:0 2px 0 rgba(147,75,60,.06)!important;
+}
+.gdrx-compare-tray #gdrxCompareClear:hover{
+  border-color:#e3b9ae!important;
+  background:#ffebe6!important;
+  color:#873b32!important;
+}
+.gdrx-compare-tray #gdrxCompareClear:active{
+  transform:translateY(1px)!important;
+  box-shadow:none!important;
+}
+.gdrx-compare-tray #gdrxCompareClear:focus-visible,
+.gdrx-compare-tray #gdrxCompareMinimize:focus-visible{
+  outline:3px solid rgba(45,112,82,.28)!important;
+  outline-offset:2px!important;
+}
+.gdrx-compare-tray .gdrx-clear-all-icon{
+  display:inline-grid!important;
+  flex:0 0 18px!important;
+  place-items:center!important;
+  width:18px!important;
+  height:18px!important;
+  border-radius:50%!important;
+  background:#f8dfd8!important;
+  color:#96483e!important;
+  font-size:14px!important;
+  font-weight:900!important;
+  line-height:1!important;
+}
+.gdrx-compare-tray #gdrxCompareMinimize{
+  display:grid!important;
+  flex:0 0 42px!important;
+  place-items:center!important;
+  width:42px!important;
+  min-width:42px!important;
+  height:42px!important;
+  min-height:42px!important;
+  padding:0!important;
+  border:1px solid #dce5dc!important;
+  border-radius:12px!important;
+  background:#f7faf6!important;
+  color:#355c49!important;
+  font-size:20px!important;
+  line-height:1!important;
+}
+@media(max-width:760px){
+  .gdrx-compare-tray .gdrx-tray-top{gap:8px!important}
+  .gdrx-compare-tray .gdrx-tray-actions{gap:6px!important;margin-left:4px!important}
+  .gdrx-compare-tray #gdrxCompareClear{
+    min-width:92px!important;
+    min-height:42px!important;
+    padding:0 10px!important;
+    font-size:11px!important;
+  }
+  .gdrx-compare-tray #gdrxCompareMinimize{
+    flex-basis:42px!important;
+    width:42px!important;
+    min-width:42px!important;
+    height:42px!important;
+    min-height:42px!important;
+  }
+  .gdrx-compare-tray .gdrx-tray-top h3{
+    display:flex!important;
+    flex-wrap:wrap!important;
+    align-items:center!important;
+    gap:5px!important;
+    line-height:1.18!important;
+  }
+  .gdrx-compare-tray .gdrx-tray-top h3 small{margin-left:0!important}
+}
+@media(max-width:390px){
+  .gdrx-compare-tray .gdrx-tray-actions{gap:5px!important;margin-left:2px!important}
+  .gdrx-compare-tray #gdrxCompareClear{
+    min-width:88px!important;
+    padding:0 8px!important;
+    font-size:10px!important;
+  }
+  .gdrx-compare-tray #gdrxCompareMinimize{
+    flex-basis:40px!important;
+    width:40px!important;
+    min-width:40px!important;
+    height:42px!important;
+  }
+  .gdrx-compare-tray .gdrx-tray-top h3{font-size:15px!important}
+}
