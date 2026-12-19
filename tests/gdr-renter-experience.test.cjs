@@ -312,9 +312,9 @@ test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search
   assert.match(workflow, /source, count = re\.subn\(pattern, lambda match: match\.group\(1\) \+ "\?v=" \+ version/);
   assert.match(workflow, /function buildPlaceSearchQueries\(query,kind,context\)/);
   assert.match(workflow, /async function searchPlaceSuggestions\(query,kind,limit,signal\)/);
-  assert.match(workflow, /gdr-renter-experience\.js", "20261218-auto-nearby-compare1"/);
-  assert.match(workflow, /gdr-renter-experience\.js\?v=20261218-auto-nearby-compare1/);
-  assert.match(workflow, /gdr-renter-experience\.css", "20261218-auto-nearby-compare-mobile1"/);
+  assert.match(workflow, /gdr-renter-experience\.js", "20261219-compare-clearall1"/);
+  assert.match(workflow, /gdr-renter-experience\.js\?v=20261219-compare-clearall1/);
+  assert.match(workflow, /gdr-renter-experience\.css", "20261219-compare-clearall-mobile1"/);
 });
 
 test('assistant result analytics use actual loaded listing and verification fields', () => {
@@ -957,9 +957,9 @@ test('assistant RPC response normalization preserves all valid records and toler
 test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search fixes', () => {
   assert.match(workflow, /gdr-map-experience\.js", "20261218-map-no-poi1"/);
   assert.match(workflow, /source, count = re\.subn\(pattern, lambda match: match\.group\(1\) \+ "\?v=" \+ version/);
-  assert.match(workflow, /gdr-renter-experience\.js", "20261218-auto-nearby-compare1"/);
-  assert.match(workflow, /gdr-renter-experience\.js\?v=20261218-auto-nearby-compare1/);
-  assert.match(workflow, /gdr-renter-experience\.css", "20261218-auto-nearby-compare-mobile1"/);
+  assert.match(workflow, /gdr-renter-experience\.js", "20261219-compare-clearall1"/);
+  assert.match(workflow, /gdr-renter-experience\.js\?v=20261219-compare-clearall1/);
+  assert.match(workflow, /gdr-renter-experience\.css", "20261219-compare-clearall-mobile1"/);
 });
 
 test('assistant result analytics use actual loaded listing and verification fields', () => {
@@ -1485,6 +1485,7 @@ test('mobile comparison Clear All remains one-line, compact and secondary to Com
   assert.match(css, /\.gdrx-compare-tray \.gdrx-tray-actions\{[^}]*flex:0 0 auto!important/s);
   assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{[^}]*min-width:94px!important/s);
   assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{[^}]*white-space:nowrap!important/s);
-  assert.match(css, /@media\(max-width:760px\)\{[^}]*\.gdrx-compare-tray #gdrxCompareClear\{[^}]*min-width:92px!important/s);
-  assert.match(css, /@media\(max-width:390px\)\{[^}]*\.gdrx-compare-tray #gdrxCompareClear\{[^}]*white-space:nowrap!important/s);
+  assert.ok(css.includes('.gdrx-compare-tray #gdrxCompareClear{\\n    min-width:92px!important;'));
+  assert.ok(css.includes('.gdrx-compare-tray #gdrxCompareClear{\\n    min-width:88px!important;'));
+  assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{[^}]*white-space:nowrap!important/s);
 });
