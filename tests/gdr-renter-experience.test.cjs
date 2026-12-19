@@ -1485,7 +1485,7 @@ test('mobile comparison Clear All remains one-line, compact and secondary to Com
   assert.match(css, /\.gdrx-compare-tray \.gdrx-tray-actions\{[^}]*flex:0 0 auto!important/s);
   assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{[^}]*min-width:94px!important/s);
   assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{[^}]*white-space:nowrap!important/s);
-  assert.ok(css.includes('.gdrx-compare-tray #gdrxCompareClear{\\n    min-width:92px!important;'));
-  assert.ok(css.includes('.gdrx-compare-tray #gdrxCompareClear{\\n    min-width:88px!important;'));
+  assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{\s*min-width:92px!important;/);
+  assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{\s*min-width:88px!important;/);
   assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{[^}]*white-space:nowrap!important/s);
 });
