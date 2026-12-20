@@ -499,7 +499,12 @@ new_duplicate = '''                authMessage.textContent = selectedRole === "o
                     ? "This email already has an account. Choose Login. If it is your Renter account, sign in and use List a Property → Enable Owner access. You do not need a second account."
                     : "This email or phone is already registered. Choose Login or Forgot password to access your existing account.";
                 return;'''
-replace_once(old_duplicate, new_duplicate, "show actionable duplicate-account signup guidance")
+if old_duplicate in source:
+    replace_once(old_duplicate, new_duplicate, "show actionable duplicate-account signup guidance")
+elif "This mobile number already has an account of the selected type." in source:
+    print("Already applied: show actionable duplicate-account signup guidance")
+else:
+    raise SystemExit("Stopped safely: duplicate-account signup guidance marker was not found")
 
 old_obfuscated = '''        if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
             authMessage.textContent = "We couldn't complete sign-up with those details. If you already have an account, try logging in or resetting your password.";
