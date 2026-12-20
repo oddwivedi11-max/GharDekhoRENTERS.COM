@@ -57,7 +57,7 @@
       ".gdr-mi-brand{display:flex;align-items:center;gap:10px}.gdr-mi-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#16452f;color:#f4dfa0;font-weight:1000}.gdr-mi-brand strong{display:block;font-size:13px;letter-spacing:.1em}.gdr-mi-brand small{color:#8b978b;font-size:9px;letter-spacing:.13em}",
       ".gdr-mi-close,.gdr-mi-entry-button{min-height:42px;padding:0 14px;border:1px solid #cfded0;border-radius:11px;background:#fff;color:#28593b;font-size:11px;font-weight:900;cursor:pointer}",
       ".gdr-mi-heading{margin:18px 0}.gdr-mi-eyebrow{color:#a17a36;font-size:9px;font-weight:1000;letter-spacing:.16em}.gdr-mi-heading h1{margin:6px 0;color:#183d2c;font-size:clamp(27px,4vw,36px);letter-spacing:-.04em}.gdr-mi-heading p{margin:0;color:#738176;font-size:12px;line-height:1.6}",
-      ".gdr-mi-profile{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:14px;padding:15px;border:1px solid #dce7d9;border-radius:17px;background:#fff}.gdr-mi-avatar{display:grid;place-items:center;width:62px;height:62px;border-radius:16px;background:#eaf1e7;color:#315d3f;font-size:20px;font-weight:950}.gdr-mi-profile-copy strong{display:block;margin:4px 0;color:#193d2b;font-size:17px;overflow-wrap:anywhere}.gdr-mi-profile-copy span{color:#758277;font-size:10px;overflow-wrap:anywhere}.gdr-mi-edit{min-height:38px;padding:0 12px;border:1px solid #d6e2d4;border-radius:10px;background:#f8fbf6;color:#2d6040;font-size:10px;font-weight:900;cursor:pointer}",
+      ".gdr-mi-profile{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:14px;padding:15px;border:1px solid #dce7d9;border-radius:17px;background:#fff}.gdr-mi-avatar{display:grid;place-items:center;width:62px;height:62px;border-radius:16px;background:#eaf1e7;color:#315d3f;font-size:20px;font-weight:950}.gdr-mi-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}.gdr-mi-profile-copy strong{display:block;margin:4px 0;color:#193d2b;font-size:17px;overflow-wrap:anywhere}.gdr-mi-profile-copy span{color:#758277;font-size:10px;overflow-wrap:anywhere}.gdr-mi-edit{min-height:38px;padding:0 12px;border:1px solid #d6e2d4;border-radius:10px;background:#f8fbf6;color:#2d6040;font-size:10px;font-weight:900;cursor:pointer}",
       ".gdr-mi-section{margin-top:15px;padding:17px;border:1px solid #e0e8dc;border-radius:18px;background:#fff}.gdr-mi-section h2{margin:4px 0;color:#1b412e;font-size:18px}.gdr-mi-section-head p{margin:0;color:#7c897e;font-size:10px;line-height:1.5}.gdr-mi-optional{padding:5px 9px;border:1px solid #e7dfc4;border-radius:99px;background:#fffaf0;color:#92702d;font-size:9px;font-weight:950;white-space:nowrap}",
       ".gdr-mi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.gdr-mi-card{min-width:0;padding:14px;border:1px solid #e1e9df;border-radius:14px;background:linear-gradient(145deg,#fff,#f8faf6)}.gdr-mi-card p{margin:6px 0 10px;color:#7c897e;font-size:10px;line-height:1.5}.gdr-mi-file{width:100%;min-height:40px;padding:7px;border:1px dashed #c7d7c5;border-radius:9px;background:#fff;color:#657568;font-size:10px}.gdr-mi-hint{display:block;margin-top:6px;color:#89958b;font-size:9px;line-height:1.4}",
       ".gdr-mi-list{display:grid;gap:7px;margin-top:10px}.gdr-mi-row{align-items:flex-start;padding:9px;border:1px solid #e1e9df;border-radius:10px;background:#f9fbf7}.gdr-mi-row strong{display:block;color:#325941;font-size:10px;overflow-wrap:anywhere}.gdr-mi-row small{display:block;margin-top:3px;color:#829084;font-size:9px}.gdr-mi-actions{display:flex;gap:5px;flex-wrap:wrap}.gdr-mi-mini{min-height:31px;padding:0 8px;border:1px solid #d3e1d1;border-radius:8px;background:#fff;color:#356747;font-size:9px;font-weight:900;cursor:pointer}.gdr-mi-mini.danger{border-color:#efd4ce;color:#a14e42}",
@@ -114,6 +114,17 @@
     const email=p.email||u.email||"Email not added",phone=p.phone||u.user_metadata?.phone||"Phone not added";
     box.querySelector(".gdr-mi-avatar").textContent=name.trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase()||"G";
     box.querySelector(".gdr-mi-profile-copy").innerHTML='<small>'+esc(state.role.toUpperCase())+' ACCOUNT</small><strong>'+esc(name)+'</strong><span>'+esc(email)+' · '+esc(phone)+'</span>';
+    renderProfilePhoto();
+  }
+  async function renderProfilePhoto() {
+    const avatar=$("#gdrMiProfile .gdr-mi-avatar"),photo=state.docs.find(row=>row.document_type==="profile_photo");
+    if(!avatar||!photo)return;
+    try {
+      const result=await db().storage.from(BUCKET).createSignedUrl(photo.storage_path,90);
+      if(result.error||!result.data?.signedUrl)return;
+      const image=document.createElement("img");image.alt="Private account profile photo";image.src=result.data.signedUrl;
+      avatar.replaceChildren(image);
+    } catch (error) { /* Keep the initials fallback if the secure preview is unavailable. */ }
   }
   function renderDocs() {
     const root=$("#gdrMiDocs");if(!root)return;
@@ -190,8 +201,8 @@
     if(input.checked&&!window.confirm("Allow your current Owner to view this document for this active tenancy? You can turn this off later.")){input.checked=false;return;}
     input.disabled=true;
     try{
-      const r=await db().from("gdr_private_documents").update({share_with_owner:input.checked}).eq("id",row.id).select("id").maybeSingle();
-      if(r.error||!r.data?.id)throw r.error||new Error("Sharing preference could not be saved.");
+      const r=await db().rpc("renter_set_document_owner_sharing",{p_document_id:row.id,p_share_with_owner:input.checked});
+      if(r.error||r.data!==true)throw r.error||new Error("Sharing preference could not be saved.");
       await reloadOwnDocs();say($("#gdrMiMessage"),input.checked?"Sharing enabled for your current Owner.":"Sharing turned off.",false);
     }catch(e){input.checked=!input.checked;input.disabled=false;say($("#gdrMiMessage"),e.message||"Could not update sharing.",true);}
   }
