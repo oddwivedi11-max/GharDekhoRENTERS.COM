@@ -38,7 +38,7 @@ test("PG bed status is updated before the occupancy insert lifecycle trigger run
 });
 
 test("Releasing a PG renter targets only the selected occupancy and restores one bed",()=>{
- assert.match(manualRenterMigration,/public\.owner_release_current_renter\(\s*p_occupancy_id uuid\)/);
+ assert.match(manualRenterMigration,/public\.owner_release_current_renter\(\s*p_occupancy_id uuid\s*\)/);
  assert.match(manualRenterMigration,/where po\.id = p_occupancy_id[\s\S]*?po\.released_at is null/);
  assert.match(manualRenterMigration,/available_beds = least\([\s\S]*?\+ 1/);
  assert.match(page,/rpc\("owner_release_current_renter",\{p_occupancy_id:row\.id\}\)/);
