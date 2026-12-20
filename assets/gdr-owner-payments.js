@@ -5,7 +5,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const money=v=>"₹"+new Intl.NumberFormat("en-IN",{maximumFractionDigits:2}).format(Number(v||0));
 const client=()=>window.__gdrSupabaseClient||window.supabaseClient||null;
 const qrUrl=path=>String(path||"").indexOf("http")===0?path:client().storage.from("owner-payment-qr").getPublicUrl(path).data.publicUrl;
-let root=null,owner=null,properties=[],occupancies=[],settings=[],payments=[],charges=[],activeProperty="all",filterStatus="all",search="",tab="overview",busy=false,chargeBusy=false,recordsDisplayLimit=50,proofLoadPromise=null;
+let opening=false,root=null,owner=null,properties=[],occupancies=[],settings=[],payments=[],charges=[],activeProperty="all",filterStatus="all",search="",tab="overview",busy=false,chargeBusy=false,recordsDisplayLimit=50,proofLoadPromise=null;
 function injectButton(){
  // My Payments is already a command-centre tile. Remove the old second launcher.
  const duplicate=$("gdrPaymentsOpen");
@@ -214,8 +214,30 @@ async function verify(id,decision){
  busy=true;try{const r=await client().rpc("owner_verify_rent_payment",{p_payment_id:id,p_decision:decision,p_note:decision==="paid"?"Payment verified by owner":note});if(r.error)throw r.error;notice(decision==="paid"?"Payment marked as received.":"Payment rejected with reason.");await load();render();}catch(e){notice(e.message||"Could not update payment status.",true);}finally{busy=false;}
 }
 async function open(){
- ensurePage();root.classList.add("open");document.body.classList.add("gdr-pay-lock");tab="overview";recordsDisplayLimit=50;notice("");
- try{await load();render();}catch(e){$("gdrPayContent").innerHTML='<div class="gdr-pay-empty"><b>Payment dashboard could not load</b><small>'+esc(e.message)+'</small><button class="gdr-pay-primary" id="gdrPayRetry">Try again</button></div>';$("gdrPayRetry")?.addEventListener("click",open);}
+ if(opening)return;
+ opening=true;
+ try{
+  ensurePage();
+  root.classList.add("open");
+  root.setAttribute("aria-busy","true");
+  document.body.classList.add("gdr-pay-lock");
+  tab="overview";
+  recordsDisplayLimit=50;
+  notice("");
+  try{
+   await load();
+   // A slow request may finish after the owner closes the workspace.
+   // Keep the closed view untouched rather than repainting it in the background.
+   if(root?.classList.contains("open"))render();
+  }catch(e){
+   if(!root?.classList.contains("open"))return;
+   $("gdrPayContent").innerHTML='<div class="gdr-pay-empty"><b>Payment dashboard could not load</b><small>'+esc(e.message)+'</small><button class="gdr-pay-primary" id="gdrPayRetry">Try again</button></div>';
+   $("gdrPayRetry")?.addEventListener("click",open);
+  }
+ }finally{
+  opening=false;
+  root?.removeAttribute("aria-busy");
+ }
 }
 function close(){if(root)root.classList.remove("open");document.body.classList.remove("gdr-pay-lock");const dash=$("ownerDashboard");if(dash&&dash.isConnected)requestAnimationFrame(()=>dash.scrollIntoView({behavior:"smooth",block:"start"}));}
 function injectButton(){

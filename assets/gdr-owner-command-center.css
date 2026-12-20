@@ -1055,3 +1055,36 @@ html:has(#ownerDashboard),body:has(#ownerDashboard){min-height:100%;height:auto;
   font-size:9px!important;line-height:1.2!important;
  }
 }
+
+
+/* Shared Owner button ergonomics: preserve each module's existing size and palette. */
+:where(#ownerDashboard,#gdrOwnerCurrentRentersPage,#gdrOwnerRenterPage,#gdrPaymentsPage,#gdrPropertyStudioMount)
+ :is(button,[role="button"],input[type="button"],input[type="submit"]){
+ -webkit-tap-highlight-color:transparent;
+ touch-action:manipulation;
+}
+:where(#ownerDashboard,#gdrOwnerCurrentRentersPage,#gdrOwnerRenterPage,#gdrPaymentsPage,#gdrPropertyStudioMount)
+ :is(button,[role="button"],input[type="button"],input[type="submit"]):focus-visible{
+ outline:3px solid #5a936f!important;
+ outline-offset:3px!important;
+}
+:where(#ownerDashboard,#gdrOwnerCurrentRentersPage,#gdrOwnerRenterPage,#gdrPaymentsPage,#gdrPropertyStudioMount)
+ :is(button,input[type="button"],input[type="submit"]):disabled,
+:where(#ownerDashboard,#gdrOwnerCurrentRentersPage,#gdrOwnerRenterPage,#gdrPaymentsPage,#gdrPropertyStudioMount)
+ [role="button"][aria-disabled="true"]{
+ cursor:not-allowed!important;
+ opacity:.62!important;
+ filter:saturate(.75);
+}
+@media(hover:hover) and (pointer:fine){
+ :where(#ownerDashboard,#gdrOwnerCurrentRentersPage,#gdrOwnerRenterPage,#gdrPaymentsPage,#gdrPropertyStudioMount)
+  :is(button,input[type="button"],input[type="submit"]):not(:disabled):hover{
+  filter:brightness(1.025);
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ :where(#ownerDashboard,#gdrOwnerCurrentRentersPage,#gdrOwnerRenterPage,#gdrPaymentsPage,#gdrPropertyStudioMount)
+  :is(button,[role="button"],input[type="button"],input[type="submit"]){
+  transition:none!important;
+ }
+}

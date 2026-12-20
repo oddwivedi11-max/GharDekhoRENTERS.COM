@@ -241,10 +241,10 @@ test("Owner inventory loading, empty and error states are implemented with respo
 });
 
 test("Owner dashboard stylesheet cache version is synchronized with the Cloudflare deployment verifier",()=>{
- assert.match(controller,/gdr-owner-command-center\.css\?v=20261213-direct-owner-contact1/);
+ assert.match(controller,/gdr-owner-command-center\.css\?v=20261220-owner-button-polish1/);
  assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix/);
- assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix\.js\?v=20261213-direct-owner-contact1/);
- assert.match(newWorkflowSource,/gdr-owner-command-center\.css\?v=20261213-direct-owner-contact1/);
+ assert.match(newWorkflowSource,/gdr-owner-command-center-hotfix\.js\?v=20261220-owner-button-polish1/);
+ assert.match(newWorkflowSource,/gdr-owner-command-center\.css\?v=20261220-owner-button-polish1/);
 });
 
 test("Owner property filter does not leave a blank dashed placeholder in the normal inventory view",()=>{
@@ -258,4 +258,28 @@ test("Vacancy status is compact and owner rent does not duplicate the monthly su
  assert.match(ownerCss,/owner-occupancy-inline \.gd-live-occupancy-label\{/);
  assert.match(core,/formatRent\(property\.rent\) \+ '<\/strong>'/);
  assert.doesNotMatch(core,/formatRent\(property\.rent\) \+ '<small>\/month<\/small>'/);
+});
+
+
+test("Owner payment workspace blocks overlapping opens and does not repaint after close",()=>{
+ const start=payments.indexOf("async function open(){");
+ const end=payments.indexOf("\\nfunction close(){",start);
+ assert.ok(start>=0&&end>start,"payment open handler must exist");
+ const open=payments.slice(start,end);
+ assert.match(open,/if\\(opening\\)return/);
+ assert.match(open,/opening=true/);
+ assert.match(open,/setAttribute\\("aria-busy","true"\\)/);
+ assert.match(open,/if\\(root\\?\\.classList\\.contains\\("open"\\)\\)render\\(\\)/);
+ assert.match(open,/if\\(!root\\?\\.classList\\.contains\\("open"\\)\\)return/);
+ assert.match(open,/finally\\{[\\s\\S]*?opening=false;[\\s\\S]*?removeAttribute\\("aria-busy"\\)/);
+});
+
+test("Owner workspace buttons retain their layouts while gaining touch and keyboard feedback",()=>{
+ for(const selector of ["#ownerDashboard","#gdrOwnerCurrentRentersPage","#gdrOwnerRenterPage","#gdrPaymentsPage","#gdrPropertyStudioMount"]){
+  assert.ok(ownerCss.includes(selector),selector);
+ }
+ assert.match(ownerCss,/touch-action:manipulation/);
+ assert.match(ownerCss,/focus-visible/);
+ assert.match(ownerCss,/aria-disabled="true"/);
+ assert.match(ownerCss,/prefers-reduced-motion:reduce/);
 });
