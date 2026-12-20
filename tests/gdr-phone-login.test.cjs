@@ -72,3 +72,12 @@ test("Each owner can register another listing under the same account with a fres
   assert.match(studio, /state.submissionId=uuid()/);
   assert.match(studio, /owner_publish_property_studio/);
 });
+
+test("Phone-login CORS preflight returns a bodyless 204 response", () => {
+  const preflightStart = edge.indexOf('if (req.method === "OPTIONS")');
+  const preflightEnd = edge.indexOf('if (req.method !== "POST")', preflightStart);
+  assert.ok(preflightStart >= 0 && preflightEnd > preflightStart, "OPTIONS handler exists before the POST handler");
+  const preflight = edge.slice(preflightStart, preflightEnd);
+  assert.match(preflight, /new Response\\(null,\\s*\\{\\s*status:\\s*204/);
+  assert.doesNotMatch(preflight, /new Response\\(["']ok["'],\\s*\\{\\s*status:\\s*204/);
+});

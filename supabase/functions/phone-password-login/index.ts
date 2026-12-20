@@ -62,7 +62,7 @@ Deno.serve(async (req: Request) => {
     if (origin && !allowedOrigins.has(origin)) {
       return new Response("Forbidden", { status: 403, headers: responseHeaders(null) });
     }
-    return new Response("ok", { status: 204, headers: responseHeaders(origin) });
+    return new Response(null, { status: 204, headers: responseHeaders(origin) });
   }
 
   if (req.method !== "POST") {
