@@ -24,23 +24,23 @@ test("Owner can add an external renter without creating a GDR user or visit requ
  assert.match(manualRenterMigration,/v_owner_id/);
  assert.match(manualRenterMigration,/grant execute on function public\.owner_add_manual_renter[\s\S]*?to authenticated/i);
  assert.match(currentRenters,/id="gdrOcrAddRenter"/);
- assert.match(currentRenters,/no GDR account or login required/i);
+ assert.match(currentRenters,/do not need a GDR account or login/i);
  assert.match(currentRenters,/rpc\("owner_add_manual_renter"/);
  assert.match(currentRenters,/p_renter_phone: phone \|\| null/);
- assert.match(renterPage,/EXTERNAL RENTER/);
+ assert.match(page,/EXTERNAL RENTER/);
 });
 
 test("PG bed status is updated before the occupancy insert lifecycle trigger runs",()=>{
  const insertAt=bedOrderMigration.indexOf("insert into public.property_occupancies");
  const decrementAt=bedOrderMigration.indexOf("set available_beds = greatest");
  assert.ok(decrementAt>=0&&insertAt>decrementAt);
- assert.match(bedOrderMigration,/owner_release_current_renter/);
+ assert.match(manualRenterMigration,/owner_release_current_renter/);
 });
 
 test("Releasing a PG renter targets only the selected occupancy and restores one bed",()=>{
  assert.match(manualRenterMigration,/owner_release_current_renter\(\s*p_occupancy_id uuid\)/);
  assert.match(manualRenterMigration,/where po\.id = p_occupancy_id[\s\S]*?po\.released_at is null/);
  assert.match(manualRenterMigration,/available_beds = least\([\s\S]*?\+ 1/);
- assert.match(renterPage,/rpc\("owner_release_current_renter",\{p_occupancy_id:row\.id\}\)/);
- assert.doesNotMatch(renterPage,/rpc\("release_property_occupancy"/);
+ assert.match(page,/rpc\("owner_release_current_renter",\{p_occupancy_id:row\.id\}\)/);
+ assert.doesNotMatch(page,/rpc\("release_property_occupancy"/);
 });
