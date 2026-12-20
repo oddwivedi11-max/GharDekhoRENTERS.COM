@@ -78,6 +78,6 @@ test("Phone-login CORS preflight returns a bodyless 204 response", () => {
   const preflightEnd = edge.indexOf('if (req.method !== "POST")', preflightStart);
   assert.ok(preflightStart >= 0 && preflightEnd > preflightStart, "OPTIONS handler exists before the POST handler");
   const preflight = edge.slice(preflightStart, preflightEnd);
-  assert.match(preflight, /new Response\\(null,\\s*\\{\\s*status:\\s*204/);
-  assert.doesNotMatch(preflight, /new Response\\(["']ok["'],\\s*\\{\\s*status:\\s*204/);
+  assert.ok(preflight.includes('return new Response(null, { status: 204, headers: responseHeaders(origin) });'));
+  assert.ok(!preflight.includes('return new Response("ok", { status: 204'), "204 responses must not contain a body");
 });
