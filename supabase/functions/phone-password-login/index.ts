@@ -81,9 +81,12 @@ Deno.serve(async (req: Request) => {
   }
 
   const phone = canonicalIndianPhone(payload.phone);
+  const selectedRole = payload.role === "owner"
+    ? "owner"
+    : (payload.role === "renter" || payload.role === "tenant" ? "tenant" : null);
   const password = typeof payload.password === "string" ? payload.password : "";
 
-  if (!phone || password.length < 8 || password.length > 128) {
+  if (!phone || !selectedRole || password.length < 8 || password.length > 128) {
     return jsonResponse(401, { error: "Incorrect phone number or password." }, origin);
   }
 
@@ -104,13 +107,15 @@ Deno.serve(async (req: Request) => {
   });
 
   try {
-    // public.users.phone is account-scoped and normally unique. We deliberately
-    // require exactly one match so legacy duplicate-phone accounts can never
-    // sign into an arbitrary profile or another person's owner dashboard.
-    const { data: matches, error: lookupError } = await adminClient
+    // A phone may identify one primary Renter profile and one primary Owner
+    // profile. Resolve against the role explicitly selected on the login form.
+    // Prefer the exact primary role; use a secondary roles[] membership only
+    // when no exact primary-role profile exists (legacy dual-role accounts).
+    const { data: primaryMatches, error: lookupError } = await adminClient
       .from("users")
       .select("email")
       .eq("phone", phone)
+      .eq("role", selectedRole)
       .limit(2);
 
     if (lookupError) {
@@ -118,7 +123,28 @@ Deno.serve(async (req: Request) => {
       return jsonResponse(503, { error: "Phone login is temporarily unavailable. Use your registered email or try again later." }, origin);
     }
 
-    const match = Array.isArray(matches) && matches.length === 1 ? matches[0] : null;
+    let match = Array.isArray(primaryMatches) && primaryMatches.length === 1
+      ? primaryMatches[0]
+      : null;
+    const ambiguousPrimaryMatch = Array.isArray(primaryMatches) && primaryMatches.length > 1;
+
+    if (!match && !ambiguousPrimaryMatch && Array.isArray(primaryMatches) && primaryMatches.length === 0) {
+      const { data: roleMatches, error: roleLookupError } = await adminClient
+        .from("users")
+        .select("email")
+        .eq("phone", phone)
+        .contains("roles", [selectedRole])
+        .limit(2);
+
+      if (roleLookupError) {
+        console.error("Phone login role lookup failed.");
+        return jsonResponse(503, { error: "Phone login is temporarily unavailable. Use your registered email or try again later." }, origin);
+      }
+      match = Array.isArray(roleMatches) && roleMatches.length === 1
+        ? roleMatches[0]
+        : null;
+    }
+
     const email = typeof match?.email === "string" ? match.email.trim().toLowerCase() : "";
 
     if (!email) {

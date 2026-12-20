@@ -72,6 +72,7 @@ test("password login authenticates with email and password and retries profile l
   const source = functionSource("async function loginUser()", "// Keep auth actions available");
   assert.match(source, /signInWithPassword\(\{ email, password \}\)/);
   assert.match(source, /functions\.invoke\("phone-password-login"/);
+  assert.match(source, /body:\s*\{\s*phone:\s*loginPhone,\s*password,\s*role:\s*selectedLoginRole\s*\}/);
   assert.match(source, /auth\.setSession\(\{/);
   assert.match(source, /const isPhoneLogin/);
   assert.equal((source.match(/loadOwnProfileWithRetry\(\)/g) || []).length, 2);

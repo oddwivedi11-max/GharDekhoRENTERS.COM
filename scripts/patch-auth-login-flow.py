@@ -122,8 +122,8 @@ replace_function(
             ? "Create your Owner profile, then list your property after signing in."
             : "Create your Renter profile to discover homes, save favourites and request visits.";
         if (hint) hint.textContent = selectedRole === "owner"
-            ? "Owner selected. Enter your name, email, Indian mobile number and password to create your Owner account."
-            : "Renter selected. Enter your name, email, Indian mobile number and password to create your Renter account.";
+            ? "Owner selected. Enter your details. The same mobile number can also be used for one Renter account."
+            : "Renter selected. Enter your details. The same mobile number can also be used for one Owner account.";
     } else {
         if (title) title.textContent = selectedRole === "owner" ? "Welcome back, Owner" : "Welcome back, Renter";
         if (intro) intro.textContent = selectedRole === "owner"
@@ -418,7 +418,7 @@ login_block = replace_login_once(
         if (isPhoneLogin) {
             const phoneResult = await withAuthTimeout(
                 supabaseClient.functions.invoke("phone-password-login", {
-                    body: { phone: loginPhone, password }
+                    body: { phone: loginPhone, password, role: selectedLoginRole }
                 }),
                 "Phone login request",
                 15000

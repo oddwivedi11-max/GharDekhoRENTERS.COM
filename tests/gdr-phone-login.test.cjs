@@ -9,7 +9,7 @@ const core = read("assets/gdr-main-core.js");
 const patcher = read("scripts/patch-auth-login-flow.py");
 const html = read("index.html");
 const edge = read("supabase/functions/phone-password-login/index.ts");
-const migration = read("supabase/migrations/20261213132500_owner_phone_login_multi_property_support.sql");
+const migration = read("supabase/migrations/20261220120000_allow_owner_renter_shared_phone.sql");
 const functionConfig = read("supabase/config.toml");
 const studio = read("assets/gdr-property-studio.js");
 
@@ -27,9 +27,12 @@ test("Login accepts a registered email or Indian phone number and restores the n
   assert.match(patcher, /auth\.setSession\(\{/);
 });
 
-test("Phone-login endpoint requires exactly one account match and never reveals the matched email", () => {
-  assert.match(edge, /\.from\("users"\)[\s\S]*?\.select\("email"\)[\s\S]*?\.eq\("phone", phone\)[\s\S]*?\.limit\(2\)/);
-  assert.match(edge, /matches\.length === 1/);
+test("Phone-login endpoint resolves the selected account type and never reveals the matched email", () => {
+  assert.match(edge, /payload\.role === "owner"/);
+  assert.match(edge, /\.eq\("phone", phone\)[\s\S]*?\.eq\("role", selectedRole\)[\s\S]*?\.limit\(2\)/);
+  assert.match(edge, /\.contains\("roles", \[selectedRole\]\)/);
+  assert.match(edge, /primaryMatches\.length === 1/);
+  assert.match(edge, /roleMatches\.length === 1/);
   assert.match(edge, /phone-login-unavailable@ghardekho\.invalid/);
   assert.match(edge, /Incorrect phone number or password/);
   assert.match(edge, /authClient\.auth\.signInWithPassword\(\{ email, password \}\)/);
@@ -55,12 +58,13 @@ test("Phone-login endpoint normalizes Indian numbers and limits browser origins"
   assert.match(edge, /SUPABASE_ANON_KEY/);
 });
 
-test("Phone uniqueness is serialized at account level without deleting or constraining legacy duplicate rows", () => {
+test("The same phone can be shared across one Renter and one Owner profile, but not duplicated within one type", () => {
   assert.match(migration, /pg_advisory_xact_lock\(hashtextextended\(v_phone, 0\)\)/);
-  assert.match(migration, /create index if not exists users_phone_lookup_idx/);
-  assert.doesNotMatch(migration, /create unique index[^;]*users_phone/i);
   assert.match(migration, /u\.phone = v_phone/);
   assert.match(migration, /u\.id <> new\.id/);
+  assert.match(migration, /lower\(coalesce\(u\.role::text, ''\)\) = v_primary_role/);
+  assert.match(migration, /The same phone may be used once for an Owner account and once for a Renter account/);
+  assert.doesNotMatch(migration, /create unique index[^;]*users_phone/i);
   assert.doesNotMatch(migration, /delete from public\.users|delete from auth\.users|truncate/i);
 });
 
@@ -71,6 +75,12 @@ test("Each owner can register another listing under the same account with a fres
   assert.match(studio, /function resetNewListing\(preserveDraft\)/);
   assert.match(studio, /state.submissionId=uuid()/);
   assert.match(studio, /owner_publish_property_studio/);
+});
+
+test("Signup clearly explains that one phone can be used for both account types", () => {
+  assert.match(core, /One Owner and one Renter account can share a number/);
+  assert.match(core, /same mobile number can also be used for one Renter account/);
+  assert.match(core, /same mobile number can also be used for one Owner account/);
 });
 
 test("Phone-login CORS preflight returns a bodyless 204 response", () => {

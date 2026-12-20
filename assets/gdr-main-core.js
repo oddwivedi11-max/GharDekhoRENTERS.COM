@@ -287,8 +287,8 @@ function applyLoginRolePresentation(role){
             ? "Create your Owner profile, then list your property after signing in."
             : "Create your Renter profile to discover homes, save favourites and contact owners directly.";
         if (hint) hint.textContent = selectedRole === "owner"
-            ? "Owner selected. Enter your name, email, Indian mobile number and password to create your Owner account."
-            : "Renter selected. Enter your name, email, Indian mobile number and password to create your Renter account.";
+            ? "Owner selected. Enter your details. The same mobile number can also be used for one Renter account."
+            : "Renter selected. Enter your details. The same mobile number can also be used for one Owner account.";
     } else {
         if (title) title.textContent = selectedRole === "owner" ? "Welcome back, Owner" : "Welcome back, Renter";
         if (intro) intro.textContent = selectedRole === "owner"
@@ -789,8 +789,11 @@ function normalizePhone(value) {
             if (message.includes("invalid login credentials")) {
                 return "Incorrect email or password.";
             }
-            if (message.includes("user already registered") || message.includes("email address already exists") || message.includes("email_exists") || message.includes("already registered with another ghardekho account") || message.includes("phone number is already registered")) {
-                return "We couldn't complete that request. If you already have an account, try logging in or resetting your password.";
+            if (message.includes("phone number is already registered")) {
+                return "This mobile number already has an account of the selected type. One Owner and one Renter account can share a number, but a second account of the same type cannot. Select the other account type or log in to the existing account.";
+            }
+            if (message.includes("user already registered") || message.includes("email address already exists") || message.includes("email_exists") || message.includes("already registered with another ghardekho account")) {
+                return "This email already has an account. Choose Login or Forgot password, or use a different email for the other account type.";
             }
             if (message.includes("signup_disabled")) {
                 return "New account creation is currently disabled in Supabase Authentication. Please enable Allow new users to sign up.";
@@ -1815,10 +1818,14 @@ async function signupUser() {
         if (error) {
             console.error("Signup error:", error);
             const signupErrorText = String(error?.message || "").toLowerCase();
-            if (signupErrorText.includes("phone number is already registered") || signupErrorText.includes("already registered with another ghardekho account") || signupErrorText.includes("already registered") || signupErrorText.includes("email address already exists") || signupErrorText.includes("email_exists")) {
+            if (signupErrorText.includes("phone number is already registered")) {
+                authMessage.textContent = "This mobile number already has an account of the selected type. You can use the same number once for the other account type (Owner or Renter), but not for a second account of the same type.";
+                return;
+            }
+            if (signupErrorText.includes("already registered with another ghardekho account") || signupErrorText.includes("already registered") || signupErrorText.includes("email address already exists") || signupErrorText.includes("email_exists")) {
                 authMessage.textContent = selectedRole === "owner"
-                    ? "This email already has an account. Choose Login. If it is your Renter account, sign in and use List a Property → Enable Owner access. You do not need a second account."
-                    : "This email or phone is already registered. Choose Login or Forgot password to access your existing account.";
+                    ? "This email already has an account. Choose Login, or use a different email to create a separate Owner account with your existing Renter mobile number."
+                    : "This email already has an account. Choose Login or Forgot password to access it.";
                 return;
             }
             authMessage.textContent = getFriendlyAuthError(error);
@@ -2009,7 +2016,7 @@ async function loginUser() {
         if (isPhoneLogin) {
             const phoneResult = await withAuthTimeout(
                 supabaseClient.functions.invoke("phone-password-login", {
-                    body: { phone: loginPhone, password }
+                    body: { phone: loginPhone, password, role: selectedLoginRole }
                 }),
                 "Phone login request",
                 15000
