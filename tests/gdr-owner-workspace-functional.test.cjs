@@ -263,7 +263,7 @@ test("Vacancy status is compact and owner rent does not duplicate the monthly su
 
 test("Owner payment workspace blocks overlapping opens and does not repaint after close",()=>{
  const start=payments.indexOf("async function open(){");
- const end=payments.indexOf("\\nfunction close(){",start);
+ const end=payments.indexOf("function close(){",start);
  assert.ok(start>=0&&end>start,"payment open handler must exist");
  const open=payments.slice(start,end);
  assert.ok(open.includes("if(opening)return"));
