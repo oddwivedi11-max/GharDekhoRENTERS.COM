@@ -6,6 +6,7 @@ const root = path.join(__dirname, "..");
 const ui = fs.readFileSync(path.join(root, "assets", "gdr-my-info.js"), "utf8");
 const migration = fs.readFileSync(path.join(root, "supabase", "migrations", "20261220180000_gdr_optional_private_identity_documents.sql"), "utf8");
 const securityFix = fs.readFileSync(path.join(root, "supabase", "migrations", "20261220181500_gdr_lock_document_review_to_admin.sql"), "utf8");
+const pathConsentFix = fs.readFileSync(path.join(root, "supabase", "migrations", "20261220182000_gdr_harden_document_paths_and_external_consent.sql"), "utf8");
 const index = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const ownerRenter = fs.readFileSync(path.join(root, "assets", "gdr-owner-renter-page.js"), "utf8");
 
@@ -61,6 +62,10 @@ test("Admin review is limited to existing Owners and Renters panels", () => {
   assert.match(ui, /data-mi-admin-save/);
   assert.match(migration, /public\.is_ghardekho_admin\(\)/);
   assert.match(migration, /grant update \(review_status, reviewed_by, reviewed_at, review_note\)/i);
+  assert.match(pathConsentFix, /split_part\(storage_path, '\/', 1\)/);
+  assert.match(pathConsentFix, /gdr_private_documents_external_consent_required/);
+  assert.match(pathConsentFix, /new.account_role = 'external_renter'/);
+
   assert.match(securityFix, /create policy gdr_private_documents_update_admin_only/i);
   assert.match(securityFix, /public\.is_ghardekho_admin\(\)/);
   assert.match(securityFix, /revoke update \(share_with_owner\)/i);

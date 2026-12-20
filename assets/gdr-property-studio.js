@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VERSION="20261213-owner-phone-multi-listing1";
+const VERSION="20261219-location-resilience1";
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const state={
