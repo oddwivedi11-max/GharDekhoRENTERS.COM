@@ -31,7 +31,8 @@ test("move-out notice does not release a tenancy and automatically syncs verifie
 });
 
 test("owner still has an explicit action to confirm and release a renter", () => {
-  assert.match(owner, /release_property_occupancy/);
+  assert.match(owner, /owner_release_current_renter/);
+  assert.doesNotMatch(owner, /release_property_occupancy/);
   assert.match(owner, /Release this renter and mark the property available again/);
 });
 
