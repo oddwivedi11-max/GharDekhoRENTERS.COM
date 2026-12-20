@@ -112,7 +112,7 @@
     const rent=Number(p.rent||0);
     page.innerHTML=`<div class="gdr-rp-shell">
       <div class="gdr-rp-top"><button class="gdr-rp-back" type="button" data-rp-back>← Back to Current Renters</button><div><div class="gdr-rp-eyebrow">OWNER WORKSPACE</div><div style="font-weight:900">Renter profile</div></div></div>
-      <header class="gdr-rp-hero"><div class="gdr-rp-avatar">${esc((row.renter_name||"R").trim().charAt(0).toUpperCase())}</div><div style="min-width:0;flex:1"><div class="gdr-rp-eyebrow">ACTIVE TENANCY</div><h1>${esc(row.renter_name||"Renter")}</h1><p>${esc(p.title||p.name||"Rental property")} · ${esc(p.address||p.location||"Address not available")}</p></div><span class="gdr-rp-status">● Active</span></header>
+      <header class="gdr-rp-hero"><div class="gdr-rp-avatar">${esc((row.renter_name||"R").trim().charAt(0).toUpperCase())}</div><div style="min-width:0;flex:1"><div class="gdr-rp-eyebrow">${row.renter_id ? "GDR-LINKED RENTER" : "EXTERNAL RENTER · NO GDR ACCOUNT REQUIRED"}</div><h1>${esc(row.renter_name||"Renter")}</h1><p>${esc(p.title||p.name||"Rental property")} · ${esc(p.address||p.location||"Address not available")}</p></div><span class="gdr-rp-status">● Active</span></header>
       <div class="gdr-rp-grid">
         <section class="gdr-rp-card"><h2>Rental timeline</h2>
           <div class="gdr-rp-stat"><span>Move-in date</span><strong>${esc(startText)}</strong></div>
@@ -279,7 +279,7 @@
     if(!confirm("Release this renter and mark the property available again?"))return;
     try{
       const c=client();if(!c)throw new Error("Account service is unavailable.");
-      const r=await c.rpc("release_property_occupancy",{p_property_id:row.property_id});
+      const r=await c.rpc("owner_release_current_renter",{p_occupancy_id:row.id});
       if(r.error)throw r.error;
       back();await Promise.allSettled([window.loadOwnerProperties?.(),window.loadOwnerVisits?.()]);
     }catch(error){console.error("[GharDekho] renter release failed",error);message(error.message||"Unable to release this renter.");}

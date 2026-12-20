@@ -95,8 +95,8 @@ jobs:
               ("gdr-owner-payments.js", "20261211-owner-payment-submit-return1"),
               ("gdr-owner-payments.css", "20261211-payment-mobile-layout2"),
               ("gdr-owner-command-center-hotfix.js", "20261220-owner-button-polish1"),
-              ("gdr-owner-renter-page.js", "20261114-renter-detail-route1"),
-              ("gdr-owner-current-renters-dashboard.js", "20261114-current-renters-mount1"),
+              ("gdr-owner-renter-page.js", "20261220-owner-manual-renter1"),
+              ("gdr-owner-current-renters-dashboard.js", "20261220-owner-manual-renter1"),
               ("gdr-map-experience.js", "20261219-location-resilience1"),
               ("gdr-map-experience.css", "20261218-map-preview-close1"),
               ("gdr-location-config.js", "20261220-owner-button-polish1"),
@@ -661,7 +661,7 @@ jobs:
           grep -q 'gdr-owner-command-center-hotfix.js?v=20261220-owner-button-polish1' /tmp/gdr-live-root.html || grep -q 'gdr-owner-command-center-hotfix.js?v=20261220-owner-button-polish1' /tmp/gdr-live-login.html || grep -q 'gdr-owner-command-center-hotfix.js?v=20261220-owner-button-polish1' /tmp/gdr-live-index.html
           grep -q 'gdr-owner-renter-page.js' /tmp/gdr-live-root.html || grep -q 'gdr-owner-renter-page.js' /tmp/gdr-live-login.html || grep -q 'gdr-owner-renter-page.js' /tmp/gdr-live-index.html
           grep -q 'gdr-owner-payments.js?v=20261211-owner-payment-submit-return1' /tmp/gdr-live-root.html || grep -q 'gdr-owner-payments.js?v=20261211-owner-payment-submit-return1' /tmp/gdr-live-login.html || grep -q 'gdr-owner-payments.js?v=20261211-owner-payment-submit-return1' /tmp/gdr-live-index.html
-          grep -q 'gdr-owner-current-renters-dashboard.js?v=20261114-current-renters-mount1' /tmp/gdr-live-root.html || grep -q 'gdr-owner-current-renters-dashboard.js?v=20261114-current-renters-mount1' /tmp/gdr-live-login.html || grep -q 'gdr-owner-current-renters-dashboard.js?v=20261114-current-renters-mount1' /tmp/gdr-live-index.html
+          grep -q 'gdr-owner-current-renters-dashboard.js?v=20261220-owner-manual-renter1' /tmp/gdr-live-root.html || grep -q 'gdr-owner-current-renters-dashboard.js?v=20261220-owner-manual-renter1' /tmp/gdr-live-login.html || grep -q 'gdr-owner-current-renters-dashboard.js?v=20261220-owner-manual-renter1' /tmp/gdr-live-index.html
           grep -q 'gdr-owner-payments.css?v=20261211-payment-mobile-layout2' /tmp/gdr-live-root.html || grep -q 'gdr-owner-payments.css?v=20261211-payment-mobile-layout2' /tmp/gdr-live-login.html || grep -q 'gdr-owner-payments.css?v=20261211-payment-mobile-layout2' /tmp/gdr-live-index.html
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-command-center-hotfix.js?v=20261220-owner-button-polish1" -o /tmp/gdr-owner-command-center-hotfix.js
           grep -q 'function setTextIfChanged' /tmp/gdr-owner-command-center-hotfix.js
@@ -673,9 +673,11 @@ jobs:
             exit 1
           fi
           grep -q 'data-gdr-module="nearby"' /tmp/gdr-owner-command-center-hotfix.js && { echo "Duplicate Nearby Homes shortcut still present."; exit 1; } || true
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-renter-page.js?v=20261114-renter-detail-route1" -o /tmp/gdr-owner-renter-page.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-renter-page.js?v=20261220-owner-manual-renter1" -o /tmp/gdr-owner-renter-page.js
           grep -q 'Additional charges could not be loaded' /tmp/gdr-owner-renter-page.js
           grep -q 'gdrPrimaryActionsBound' /tmp/gdr-owner-renter-page.js
+          grep -q 'owner_release_current_renter' /tmp/gdr-owner-renter-page.js
+          grep -q 'EXTERNAL RENTER' /tmp/gdr-owner-renter-page.js
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-payments.js?v=20261211-owner-payment-submit-return1" -o /tmp/gdr-owner-payments.js
           grep -q 'gdrPayAddCharge' /tmp/gdr-owner-payments.js
           grep -q 'async function fetchAllPaymentRows' /tmp/gdr-owner-payments.js
@@ -685,8 +687,10 @@ jobs:
           grep -q 'GDR PAYMENT' /tmp/gdr-owner-payments.js
           if grep -q 'GDR FINANCE / OWNER WORKSPACE' /tmp/gdr-owner-payments.js; then echo 'Redundant finance heading still present'; exit 1; fi
           grep -q 'occupancy_charges' /tmp/gdr-owner-payments.js
-          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-current-renters-dashboard.js?v=20261114-current-renters-mount1" -o /tmp/gdr-owner-current-renters-dashboard.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-current-renters-dashboard.js?v=20261220-owner-manual-renter1" -o /tmp/gdr-owner-current-renters-dashboard.js
           grep -q 'previousBodyOverflow' /tmp/gdr-owner-current-renters-dashboard.js
+          grep -q 'owner_add_manual_renter' /tmp/gdr-owner-current-renters-dashboard.js
+          grep -q 'No GDR account or login was created' /tmp/gdr-owner-current-renters-dashboard.js
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-command-center.css?v=20261220-owner-button-polish1" -o /tmp/gdr-owner-command-center.css
           grep -q "#e8ffb5" /tmp/gdr-owner-command-center.css
           grep -q "gdr-nearby-btn-arrow" /tmp/gdr-owner-command-center.css

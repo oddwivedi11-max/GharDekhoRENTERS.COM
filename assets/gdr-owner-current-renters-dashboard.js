@@ -3,7 +3,7 @@
   const $ = (id, root = document) => root.getElementById(id);
   const money = value => "₹" + new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(Number(value || 0));
   const db = () => window.__gdrSupabaseClient || window.supabaseClient || null;
-  let page = null, occupancySection = null, originalParent = null, originalNext = null, returnScroll = 0, previousBodyOverflow = "", busy = false;
+  let page = null, occupancySection = null, originalParent = null, originalNext = null, returnScroll = 0, previousBodyOverflow = "", busy = false, savingManualRenter = false;
   let currentRenterObserver = null, currentRenterFrame = 0;
   const pendingRenterNodes = new Set();
 
@@ -178,6 +178,244 @@
     return { renters: renters.length, expected, received };
   }
 
+  function localToday() {
+    const date = new Date();
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+
+  function renderWorkspaceStats(data) {
+    const statsNode = $("gdrOcrStats");
+    if (!statsNode) return;
+    statsNode.innerHTML =
+      '<article class="gdr-ocr-stat"><small>ACTIVE RENTERS</small><strong>' + data.renters + '</strong><em>Live occupancy records</em></article>' +
+      '<article class="gdr-ocr-stat"><small>MONTHLY RENT EXPECTED</small><strong>' + money(data.expected) + '</strong><em>Combined base rent for active renters</em></article>' +
+      '<article class="gdr-ocr-stat"><small>RENT RECEIVED THIS MONTH</small><strong>' + (data.received === null ? "—" : money(data.received)) + '</strong><em>' + (data.received === null ? "Receipt summary unavailable" : "Owner-recorded ledger receipts") + '</em></article>';
+    const renterCount = $("gdrOcrSideRenters");
+    const expected = $("gdrOcrSideExpected");
+    if (renterCount) renterCount.textContent = data.renters;
+    if (expected) expected.textContent = money(data.expected);
+  }
+
+  function setManualRenterStatus(message, isError) {
+    const status = $("gdrOcrAddStatus");
+    if (!status) return;
+    status.textContent = message || "";
+    status.className = "gdr-ocr-add-status" + (isError ? " is-error" : " is-success");
+  }
+
+  function manualRenterStyles() {
+    if ($("gdr-owner-manual-renter-style")) return;
+    const style = document.createElement("style");
+    style.id = "gdr-owner-manual-renter-style";
+    style.textContent = [
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-head{align-items:flex-start}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-renter{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 17px;border:1px solid #176b5e;border-radius:13px;background:linear-gradient(180deg,#238474,#176b5e);color:#fff;font-size:13px;font-weight:900;box-shadow:0 4px 0 #0c5148,0 10px 18px rgba(23,107,94,.16);cursor:pointer;touch-action:manipulation}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-renter:active{transform:translateY(2px);box-shadow:0 2px 0 #0c5148}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-renter:focus-visible,#gdrOwnerCurrentRentersPage .gdr-ocr-add-panel button:focus-visible{outline:3px solid #6ba88d;outline-offset:3px}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-panel{display:grid;gap:14px;padding:20px;border:1px solid #d4e5da;border-radius:20px;background:linear-gradient(145deg,#fff,#f3f8f2);box-shadow:0 12px 26px rgba(28,73,49,.07)}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-panel[hidden]{display:none!important}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-panel-head h2{margin:3px 0 5px;color:#173b2b;font-size:20px}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-panel-head p{margin:0;color:#66796d;font-size:12px;line-height:1.5}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-eyebrow{color:#518166;font-size:10px;font-weight:950;letter-spacing:.15em;text-transform:uppercase}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-close{width:40px;min-height:40px;border:1px solid #d4e2d8;border-radius:12px;background:#fff;color:#315b43;font-size:22px;font-weight:800;cursor:pointer}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-form label{display:grid;gap:6px;min-width:0;color:#365747;font-size:12px;font-weight:850}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-form label:first-child{grid-column:1/-1}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-form input,#gdrOwnerCurrentRentersPage .gdr-ocr-add-form select{width:100%;min-width:0;min-height:45px;padding:10px 12px;border:1px solid #d1e0d5;border-radius:11px;background:#fff;color:#203c2b;font:inherit}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-form input:focus,#gdrOwnerCurrentRentersPage .gdr-ocr-add-form select:focus{outline:3px solid rgba(81,129,102,.18);border-color:#619575}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-help{grid-column:1/-1;margin:0;color:#718277;font-size:11px;line-height:1.5}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-status{grid-column:1/-1;min-height:18px;margin:0;color:#326e4c;font-size:12px;font-weight:750}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-status.is-error{color:#b33b35}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-actions button{min-height:44px;padding:0 16px;border:1px solid #d3e0d7;border-radius:11px;background:#fff;color:#3f614c;font-weight:850;cursor:pointer}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-actions button[type=submit]{border-color:#176b5e;background:linear-gradient(180deg,#238474,#176b5e);color:#fff;box-shadow:0 3px 0 #0c5148}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-add-actions button:disabled{opacity:.58;cursor:not-allowed}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-workspace-notice{padding:10px 13px;border:1px solid #d2e5d8;border-radius:11px;background:#eff8f0;color:#27603e;font-size:12px;font-weight:800}",
+      "#gdrOwnerCurrentRentersPage .gdr-ocr-workspace-notice[hidden]{display:none!important}",
+      "@media(max-width:640px){#gdrOwnerCurrentRentersPage .gdr-ocr-head{align-items:stretch;flex-direction:column}#gdrOwnerCurrentRentersPage .gdr-ocr-add-renter{width:100%}#gdrOwnerCurrentRentersPage .gdr-ocr-add-panel{padding:15px}#gdrOwnerCurrentRentersPage .gdr-ocr-add-form{grid-template-columns:1fr}#gdrOwnerCurrentRentersPage .gdr-ocr-add-form label:first-child,#gdrOwnerCurrentRentersPage .gdr-ocr-add-help,#gdrOwnerCurrentRentersPage .gdr-ocr-add-status,#gdrOwnerCurrentRentersPage .gdr-ocr-add-actions{grid-column:1}#gdrOwnerCurrentRentersPage .gdr-ocr-add-actions{display:grid;grid-template-columns:1fr}#gdrOwnerCurrentRentersPage .gdr-ocr-add-actions button{width:100%}}"
+    ].join("\n");
+    document.head.appendChild(style);
+  }
+
+  async function loadManualRenterProperties() {
+    const select = $("gdrOcrAddProperty");
+    const save = $("gdrOcrAddSave");
+    if (!select) return;
+    const client = db();
+    if (!client) {
+      select.innerHTML = '<option value="">Account service unavailable</option>';
+      if (save) save.disabled = true;
+      setManualRenterStatus("Refresh the dashboard and try again.", true);
+      return;
+    }
+    select.innerHTML = '<option value="">Loading your properties…</option>';
+    if (save) save.disabled = true;
+    setManualRenterStatus("Loading properties and availability…", false);
+    try {
+      const auth = await client.auth.getUser();
+      if (auth.error || !auth.data?.user) throw new Error("Please sign in again to add a renter.");
+      const owner = await client.from("owners").select("id").eq("user_id", auth.data.user.id).maybeSingle();
+      if (owner.error || !owner.data?.id) throw new Error("Owner profile could not be found.");
+      const results = await Promise.all([
+        client.from("properties")
+          .select("id,title,name,address,location,rent,listing_type,total_beds,available_beds,status")
+          .eq("owner_id", owner.data.id)
+          .is("deleted_at", null)
+          .order("created_at", {ascending:false}),
+        client.from("property_occupancies")
+          .select("property_id")
+          .eq("owner_id", owner.data.id)
+          .is("released_at", null)
+      ]);
+      if (results[0].error) throw results[0].error;
+      if (results[1].error) throw results[1].error;
+      const properties = Array.isArray(results[0].data) ? results[0].data : [];
+      const activeHomes = new Set((results[1].data || []).map(row => String(row.property_id)));
+      select.replaceChildren(new Option("Choose a property", ""));
+      let availableCount = 0;
+      properties.forEach(property => {
+        const type = String(property.listing_type || "home").toLowerCase();
+        const isHome = type === "home";
+        const beds = Number(property.available_beds || 0);
+        const status = String(property.status || "").toLowerCase();
+        const unavailable = isHome
+          ? activeHomes.has(String(property.id)) || ["occupied", "soon_available"].includes(status)
+          : beds < 1;
+        const title = property.title || property.name || "Rental property";
+        const place = property.address || property.location || "";
+        const typeLabel = isHome ? "Home" : (type === "hostel" ? "Hostel" : "PG");
+        const capacity = isHome ? typeLabel : typeLabel + " · " + beds + "/" + Number(property.total_beds || 0) + " beds available";
+        const rent = property.rent == null ? "" : " · " + money(property.rent) + "/month";
+        const option = new Option(title + (place ? " · " + place : "") + " · " + capacity + rent + (unavailable ? " · Not available" : ""), String(property.id));
+        option.disabled = unavailable;
+        select.add(option);
+        if (!unavailable) availableCount++;
+      });
+      if (!properties.length) {
+        setManualRenterStatus("List a property before adding a renter.", true);
+      } else if (!availableCount) {
+        setManualRenterStatus("No vacant home or PG/Hostel bed is available right now.", true);
+      } else {
+        setManualRenterStatus("This can be any renter—even someone who has never created a GDR account.", false);
+      }
+      if (save) save.disabled = availableCount === 0;
+      const moveIn = $("gdrOcrMoveIn");
+      if (moveIn) {
+        moveIn.max = localToday();
+        if (!moveIn.value) moveIn.value = localToday();
+      }
+      const moveOut = $("gdrOcrExpectedMoveOut");
+      if (moveOut) moveOut.min = moveIn?.value || localToday();
+    } catch (error) {
+      select.replaceChildren(new Option("Could not load properties", ""));
+      if (save) save.disabled = true;
+      setManualRenterStatus(error.message || "Could not load your properties.", true);
+    }
+  }
+
+  function bindManualRenterActions() {
+    const add = $("gdrOcrAddRenter");
+    const panel = $("gdrOcrAddRenterPanel");
+    const form = $("gdrOcrAddForm");
+    if (!add || !panel || !form || add.dataset.gdrBound === "1") return;
+    add.dataset.gdrBound = "1";
+    const hide = () => {
+      panel.hidden = true;
+      add.setAttribute("aria-expanded", "false");
+    };
+    const show = async () => {
+      panel.hidden = false;
+      add.setAttribute("aria-expanded", "true");
+      panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+      await loadManualRenterProperties();
+      $("gdrOcrRenterName")?.focus({preventScroll:true});
+    };
+    add.addEventListener("click", () => {
+      if (panel.hidden) show();
+      else hide();
+    });
+    $("gdrOcrAddCancel")?.addEventListener("click", hide);
+    $("gdrOcrAddClose")?.addEventListener("click", hide);
+    const moveIn = $("gdrOcrMoveIn");
+    const moveOut = $("gdrOcrExpectedMoveOut");
+    moveIn?.addEventListener("change", () => {
+      if (moveOut) moveOut.min = moveIn.value || localToday();
+    });
+    form.addEventListener("submit", saveManualRenter);
+  }
+
+  async function saveManualRenter(event) {
+    event.preventDefault();
+    if (savingManualRenter) return;
+    const form = event.currentTarget;
+    const client = db();
+    if (!client) {
+      setManualRenterStatus("Account service unavailable. Refresh and try again.", true);
+      return;
+    }
+    const propertyId = form.elements.property_id.value;
+    const name = form.elements.renter_name.value.trim();
+    let phone = form.elements.renter_phone.value.replace(/[^0-9]/g, "");
+    const moveIn = form.elements.move_in_date.value || localToday();
+    const moveOut = form.elements.expected_move_out_at.value || null;
+    if (phone.length === 12 && phone.startsWith("91")) phone = phone.slice(-10);
+    if (!propertyId || !name || name.length < 2) {
+      setManualRenterStatus("Choose a property and enter the renter name.", true);
+      return;
+    }
+    if (phone && !/^[6-9][0-9]{9}$/.test(phone)) {
+      setManualRenterStatus("Enter a valid 10-digit Indian mobile number, or leave it blank.", true);
+      return;
+    }
+    if (moveOut && moveOut < moveIn) {
+      setManualRenterStatus("Expected move-out date cannot be earlier than move-in date.", true);
+      return;
+    }
+    const button = $("gdrOcrAddSave");
+    savingManualRenter = true;
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Saving renter…";
+    }
+    setManualRenterStatus("Saving this renter to your private tenancy records…", false);
+    try {
+      const result = await client.rpc("owner_add_manual_renter", {
+        p_property_id: propertyId,
+        p_renter_name: name,
+        p_renter_phone: phone || null,
+        p_move_in_date: moveIn,
+        p_expected_move_out_at: moveOut
+      });
+      if (result.error) throw result.error;
+      panel.hidden = true;
+      add.setAttribute("aria-expanded", "false");
+      form.reset();
+      try {
+        if (typeof window.loadOwnerProperties === "function") {
+          await window.loadOwnerProperties();
+        }
+        renderWorkspaceStats(await stats());
+      } catch (refreshError) {
+        console.warn("[GharDekho] Renter was saved, but the workspace refresh failed", refreshError);
+      }
+      const notice = $("gdrOcrNotice");
+      if (notice) {
+        notice.hidden = false;
+        notice.textContent = "Renter added successfully. No GDR account or login was created for this person.";
+      }
+      setManualRenterStatus("", false);
+    } catch (error) {
+      setManualRenterStatus(error.message || "Could not add this renter. Please try again.", true);
+    } finally {
+      savingManualRenter = false;
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Add renter";
+      }
+    }
+  }
+
   async function open() {
     if (busy) return;
     const section = document.querySelector("#ownerDashboard .owner-occupancy-card");
@@ -185,6 +423,7 @@
     busy = true;
     try {
       styles();
+      manualRenterStyles();
       removeRedundantHeadingIcon();
       returnScroll = window.scrollY;
       previousBodyOverflow = document.body.style.overflow || "";
@@ -192,9 +431,10 @@
         page = document.createElement("section");
         page.id = "gdrOwnerCurrentRentersPage";
         page.setAttribute("aria-label", "Current Renters dashboard");
-        page.innerHTML = '<div class="gdr-ocr-shell"><div class="gdr-ocr-brandbar"><div class="gdr-ocr-brand"><span class="gdr-ocr-brandmark">GDR</span><div><p class="gdr-ocr-brandname">GDR RENTERS</p><p class="gdr-ocr-brandtag">Rental operations / owner console</p></div></div><button type="button" class="gdr-ocr-home" id="gdrOcrHome"><span class="gdr-ocr-home-icon" aria-hidden="true">⌂</span><span>Back to Home</span></button></div><header class="gdr-ocr-head"><div><p class="gdr-ocr-kicker">OWNER WORKSPACE / TENANCY</p><h1 class="gdr-ocr-title">Current Renters</h1><p class="gdr-ocr-subtitle">Your active tenants, rental details and monthly rent overview.</p></div></header><div class="gdr-ocr-stats" id="gdrOcrStats"><article class="gdr-ocr-stat"><small>ACTIVE RENTERS</small><strong>—</strong><em>Loading live records</em></article><article class="gdr-ocr-stat"><small>MONTHLY RENT EXPECTED</small><strong>—</strong><em>Based on active tenancies</em></article><article class="gdr-ocr-stat"><small>RENT RECEIVED THIS MONTH</small><strong>—</strong><em>Owner-recorded receipts only</em></article></div><div class="gdr-ocr-content"><div class="gdr-ocr-list" id="gdrOcrList"></div><aside class="gdr-ocr-side"><section class="gdr-ocr-sidecard"><p class="gdr-ocr-side-kicker">TENANCY SNAPSHOT</p><h2>Portfolio at a glance</h2><strong class="gdr-ocr-side-number" id="gdrOcrSideRenters">—</strong><p>Active rental relationships linked to your owner account.</p><strong class="gdr-ocr-side-number" id="gdrOcrSideExpected">—</strong><p>Combined monthly base rent from active properties.</p></section><section class="gdr-ocr-sidecard"><p class="gdr-ocr-side-kicker">QUICK GUIDE</p><h2>Manage with clarity</h2><p>Open any renter card to view their profile, update contact details, manage additional charges, record partial or full rent receipts, and configure due dates and late-fee rules.</p></section><div class="gdr-ocr-building" aria-hidden="true"></div></aside></div><footer class="gdr-ocr-footer"><span>GDR RENTERS · GHARDEKHO</span><span>OWNER MANAGEMENT SPACE</span></footer></div>';
+        page.innerHTML = '<div class="gdr-ocr-shell"><div class="gdr-ocr-brandbar"><div class="gdr-ocr-brand"><span class="gdr-ocr-brandmark">GDR</span><div><p class="gdr-ocr-brandname">GDR RENTERS</p><p class="gdr-ocr-brandtag">Rental operations / owner console</p></div></div><button type="button" class="gdr-ocr-home" id="gdrOcrHome"><span class="gdr-ocr-home-icon" aria-hidden="true">⌂</span><span>Back to Home</span></button></div><header class="gdr-ocr-head"><div><p class="gdr-ocr-kicker">OWNER WORKSPACE / TENANCY</p><h1 class="gdr-ocr-title">Current Renters</h1><p class="gdr-ocr-subtitle">Your active tenants, rental details and monthly rent overview.</p></div><button type="button" class="gdr-ocr-add-renter" id="gdrOcrAddRenter" aria-expanded="false" aria-controls="gdrOcrAddRenterPanel">＋ Add renter</button></header><section class="gdr-ocr-add-panel" id="gdrOcrAddRenterPanel" hidden><div class="gdr-ocr-add-panel-head"><div><span class="gdr-ocr-add-eyebrow">DIRECT / EXTERNAL TENANCY</span><h2>Add a renter</h2><p>Add anyone renting your property directly. They do not need a GDR account or login.</p></div><button type="button" class="gdr-ocr-add-close" id="gdrOcrAddClose" aria-label="Close add renter form">×</button></div><form id="gdrOcrAddForm" class="gdr-ocr-add-form"><label>Property<select id="gdrOcrAddProperty" name="property_id" required><option value="">Choose a property</option></select></label><label>Renter name<input id="gdrOcrRenterName" name="renter_name" type="text" maxlength="120" required placeholder="Full name"></label><label>Phone number (optional)<input name="renter_phone" type="tel" inputmode="numeric" maxlength="12" placeholder="10-digit mobile number"></label><label>Move-in date<input id="gdrOcrMoveIn" name="move_in_date" type="date" required></label><label>Expected move-out (optional)<input id="gdrOcrExpectedMoveOut" name="expected_move_out_at" type="date"></label><p class="gdr-ocr-add-help">This creates an Owner-managed tenancy record only. It does not create a GDR account for the renter.</p><p id="gdrOcrAddStatus" class="gdr-ocr-add-status" aria-live="polite"></p><div class="gdr-ocr-add-actions"><button type="button" id="gdrOcrAddCancel">Cancel</button><button type="submit" id="gdrOcrAddSave">Add renter</button></div></form></section><div id="gdrOcrNotice" class="gdr-ocr-workspace-notice" role="status" aria-live="polite" hidden></div><div class="gdr-ocr-stats" id="gdrOcrStats"><article class="gdr-ocr-stat"><small>ACTIVE RENTERS</small><strong>—</strong><em>Loading live records</em></article><article class="gdr-ocr-stat"><small>MONTHLY RENT EXPECTED</small><strong>—</strong><em>Based on active tenancies</em></article><article class="gdr-ocr-stat"><small>RENT RECEIVED THIS MONTH</small><strong>—</strong><em>Owner-recorded receipts only</em></article></div><div class="gdr-ocr-content"><div class="gdr-ocr-list" id="gdrOcrList"></div><aside class="gdr-ocr-side"><section class="gdr-ocr-sidecard"><p class="gdr-ocr-side-kicker">TENANCY SNAPSHOT</p><h2>Portfolio at a glance</h2><strong class="gdr-ocr-side-number" id="gdrOcrSideRenters">—</strong><p>Active rental relationships linked to your owner account.</p><strong class="gdr-ocr-side-number" id="gdrOcrSideExpected">—</strong><p>Combined monthly base rent from active properties.</p></section><section class="gdr-ocr-sidecard"><p class="gdr-ocr-side-kicker">QUICK GUIDE</p><h2>Manage with clarity</h2><p>Open any renter card to view their profile, update contact details, manage additional charges, record partial or full rent receipts, and configure due dates and late-fee rules.</p></section><div class="gdr-ocr-building" aria-hidden="true"></div></aside></div><footer class="gdr-ocr-footer"><span>GDR RENTERS · GHARDEKHO</span><span>OWNER MANAGEMENT SPACE</span></footer></div>';
         document.body.appendChild(page);
         $("gdrOcrHome").addEventListener("click", function(event){event.preventDefault();event.stopPropagation();close();});
+        bindManualRenterActions();
       }
       occupancySection = section;
       originalParent = section.parentNode;
@@ -206,15 +446,7 @@
       document.body.classList.add("gdr-current-renters-open");
       document.body.style.overflow = "hidden";
       page.scrollTop = 0;
-      const data = await stats();
-      if ($("gdrOcrStats")) {
-        $("gdrOcrStats").innerHTML =
-          '<article class="gdr-ocr-stat"><small>ACTIVE RENTERS</small><strong>' + data.renters + '</strong><em>Live occupancy records</em></article>' +
-          '<article class="gdr-ocr-stat"><small>MONTHLY RENT EXPECTED</small><strong>' + money(data.expected) + '</strong><em>Combined base rent for active renters</em></article>' +
-          '<article class="gdr-ocr-stat"><small>RENT RECEIVED THIS MONTH</small><strong>' + (data.received === null ? "—" : money(data.received)) + '</strong><em>' + (data.received === null ? "Receipt summary unavailable" : "Owner-recorded ledger receipts") + '</em></article>';
-        $("gdrOcrSideRenters").textContent = data.renters;
-        $("gdrOcrSideExpected").textContent = money(data.expected);
-      }
+      renderWorkspaceStats(await stats());
     } catch (error) {
       console.error("[GharDekho] Current Renters workspace failed to open", error);
       if (page) page.hidden = true;
@@ -238,6 +470,8 @@
       else originalParent.appendChild(occupancySection);
     }
     if (page) { page.hidden = true; page.scrollTop = 0; }
+    const addPanel = $("gdrOcrAddRenterPanel"); if (addPanel) addPanel.hidden = true;
+    const addButton = $("gdrOcrAddRenter"); if (addButton) addButton.setAttribute("aria-expanded", "false");
     document.body.classList.remove("gdr-current-renters-open");
     document.body.style.overflow = previousBodyOverflow;
     requestAnimationFrame(()=>window.scrollTo({ top: returnScroll, behavior: "smooth" }));
