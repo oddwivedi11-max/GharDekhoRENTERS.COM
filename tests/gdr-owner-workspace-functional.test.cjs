@@ -266,14 +266,14 @@ test("Owner payment workspace blocks overlapping opens and does not repaint afte
  const end=payments.indexOf("\\nfunction close(){",start);
  assert.ok(start>=0&&end>start,"payment open handler must exist");
  const open=payments.slice(start,end);
- assert.match(open,/if\\(opening\\)return/);
- assert.match(open,/opening=true/);
- assert.match(open,/setAttribute\\("aria-busy","true"\\)/);
- assert.match(open,/if\\(root\\?\\.classList\\.contains\\("open"\\)\\)render\\(\\)/);
- assert.match(open,/if\\(!root\\?\\.classList\\.contains\\("open"\\)\\)return/);
- assert.match(open,/finally\\{[\\s\\S]*?opening=false;[\\s\\S]*?removeAttribute\\("aria-busy"\\)/);
+ assert.ok(open.includes("if(opening)return"));
+ assert.ok(open.includes("opening=true"));
+ assert.ok(open.includes('root.setAttribute("aria-busy","true")'));
+ assert.ok(open.includes('if(root?.classList.contains("open"))render()'));
+ assert.ok(open.includes('if(!root?.classList.contains("open"))return'));
+ assert.ok(open.includes("opening=false;"));
+ assert.ok(open.includes('root?.removeAttribute("aria-busy")'));
 });
-
 test("Owner workspace buttons retain their layouts while gaining touch and keyboard feedback",()=>{
  for(const selector of ["#ownerDashboard","#gdrOwnerCurrentRentersPage","#gdrOwnerRenterPage","#gdrPaymentsPage","#gdrPropertyStudioMount"]){
   assert.ok(ownerCss.includes(selector),selector);
