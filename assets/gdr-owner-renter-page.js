@@ -177,6 +177,7 @@
     $("gdrRpRelease").addEventListener("click",()=>release(row));
     document.title="Renter profile | GharDekho";
     loadMoveOut(row);loadCharges(row);
+    if(window.GDRMyInfo&&typeof window.GDRMyInfo.attachOwnerRenter==="function")window.GDRMyInfo.attachOwnerRenter(row,page);
   }
   function duration(start){const now=new Date();let m=(now.getFullYear()-start.getFullYear())*12+now.getMonth()-start.getMonth();if(now.getDate()<start.getDate())m--;return m>0?m+" month"+(m===1?"":"s"):Math.max(0,Math.floor((now-start)/86400000))+" days";}
   function message(t){const n=$("gdrRpMessage");if(n)n.textContent=t||"";}

@@ -90,6 +90,7 @@ jobs:
               ("gdr-renter-experience.css", "20261219-compare-clearall-mobile1"),
               ("gdr-renter-account.js", "20261219-account-mobile1"),
               ("gdr-renter-account.css", "20261219-account-mobile1"),
+              ("gdr-my-info.js", "20261220-my-info1"),
               ("gdr-admin-command-center.js", "20261211-disable-renter-report-launcher2"),
               ("gdr-rental-suite-v2.js", "20261210-report-action-regex-fix1"),
               ("gdr-owner-payments.js", "20261211-owner-payment-submit-return1"),
@@ -169,6 +170,8 @@ jobs:
           node --test tests/gdr-renter-experience.test.cjs
           node --check assets/gdr-renter-account.js
           node --test tests/gdr-renter-account.test.cjs
+          node --check assets/gdr-my-info.js
+          node --test tests/gdr-my-info.test.cjs
           node --check assets/gdr-rental-suite.js
           node --check assets/gdr-owner-command-center-hotfix.js
           node --check tests/gdr-owner-ui-navigation-regression.test.cjs
@@ -673,6 +676,11 @@ jobs:
             exit 1
           fi
           grep -q 'data-gdr-module="nearby"' /tmp/gdr-owner-command-center-hotfix.js && { echo "Duplicate Nearby Homes shortcut still present."; exit 1; } || true
+          curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-my-info.js?v=20261220-my-info1" -o /tmp/gdr-my-info.js
+          grep -q "gdr-private-identity" /tmp/gdr-my-info.js
+          grep -q "createSignedUrl(path,90)" /tmp/gdr-my-info.js
+          grep -q "gdrMiAdminOwners" /tmp/gdr-my-info.js
+          grep -q "gdr-my-info.js?v=20261220-my-info1" /tmp/gdr-live-root.html || grep -q "gdr-my-info.js?v=20261220-my-info1" /tmp/gdr-live-login.html || grep -q "gdr-my-info.js?v=20261220-my-info1" /tmp/gdr-live-index.html
           curl --retry 5 --retry-delay 3 --retry-connrefused -fsS "$BASE_URL/assets/gdr-owner-renter-page.js?v=20261220-owner-manual-renter1" -o /tmp/gdr-owner-renter-page.js
           grep -q 'Additional charges could not be loaded' /tmp/gdr-owner-renter-page.js
           grep -q 'gdrPrimaryActionsBound' /tmp/gdr-owner-renter-page.js
