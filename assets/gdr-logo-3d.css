@@ -1,0 +1,12 @@
+/* GharDekho shared 3D clickable brand treatment. Original GDR artwork is preserved. */
+a.gdr-logo-3d{position:relative;display:inline-flex;align-items:center;transform:perspective(900px) rotateX(1.8deg) translateZ(0);transform-style:preserve-3d;isolation:isolate;color:inherit;text-decoration:none!important;-webkit-tap-highlight-color:transparent;transition:transform .24s cubic-bezier(.2,.75,.25,1),filter .24s ease}
+a.gdr-logo-3d::before{content:"";position:absolute;inset:3px 5px -4px 3px;z-index:-1;border-radius:inherit;background:linear-gradient(135deg,rgba(23,74,71,.22),rgba(217,139,69,.16));box-shadow:0 5px 12px rgba(10,45,40,.13);transform:translateZ(-9px) translateY(3px);pointer-events:none}
+a.gdr-logo-3d img,a.gdr-logo-3d .gdr-help-brand-mark,a.gdr-logo-3d .gdr-studio-brand-mark{position:relative;transform:translateZ(15px) rotateY(-5deg) rotateX(2deg);transform-origin:center;backface-visibility:hidden;filter:drop-shadow(0 5px 4px rgba(5,42,37,.22));transition:transform .24s cubic-bezier(.2,.75,.25,1),filter .24s ease}
+a.gdr-logo-3d>span{position:relative;transform:translateZ(7px);text-shadow:0 1px 0 rgba(255,255,255,.2)}
+a.gdr-logo-3d:hover,a.gdr-logo-3d:focus-visible{transform:perspective(900px) rotateY(-5deg) rotateX(4deg) translateY(-2px) scale(1.018);filter:drop-shadow(0 8px 8px rgba(8,54,48,.13))}
+a.gdr-logo-3d:hover img,a.gdr-logo-3d:focus-visible img,a.gdr-logo-3d:hover .gdr-help-brand-mark,a.gdr-logo-3d:focus-visible .gdr-help-brand-mark,a.gdr-logo-3d:hover .gdr-studio-brand-mark,a.gdr-logo-3d:focus-visible .gdr-studio-brand-mark{transform:translateZ(24px) rotateY(7deg) rotateX(-2deg);filter:drop-shadow(0 8px 6px rgba(5,42,37,.25))}
+a.gdr-logo-3d:active{transform:perspective(900px) translateY(1px) scale(.985)}
+a.gdr-logo-3d:focus-visible{outline:3px solid #d98b45;outline-offset:5px;border-radius:8px}
+a.gd-auth-brand-lock.gdr-logo-3d{display:flex;width:max-content;max-width:100%}
+a.gdr-footer-brand.gdr-logo-3d,a.gdr-studio-brand.gdr-logo-3d{display:inline-flex}
+@media(prefers-reduced-motion:reduce){a.gdr-logo-3d,a.gdr-logo-3d::before,a.gdr-logo-3d img,a.gdr-logo-3d .gdr-help-brand-mark,a.gdr-logo-3d .gdr-studio-brand-mark{transition:none!important}a.gdr-logo-3d:hover,a.gdr-logo-3d:focus-visible{transform:none}}
