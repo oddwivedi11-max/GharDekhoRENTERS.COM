@@ -196,3 +196,8 @@ body.gdr-query-modal-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .gdr-query-primary,.gdr-query-submit{transition:none}
 }
+
+/* My Account integration */
+#gdRenterAccountQueryMount .gdr-query-primary{margin-top:4px}
+.gdr-account-query-action{border-color:#f0d3cf!important;background:linear-gradient(135deg,#fff,#fff8f7)!important}
+.gdr-account-query-action .gdr-account-action-query{background:#fff0ef!important;color:#b42323!important}
