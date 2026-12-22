@@ -405,17 +405,14 @@ jobs:
           fi
           echo "Verified /admin-login redirects to the dedicated /admin/ login page."
 
-          # Verify the public homepage retains a direct link to the canonical admin entry.
-          if ! grep -Fq 'href="/admin/" aria-label="Open the official GharDekho administrator login"' /tmp/gdr-live-root.html \
-            && ! grep -Fq 'href="/admin/" aria-label="Open the official GharDekho administrator login"' /tmp/gdr-live-index.html; then
-            echo "::error::The live homepage does not expose the canonical Admin Login link."
-            echo "Root HTML admin links:"
-            grep -Eo 'href="[^"]*admin[^"]*"' /tmp/gdr-live-root.html | head -10 || true
-            echo "Index HTML admin links:"
-            grep -Eo 'href="[^"]*admin[^"]*"' /tmp/gdr-live-index.html | head -10 || true
+          # Keep the dedicated Admin entry separate from public navigation.
+          # /admin/ was already verified above, including its noindex headers.
+          if grep -Eq 'href="/admin/?([?#][^"]*)?"' /tmp/gdr-live-root.html \
+            || grep -Eq 'href="/admin/?([?#][^"]*)?"' /tmp/gdr-live-index.html; then
+            echo "::error::The public homepage exposes a direct link to the restricted Admin route."
             exit 1
           fi
-          echo "Verified the live homepage exposes the canonical Admin Login link."
+          echo "Verified the public homepage keeps the restricted Admin route out of direct public navigation."
 
           # Verify the public sitemap contains only public, indexable pages.
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "$BASE_URL/sitemap.xml?__gdr_sitemap_verify=$GITHUB_SHA" -o /tmp/gdr-live-sitemap.xml
@@ -423,7 +420,7 @@ jobs:
             echo "::error::The admin sign-in page must not be listed in the public sitemap."
             exit 1
           fi
-          grep -Fq '<lastmod>2026-12-15</lastmod>' /tmp/gdr-live-sitemap.xml
+          grep -Fq '<lastmod>2026-12-22</lastmod>' /tmp/gdr-live-sitemap.xml
           echo "Verified the live sitemap excludes the private Admin Login route."
 
           # Verify that Google can crawl the admin page to read its noindex directives.
@@ -447,20 +444,24 @@ jobs:
           echo "Verified the homepage uses real feature messaging rather than unsupported demo metrics."
 
           # Verify the new Admin Command Center bundles, not only legacy assets.
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher2" -o /tmp/gdr-admin-command-center.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.js?v=20261222-login-activity1" -o /tmp/gdr-admin-command-center.js
           grep -q 'GDRAdminCommandCenter' /tmp/gdr-admin-command-center.js
           grep -q 'admin_get_command_center_stats' /tmp/gdr-admin-command-center.js
           grep -Fq '["#ownerDashboard", "#renterDashboard"].forEach(dashboardSelector => {' /tmp/gdr-admin-command-center.js
           grep -Fq 'dashboard.querySelectorAll(launcherSelector).forEach(launcher => launcher.remove())' /tmp/gdr-admin-command-center.js
+          grep -Fq 'data-admin-tab="logins"' /tmp/gdr-admin-command-center.js
+          grep -Fq 'admin_get_login_activity' /tmp/gdr-admin-command-center.js
+          grep -Fq 'timeZone: "Asia/Kolkata"' /tmp/gdr-admin-command-center.js
           if grep -Fq '["ownerDashboard", "renterDashboard"]' /tmp/gdr-admin-command-center.js; then
             echo "Owner Report a Problem launcher is still configured for both dashboards."
             exit 1
           fi
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.css?v=20261110-commandcenter1" -o /tmp/gdr-admin-command-center.css
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.css?v=20261222-login-activity1" -o /tmp/gdr-admin-command-center.css
           grep -q 'gdr-cc-kpi-grid' /tmp/gdr-admin-command-center.css
           grep -q 'gdr-cc-support-launch' /tmp/gdr-admin-command-center.css
-          grep -q 'gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher2' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher2' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.js?v=20261211-disable-renter-report-launcher2' /tmp/gdr-live-login.html
-          grep -q 'gdr-admin-command-center.css?v=20261110-commandcenter1' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.css?v=20261110-commandcenter1' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.css?v=20261110-commandcenter1' /tmp/gdr-live-login.html
+          grep -q 'gdr-cc-login-metrics' /tmp/gdr-admin-command-center.css
+          grep -q 'gdr-admin-command-center.js?v=20261222-login-activity1' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.js?v=20261222-login-activity1' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.js?v=20261222-login-activity1' /tmp/gdr-live-login.html || grep -q 'gdr-admin-command-center.js?v=20261222-login-activity1' /tmp/gdr-live-admin-login.html
+          grep -q 'gdr-admin-command-center.css?v=20261222-login-activity1' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.css?v=20261222-login-activity1' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.css?v=20261222-login-activity1' /tmp/gdr-live-login.html || grep -q 'gdr-admin-command-center.css?v=20261222-login-activity1' /tmp/gdr-live-admin-login.html
           echo "Verified live Admin Command Center JavaScript, CSS and HTML references."
 
           # Verify the extracted, cacheable main application bundle and duplicate-control cleanup.
