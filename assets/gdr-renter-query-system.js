@@ -206,6 +206,7 @@
         '<label class="gdr-query-field"><span>Select your rented property</span><select id="gdrQueryOccupancy" required><option value="">Loading your rentals…</option></select>' +
         '<small id="gdrQueryPropertyHint">Only active rentals linked to your GharDekho account are shown.</small></label>' +
         '<label class="gdr-query-field"><span>Problem category</span><select id="gdrQueryCategory" required>' +
+        '<option value="">Choose problem category</option>' +
         CATEGORIES.map(function (item) { return '<option value="' + esc(item) + '">' + esc(item) + '</option>'; }).join("") +
         '</select></label>' +
         '<div class="gdr-query-field"><span>Attach photos <small>(optional · up to 5)</small></span>' +
@@ -458,7 +459,15 @@
   async function renderMyQueries(mountPoint) {
     var target = mountPoint || el("gdrRenterQueryDashboardList") || el("gdrRenterAccountQueryMount");
     if (!target) return;
-    target.innerHTML = '<div class="gdr-query-loading">Loading your submitted queries…</div>';
+    if (target.id === "gdrRenterAccountQueryMount") {
+      target.innerHTML =
+        '<div class="gdr-query-account-toolbar"><strong>Property support requests</strong>' +
+        '<button type="button" class="gdr-query-primary gdr-query-small" data-gdr-query-report>＋ Raise a Query</button></div>' +
+        '<div class="gdr-query-account-list"><div class="gdr-query-loading">Loading your submitted queries…</div></div>';
+      target = $(".gdr-query-account-list", target);
+    } else {
+      target.innerHTML = '<div class="gdr-query-loading">Loading your submitted queries…</div>';
+    }
     try {
       var queries = await loadQueries("renter");
       var props = await getPropertiesMap(queries);
