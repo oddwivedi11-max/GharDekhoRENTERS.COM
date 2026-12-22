@@ -21,6 +21,17 @@
     files: [],
     occupancies: [],
     ownerProfileId: null,
+    ownerLinkUserId: null,
+    ownerLinkPromise: null,
+    ownerLinkReady: false,
+    ownerHasLinkedRenters: false,
+    ownerLinkCheckedAt: 0,
+    ownerGateNotifiedUserId: null,
+    renterLinkUserId: null,
+    renterLinkPromise: null,
+    renterLinkReady: false,
+    renterLinkedOccupancies: [],
+    renterLinkCheckedAt: 0,
     notifications: [],
     seenNotifications: new Set(),
     detailQueryId: null,
@@ -108,35 +119,69 @@
       (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
   }
 
+  function removeRenterHomeQueryUi() {
+    var host = el("gdrRenterHomeContent");
+    var summary = el("gdrRenterHomeSummary");
+    if (host && summary && summary.parentNode === host) {
+      while (summary.firstChild) host.insertBefore(summary.firstChild, summary);
+      summary.remove();
+    }
+    ["gdrRenterHomeQueryLauncher", "gdrRenterHomeQueryView"].forEach(function (id) {
+      var node = el(id);
+      if (node) node.remove();
+    });
+  }
+
   function mountRenterDashboard() {
-    var dash = el("renterDashboard");
-    if (!dash) return;
-    if (!el("gdrRenterQueryLauncher")) {
+    var oldLauncher = el("gdrRenterQueryLauncher");
+    var oldPanel = el("gdrRenterQueryDashboardPanel");
+    if (oldLauncher) oldLauncher.remove();
+    if (oldPanel) oldPanel.remove();
+    var accountAction = $('[data-gdr-account-view="queries"]');
+    var allowed = isRenter() && state.renterLinkReady && state.renterLinkedOccupancies.length > 0;
+    if (accountAction) accountAction.hidden = !allowed;
+    if (!allowed) {
+      removeRenterHomeQueryUi();
+      return;
+    }
+    mountRenterHomeQueryLauncher();
+  }
+
+  function mountRenterHomeQueryLauncher() {
+    if (!isRenter() || !state.renterLinkReady || !state.renterLinkedOccupancies.length) return;
+    var host = el("gdrRenterHomeContent");
+    if (!host || !$(".gdr-home-hero", host)) return;
+    var summary = el("gdrRenterHomeSummary");
+    if (!summary) {
+      summary = document.createElement("div");
+      summary.id = "gdrRenterHomeSummary";
+      while (host.firstChild) summary.appendChild(host.firstChild);
+      host.appendChild(summary);
+    }
+    if (!el("gdrRenterHomeQueryLauncher")) {
       var launch = document.createElement("section");
-      launch.id = "gdrRenterQueryLauncher";
-      launch.className = "gdr-query-renter-launcher";
+      launch.id = "gdrRenterHomeQueryLauncher";
+      launch.className = "gdr-query-renter-launcher gdr-query-home-launcher";
       launch.innerHTML =
         '<div class="gdr-query-launcher-copy"><span class="gdr-query-eyebrow">NEED HELP WITH YOUR RENTAL?</span>' +
-        '<strong>Something needs attention?</strong><small>Report a property issue and track the owner&#39;s response.</small></div>' +
+        '<strong>Something needs attention?</strong><small>Report a property issue to the owner linked to your active tenancy.</small></div>' +
         '<div class="gdr-query-launcher-actions"><button type="button" class="gdr-query-primary" data-gdr-query-report>⚠ REPORT A PROBLEM</button>' +
         '<button type="button" class="gdr-query-secondary" data-gdr-query-list>View My Queries</button></div>';
-      var welcome = $(".renter-welcome-card", dash);
-      if (welcome) welcome.insertAdjacentElement("afterend", launch);
-      else dash.insertAdjacentElement("afterbegin", launch);
+      host.appendChild(launch);
     }
-    if (!el("gdrRenterQueryDashboardPanel")) {
-      var panel = document.createElement("section");
-      panel.id = "gdrRenterQueryDashboardPanel";
-      panel.className = "gdr-query-dashboard-panel";
-      panel.hidden = true;
-      panel.innerHTML =
-        '<div class="gdr-query-page-head"><div><span class="gdr-query-eyebrow">PROPERTY SUPPORT</span><h2>My Queries</h2>' +
-        '<p>Track every issue and the owner&#39;s response in one place.</p></div>' +
-        '<button type="button" class="gdr-query-back" data-gdr-query-renter-back>← Dashboard</button></div>' +
-        '<div class="gdr-query-list-toolbar"><span id="gdrRenterQueryCount">Your submitted issues</span>' +
+    if (!el("gdrRenterHomeQueryView")) {
+      var view = document.createElement("section");
+      view.id = "gdrRenterHomeQueryView";
+      view.className = "gdr-query-home-list-view";
+      view.hidden = true;
+      view.innerHTML =
+        '<div class="gdr-query-page-head"><div><span class="gdr-query-eyebrow">PROPERTY SUPPORT</span><h3>My Queries</h3>' +
+        '<p>Track your reported issues and the responses from your linked property owner.</p></div>' +
+        '<button type="button" class="gdr-query-back" data-gdr-query-renter-back>← My Home</button></div>' +
+        '<div class="gdr-query-list-toolbar"><span id="gdrRenterQueryHomeCount">Your submitted issues</span>' +
         '<button type="button" class="gdr-query-primary gdr-query-small" data-gdr-query-report>＋ Raise a Query</button></div>' +
-        '<div id="gdrRenterQueryDashboardList" class="gdr-query-card-list"><div class="gdr-query-empty">Loading your queries…</div></div>';
-      dash.appendChild(panel);
+        '<div id="gdrRenterHomeQueryList" class="gdr-query-card-list"><div class="gdr-query-empty">Loading your queries…</div></div>';
+      host.appendChild(view);
     }
   }
 
@@ -158,26 +203,53 @@
     grid.appendChild(card);
   }
 
+  function clearOwnerQueryWorkspace() {
+    ["gdrOwnerQueryCommandEntry", "gdrOwnerQueryBell", "gdrOwnerQueriesPanel"].forEach(function (id) {
+      var node = el(id);
+      if (node) node.remove();
+    });
+  }
+
   function mountOwnerDashboard() {
-    var dash = el("ownerDashboard");
-    if (!dash) return;
-    mountOwnerCommandEntry();
-    if (!el("gdrOwnerQueriesPanel")) {
-      var panel = document.createElement("section");
-      panel.id = "gdrOwnerQueriesPanel";
-      panel.className = "gdr-owner-queries-panel";
-      panel.hidden = true;
-      panel.innerHTML =
-        '<div class="gdr-query-page-head"><div><span class="gdr-query-eyebrow">OWNER WORKSPACE</span><h2>Renter Queries</h2>' +
-        '<p>Review renter reports, respond and update issue status.</p></div>' +
-        '<button type="button" class="gdr-query-back" data-gdr-owner-query-back>← Back to Dashboard</button></div>' +
-        '<div class="gdr-owner-query-toolbar"><span id="gdrOwnerQueryCount">Loading renter issues…</span>' +
-        '<select id="gdrOwnerQueryFilter" aria-label="Filter renter queries"><option value="open">Open issues</option><option value="all">All queries</option>' +
-        '<option value="urgent">Urgent priority</option><option value="resolved">Resolved / closed</option></select></div>' +
-        '<div id="gdrOwnerQueryList" class="gdr-query-card-list"><div class="gdr-query-empty">Loading renter queries…</div></div>';
-      dash.appendChild(panel);
+    if (!isOwner()) {
+      clearOwnerQueryWorkspace();
+      return;
     }
-    mountOwnerBell();
+    refreshOwnerLinkEligibility(false).then(function (allowed) {
+      if (!isOwner()) return;
+      if (!allowed) {
+        clearOwnerQueryWorkspace();
+        renderBell();
+        return;
+      }
+      var dash = el("ownerDashboard");
+      if (!dash) return;
+      mountOwnerCommandEntry();
+      if (!el("gdrOwnerQueriesPanel")) {
+        var panel = document.createElement("section");
+        panel.id = "gdrOwnerQueriesPanel";
+        panel.className = "gdr-owner-queries-panel";
+        panel.hidden = true;
+        panel.innerHTML =
+          '<div class="gdr-query-page-head"><div><span class="gdr-query-eyebrow">OWNER WORKSPACE</span><h2>Renter Queries</h2>' +
+          '<p>Review renter reports, respond and update issue status.</p></div>' +
+          '<button type="button" class="gdr-query-back" data-gdr-owner-query-back>← Back to Dashboard</button></div>' +
+          '<div class="gdr-owner-query-toolbar"><span id="gdrOwnerQueryCount">Loading renter issues…</span>' +
+          '<select id="gdrOwnerQueryFilter" aria-label="Filter renter queries"><option value="open">Open issues</option><option value="all">All queries</option>' +
+          '<option value="urgent">Urgent priority</option><option value="resolved">Resolved / closed</option></select></div>' +
+          '<div id="gdrOwnerQueryList" class="gdr-query-card-list"><div class="gdr-query-empty">Loading renter queries…</div></div>';
+        dash.appendChild(panel);
+      }
+      mountOwnerBell();
+      renderBell();
+      if (state.ownerGateNotifiedUserId !== uid()) {
+        state.ownerGateNotifiedUserId = uid();
+        loadNotifications(true);
+      }
+    }).catch(function () {
+      clearOwnerQueryWorkspace();
+      renderBell();
+    });
   }
 
   function mountOwnerBell() {
@@ -277,12 +349,14 @@
     if (!rows.length) return [];
     var ids = rows.map(function (r) { return r.property_id; });
     var propertyResult = await client.from("properties")
-      .select("id,title,name,address,location,image_url,listing_type")
+      .select("id,owner_id,title,name,address,location,image_url,listing_type")
       .in("id", ids);
     if (propertyResult.error) throw propertyResult.error;
     var map = {};
     (propertyResult.data || []).forEach(function (p) { map[p.id] = p; });
-    return rows.filter(function (r) { return !!map[r.property_id]; }).map(function (r) {
+    return rows.filter(function (r) {
+      return !!r.owner_id && !!map[r.property_id] && map[r.property_id].owner_id === r.owner_id;
+    }).map(function (r) {
       return Object.assign({}, r, { property: map[r.property_id] });
     });
   }
@@ -461,7 +535,7 @@
   }
 
   async function renderMyQueries(mountPoint) {
-    var target = mountPoint || el("gdrRenterQueryDashboardList") || el("gdrRenterAccountQueryMount");
+    var target = mountPoint || el("gdrRenterHomeQueryList") || el("gdrRenterQueryDashboardList") || el("gdrRenterAccountQueryMount");
     if (!target) return;
     if (target.id === "gdrRenterAccountQueryMount") {
       target.innerHTML =
@@ -482,7 +556,7 @@
       } else {
         target.innerHTML = queries.map(function (q) { return queryCard(q, props[q.property_id], photos[q.id], false); }).join("");
       }
-      var count = el("gdrRenterQueryCount");
+      var count = el("gdrRenterQueryHomeCount") || el("gdrRenterQueryCount");
       if (count) count.textContent = queries.length + (queries.length === 1 ? " query submitted" : " queries submitted");
       var accountMeta = el("gdAccountQueryActionMeta");
       if (accountMeta) accountMeta.textContent = queries.length + (queries.length === 1 ? " submitted query" : " submitted queries");
@@ -499,6 +573,87 @@
     if (result.error) throw result.error;
     state.ownerProfileId = result.data && result.data.id || null;
     return state.ownerProfileId;
+  }
+
+  async function refreshOwnerLinkEligibility(force) {
+    var current = user();
+    if (!isOwner() || !current || !current.id) {
+      state.ownerLinkReady = false;
+      state.ownerHasLinkedRenters = false;
+      return false;
+    }
+    var id = current.id;
+    if (!force && state.ownerLinkUserId === id) {
+      if (state.ownerLinkPromise) return state.ownerLinkPromise;
+      if (state.ownerLinkReady && Date.now() - state.ownerLinkCheckedAt < 30000) return state.ownerHasLinkedRenters;
+    }
+    state.ownerLinkUserId = id;
+    state.ownerLinkReady = false;
+    state.ownerHasLinkedRenters = false;
+    state.ownerLinkPromise = (async function () {
+      var ownerId = await loadOwnerProfile();
+      if (!ownerId) return false;
+      var result = await db().from("property_occupancies").select("id")
+        .eq("owner_id", ownerId).not("renter_id", "is", null)
+        .is("released_at", null).limit(1);
+      if (result.error) throw result.error;
+      return !!(result.data && result.data.length);
+    })().then(function (allowed) {
+      if (user() && user().id === id) {
+        state.ownerHasLinkedRenters = allowed;
+        state.ownerLinkReady = true;
+        state.ownerLinkCheckedAt = Date.now();
+      }
+      return allowed;
+    }).catch(function (error) {
+      console.warn("GDR owner/renter link eligibility could not be checked:", error && error.message);
+      if (user() && user().id === id) {
+        state.ownerHasLinkedRenters = false;
+        state.ownerLinkReady = true;
+        state.ownerLinkCheckedAt = Date.now();
+      }
+      return false;
+    });
+    return state.ownerLinkPromise;
+  }
+
+  async function refreshRenterLinkEligibility(force) {
+    var current = user();
+    if (!isRenter() || !current || !current.id) {
+      state.renterLinkReady = false;
+      state.renterLinkedOccupancies = [];
+      state.renterLinkPromise = null;
+      return [];
+    }
+    var id = current.id;
+    if (!force && state.renterLinkUserId === id) {
+      if (state.renterLinkPromise) return state.renterLinkPromise;
+      if (state.renterLinkReady && Date.now() - state.renterLinkCheckedAt < 30000) return state.renterLinkedOccupancies;
+    }
+    state.renterLinkUserId = id;
+    state.renterLinkReady = false;
+    state.renterLinkedOccupancies = [];
+    state.renterLinkPromise = fetchOccupancies().then(function (rows) {
+      if (user() && user().id === id) {
+        state.renterLinkedOccupancies = rows;
+        state.occupancies = rows;
+        state.renterLinkReady = true;
+        state.renterLinkCheckedAt = Date.now();
+        mountRenterDashboard();
+      }
+      return rows;
+    }).catch(function (error) {
+      console.warn("GDR renter/owner link eligibility could not be checked:", error && error.message);
+      if (user() && user().id === id) {
+        state.renterLinkedOccupancies = [];
+        state.occupancies = [];
+        state.renterLinkReady = true;
+        state.renterLinkCheckedAt = Date.now();
+        mountRenterDashboard();
+      }
+      return [];
+    });
+    return state.renterLinkPromise;
   }
 
   async function renderOwnerQueries() {
@@ -775,7 +930,7 @@
     state.files = [];
     renderPreviews();
     await loadNotifications(false);
-    if (el("gdrRenterQueryDashboardList")) renderMyQueries(el("gdrRenterQueryDashboardList"));
+    if (el("gdrRenterHomeQueryList")) renderMyQueries(el("gdrRenterHomeQueryList"));
     if (failures.length) toast("Query submitted; one or more photos did not upload.", "warning");
     else toast("Query submitted. The property owner has been notified.", "success");
   }
@@ -826,7 +981,7 @@
           state.seenNotifications.add(pending.id);
           showNewQueryPopup(pending);
         }
-      } else if (isRenter()) {
+      } else if (isRenter() && state.renterLinkReady && state.renterLinkedOccupancies.length) {
         var renterPending = state.notifications.find(function (n) {
           return n.kind !== "renter_query_created" && !state.seenNotifications.has(n.id);
         });
@@ -850,7 +1005,7 @@
     if (count) count.textContent = String(unread);
     var bell = el("gdrOwnerQueryBell");
     if (bell) {
-      bell.hidden = !isOwner();
+      bell.hidden = !isOwner() || !state.ownerLinkReady || !state.ownerHasLinkedRenters;
       bell.setAttribute("aria-label", unread + " unread GharDekho notifications");
     }
   }
@@ -911,8 +1066,8 @@
   }
 
   function openOwnerPanel() {
-    if (!isOwner()) {
-      toast("Sign in to the property owner account to view renter queries.", "warning");
+    if (!isOwner() || !state.ownerLinkReady || !state.ownerHasLinkedRenters) {
+      toast("Renter queries are available only after a renter is linked to one of your active properties.", "warning");
       return;
     }
     var dash = el("ownerDashboard");
@@ -936,20 +1091,35 @@
       toast("Sign in as a renter to view your queries.", "warning");
       return;
     }
-    var dash = el("renterDashboard");
-    var panel = el("gdrRenterQueryDashboardPanel");
-    if (!dash || !panel) return;
-    dash.classList.add("gdr-renter-queries-open");
-    panel.hidden = false;
-    renderMyQueries(el("gdrRenterQueryDashboardList"));
-    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    refreshRenterLinkEligibility(false).then(function (rows) {
+      if (!rows.length) {
+        toast("Your owner must link your GharDekho account to an active rental first.", "warning");
+        return;
+      }
+      mountRenterHomeQueryLauncher();
+      var summary = el("gdrRenterHomeSummary");
+      var launcher = el("gdrRenterHomeQueryLauncher");
+      var view = el("gdrRenterHomeQueryView");
+      if (!summary || !launcher || !view) {
+        toast("Open My Home first to view your property support requests.", "warning");
+        return;
+      }
+      summary.hidden = true;
+      launcher.hidden = true;
+      view.hidden = false;
+      renderMyQueries(el("gdrRenterHomeQueryList"));
+      view.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   function closeRenterDashboardQueries() {
-    var dash = el("renterDashboard");
-    var panel = el("gdrRenterQueryDashboardPanel");
-    if (dash) dash.classList.remove("gdr-renter-queries-open");
-    if (panel) panel.hidden = true;
+    var summary = el("gdrRenterHomeSummary");
+    var launcher = el("gdrRenterHomeQueryLauncher");
+    var view = el("gdrRenterHomeQueryView");
+    if (summary) summary.hidden = false;
+    if (launcher) launcher.hidden = false;
+    if (view) view.hidden = true;
+    if (el("gdrRenterHomePanel")) el("gdrRenterHomePanel").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function openNotifications() {
@@ -1073,13 +1243,14 @@
     state.seenNotifications.add(row.id);
     state.notifications.unshift(row);
     renderBell();
-    if (row.kind === "renter_query_created" && isOwner()) {
+    if (row.kind === "renter_query_created" && isOwner() && state.ownerLinkReady && state.ownerHasLinkedRenters) {
       showNewQueryPopup(row);
-    } else {
+    } else if (isRenter() && state.renterLinkReady && state.renterLinkedOccupancies.length) {
       toast(row.title + ": " + row.message, "info");
     }
     if (isOwner() && el("gdrOwnerQueriesPanel") && !el("gdrOwnerQueriesPanel").hidden) renderOwnerQueries();
-    if (isRenter() && el("gdrRenterQueryDashboardPanel") && !el("gdrRenterQueryDashboardPanel").hidden) renderMyQueries(el("gdrRenterQueryDashboardList"));
+    if (isRenter() && state.renterLinkReady && state.renterLinkedOccupancies.length &&
+        el("gdrRenterHomeQueryView") && !el("gdrRenterHomeQueryView").hidden) renderMyQueries(el("gdrRenterHomeQueryList"));
   }
 
   async function syncAuth() {
@@ -1091,6 +1262,19 @@
       state.role = null;
       state.notifications = [];
       state.ownerProfileId = null;
+      state.ownerLinkUserId = null;
+      state.ownerLinkPromise = null;
+      state.ownerLinkReady = false;
+      state.ownerHasLinkedRenters = false;
+      state.ownerLinkCheckedAt = 0;
+      state.ownerGateNotifiedUserId = null;
+      state.renterLinkUserId = null;
+      state.renterLinkPromise = null;
+      state.renterLinkReady = false;
+      state.renterLinkedOccupancies = [];
+      state.renterLinkCheckedAt = 0;
+      clearOwnerQueryWorkspace();
+      mountRenterDashboard();
       renderBell();
       return;
     }
@@ -1100,6 +1284,17 @@
       state.uid = current.id;
       state.role = role;
       state.ownerProfileId = null;
+      state.ownerLinkUserId = null;
+      state.ownerLinkPromise = null;
+      state.ownerLinkReady = false;
+      state.ownerHasLinkedRenters = false;
+      state.ownerLinkCheckedAt = 0;
+      state.ownerGateNotifiedUserId = null;
+      state.renterLinkUserId = null;
+      state.renterLinkPromise = null;
+      state.renterLinkReady = false;
+      state.renterLinkedOccupancies = [];
+      state.renterLinkCheckedAt = 0;
       state.seenNotifications.clear();
       state.notifications = [];
       loadNotifications(true);
@@ -1114,25 +1309,35 @@
     } else if (state.role !== role) {
       state.role = role;
       state.ownerProfileId = null;
-      if (role === "owner") loadOwnerProfile().then(renderBell).catch(function () {});
-      loadNotifications(true);
+      state.ownerLinkUserId = null;
+      state.ownerLinkPromise = null;
+      state.ownerLinkReady = false;
+      state.ownerHasLinkedRenters = false;
+      state.ownerLinkCheckedAt = 0;
+      state.ownerGateNotifiedUserId = null;
+      state.renterLinkUserId = null;
+      state.renterLinkPromise = null;
+      state.renterLinkReady = false;
+      state.renterLinkedOccupancies = [];
+      state.renterLinkCheckedAt = 0;
+      loadNotifications(false);
     }
     if (isOwner()) mountOwnerDashboard();
     if (isRenter()) {
       mountRenterDashboard();
       mountPropertyDetailsAction();
+      refreshRenterLinkEligibility(false).then(function () {
+        if (isRenter()) mountRenterDashboard();
+      });
     }
     renderBell();
   }
 
   function mountPropertyDetailsAction() {
-    if (!isRenter()) return;
-    var content = el("propertyDetailsContent");
-    if (!content || el("gdrPropertyQueryAction")) return;
-    var bar = document.createElement("div");
-    bar.className = "gdr-property-query-action-wrap";
-    bar.innerHTML = '<button type="button" id="gdrPropertyQueryAction" class="gdr-query-primary" data-gdr-query-report>⚠ REPORT AN ISSUE WITH YOUR RENTED PROPERTY</button>';
-    content.appendChild(bar);
+    var oldAction = el("gdrPropertyQueryAction");
+    var oldWrap = oldAction && oldAction.closest(".gdr-property-query-action-wrap");
+    if (oldWrap) oldWrap.remove();
+    else if (oldAction) oldAction.remove();
   }
 
   function initialize() {
@@ -1148,6 +1353,7 @@
         if (isRenter()) {
           mountRenterDashboard();
           mountPropertyDetailsAction();
+          if (state.renterLinkReady && state.renterLinkedOccupancies.length) mountRenterHomeQueryLauncher();
         }
         if (isOwner()) mountOwnerDashboard();
       });
@@ -1163,8 +1369,8 @@
     openOwnerQueries: openOwnerPanel,
     renderMyQueries: renderMyQueries,
     refresh: function () {
-      if (isRenter()) renderMyQueries(el("gdrRenterQueryDashboardList"));
-      if (isOwner()) renderOwnerQueries();
+      if (isRenter() && state.renterLinkReady && state.renterLinkedOccupancies.length) renderMyQueries(el("gdrRenterHomeQueryList"));
+      if (isOwner() && state.ownerLinkReady && state.ownerHasLinkedRenters) renderOwnerQueries();
       loadNotifications(false);
     }
   };
