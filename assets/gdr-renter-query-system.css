@@ -201,3 +201,7 @@ body.gdr-query-modal-open{overflow:hidden}
 #gdRenterAccountQueryMount .gdr-query-primary{margin-top:4px}
 .gdr-account-query-action{border-color:#f0d3cf!important;background:linear-gradient(135deg,#fff,#fff8f7)!important}
 .gdr-account-query-action .gdr-account-action-query{background:#fff0ef!important;color:#b42323!important}
+
+.gdr-query-account-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:12px;border:1px solid #e0e9e3;border-radius:13px;background:#f9fbf9;color:#2d4a39;font-size:11px;font-weight:900}
+.gdr-query-account-list .gdr-query-card-list{grid-template-columns:1fr}
+@media(max-width:380px){.gdr-query-account-toolbar{align-items:stretch;flex-direction:column}.gdr-query-account-toolbar>*{width:100%}}
