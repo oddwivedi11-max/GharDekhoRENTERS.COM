@@ -117,7 +117,7 @@ test("query images use a private bucket with participant-only object access", ()
   assert.match(migration, /gdr-renter-query-attachments/);
   assert.match(migration, /public=false/);
   assert.match(migration, /storage\.foldername\(name\)/);
-  assert.match(migration, /storage\.foldername\(objects\.name\)/);
+  assert.match(migration, /q\.id::text=\(storage\.foldername\(name\)\)\[2\]/);
   assert.match(migration, /q\.renter_id=\(select auth\.uid\(\)\)/i);
   assert.match(migration, /o\.user_id=\(select auth\.uid\(\)\)/i);
   assert.match(app, /createSignedUrl\(.*3600/s);
