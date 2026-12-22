@@ -28,7 +28,7 @@ test('Admin login remains reachable but excluded from Google search results', ()
   assert.ok(!redirects.split('\n').some(line => /^\/admin\/control\/?\s/.test(line)), 'Do not redirect /admin/control back to .html: Workers auto-trailing-slash already redirects .html to the clean path.');
   assert.ok(robots.includes('Allow: /admin/'), 'robots.txt must allow the admin sign-in entry page');
   assert.ok(!sitemap.includes('<loc>https://ghardekhorenters.com/admin/</loc>'), 'Admin sign-in must not be listed in the public sitemap.');
-  assert.ok(sitemap.includes('<lastmod>2026-12-15</lastmod>'), 'Homepage sitemap date must reflect the SEO update.');
+  assert.ok(sitemap.includes('<lastmod>2026-12-22</lastmod>'), 'Homepage sitemap date must reflect the SEO update.');
   assert.ok(!homepage.includes('href="/admin/"'), 'Public pages must not expose an Admin Login link.');
   assert.match(homepage, /<section id="loginSection"[^>]*data-nosnippet/);
   assert.match(homepage, /<section id="dashboardSection"[^>]*data-nosnippet/);
