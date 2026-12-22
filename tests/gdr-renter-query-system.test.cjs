@@ -3,8 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const read = (path) => fs.readFileSync(path, "utf8");
-const app = read("assets/gdr-renter-query-system.js");
-const css = read("assets/gdr-renter-query-system.css");
+const app = read("assets/gdr-renter-query-system-v2.js");
+const css = read("assets/gdr-renter-query-system-v2.css");
 const index = read("index.html");
 const account = read("assets/gdr-renter-account.js");
 const migration = read("supabase/migrations/20261222164555_gdr_renter_query_system.sql");
