@@ -6642,7 +6642,7 @@ async function loadOwnerCurrentRenters(properties) {
             name: row.property_title,
             address: row.property_address,
             location: row.property_location,
-            rent: row.property_rent,
+            rent: row.monthly_rent != null ? row.monthly_rent : row.property_rent,
             listing_type: row.property_listing_type
         }
     }));
