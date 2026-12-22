@@ -7,7 +7,7 @@ const app = read("assets/gdr-renter-query-system.js");
 const css = read("assets/gdr-renter-query-system.css");
 const index = read("index.html");
 const account = read("assets/gdr-renter-account.js");
-const migration = read("supabase/migrations/20261222180000_gdr_renter_query_system.sql");
+const migration = read("supabase/migrations/20261222164555_gdr_renter_query_system.sql");
 const deploy = read(".github/workflows/deploy-cloudflare.yml");
 
 test("renter report form is mounted in the existing renter dashboard and property details", () => {
