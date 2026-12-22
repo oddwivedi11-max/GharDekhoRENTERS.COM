@@ -17,8 +17,8 @@ test("renter report form is mounted in the existing renter dashboard and propert
   assert.match(app, /function mountPropertyDetailsAction/);
   assert.match(app, /gdrPropertyQueryAction/);
   assert.match(app, /function openForm\(preferredOccupancyId\)/);
-  assert.match(index, /gdr-renter-query-system\.js\?v=20261222-query-system1/);
-  assert.match(index, /gdr-renter-query-system\.css\?v=20261222-query-system1/);
+  assert.match(index, /gdr-renter-query-system-v2\.js\?v=20261222-query-system2/);
+  assert.match(index, /gdr-renter-query-system-v2\.css\?v=20261222-query-system2/);
 });
 
 test("renter property selection is restricted to active property occupancies", () => {
@@ -138,6 +138,6 @@ test("notifications and UI include responsive mobile layout and are wired into C
   assert.match(css, /@media\(max-width:380px\)/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
   assert.match(css, /prefers-reduced-motion:reduce/);
-  assert.match(deploy, /gdr-renter-query-system\.js/);
-  assert.match(deploy, /gdr-renter-query-system\.css/);
+  assert.match(deploy, /gdr-renter-query-system-v2\.js/);
+  assert.match(deploy, /gdr-renter-query-system-v2\.css/);
 });
