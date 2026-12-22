@@ -18,7 +18,7 @@
 #adminDashboard .gdr-cc-search-hint{padding:14px;color:#68796e;font-size:12px}
 #adminDashboard .gdr-cc-search-hint.is-error{color:#a13d34}
 #adminDashboard .gdr-cc-tab-count{display:inline-grid;min-width:19px;height:19px;place-items:center;margin-left:5px;padding:0 5px;border-radius:999px;background:#f3e6c7;color:#725323;font-size:10px;font-weight:900}
-#adminDashboard .gd-admin-tab[data-admin-tab="overview"].active,#adminDashboard .gd-admin-tab[data-admin-tab="support"].active,#adminDashboard .gd-admin-tab[data-admin-tab="audit"].active,#adminDashboard .gd-admin-tab[data-admin-tab="health"].active{background:#123f2e;color:#fff}
+#adminDashboard .gd-admin-tab[data-admin-tab="overview"].active,#adminDashboard .gd-admin-tab[data-admin-tab="support"].active,#adminDashboard .gd-admin-tab[data-admin-tab="audit"].active,#adminDashboard .gd-admin-tab[data-admin-tab="logins"].active,#adminDashboard .gd-admin-tab[data-admin-tab="locations"].active,#adminDashboard .gd-admin-tab[data-admin-tab="health"].active{background:#123f2e;color:#fff}
 #adminDashboard .gdr-cc-panel-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 18px}
 #adminDashboard .gdr-cc-panel-head h3{margin:5px 0 5px;color:#173b2d;font-size:clamp(21px,2.4vw,27px);font-weight:950;letter-spacing:-.04em}
 #adminDashboard .gdr-cc-panel-head p{margin:0;color:#67796d;font-size:12px;line-height:1.5}
@@ -76,6 +76,10 @@
 #adminDashboard .gdr-cc-status.is-in_progress,#adminDashboard .gdr-cc-status.is-waiting_on_user{background:#eaf1fb;color:#365b8e}
 #adminDashboard .gdr-cc-status.is-resolved,#adminDashboard .gdr-cc-status.is-closed{background:#e5f4e9;color:#286340}
 #adminDashboard .gdr-cc-table-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
+#adminDashboard .gdr-cc-login-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+#adminDashboard .gdr-cc-login-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,230px);gap:12px;align-items:start;margin-bottom:4px}
+#adminDashboard .gdr-cc-login-toolbar .gd-admin-search{width:100%;max-width:none;min-height:44px;margin-bottom:10px}
+#adminDashboard .gdr-cc-login-toolbar select{width:100%;min-height:44px;padding:0 12px;border:1px solid #d1ded4;border-radius:11px;background:#fff;color:#244635;font:inherit;font-size:12px}
 #adminDashboard .gdr-cc-audit-details summary{color:#1d6547;font-size:11px;font-weight:900;cursor:pointer}
 #adminDashboard .gdr-cc-audit-details pre{max-width:440px;max-height:220px;overflow:auto;padding:10px;border-radius:9px;background:#f4f7f4;color:#415449;font-size:10px;white-space:pre-wrap;overflow-wrap:anywhere}
 #adminDashboard .gdr-cc-health-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:15px}
@@ -132,6 +136,6 @@
 .gdr-cc-support-launch strong,.gdr-cc-support-launch small{display:block}
 .gdr-cc-support-launch strong{font-size:12px;font-weight:950}
 .gdr-cc-support-launch small{margin-top:2px;color:#6d7f70;font-size:10px}
-@media(max-width:900px){#adminDashboard .gdr-cc-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#adminDashboard .gdr-cc-overview-lower{grid-template-columns:1fr}}
-@media(max-width:700px){#adminDashboard .gdr-cc-global-search{grid-template-columns:1fr;gap:10px;padding:14px}#adminDashboard .gdr-cc-panel-head{align-items:flex-start;flex-direction:column}#adminDashboard .gdr-cc-panel-head>.gdr-cc-quiet-button{width:100%}#adminDashboard .gdr-cc-support-toolbar{grid-template-columns:1fr}#adminDashboard .gdr-cc-health-grid{grid-template-columns:1fr}#adminDashboard .gdr-cc-table-footer{align-items:stretch;flex-direction:column}#adminDashboard .gdr-cc-table-footer button{width:100%}.gdr-cc-overlay{align-items:end;padding:0}.gdr-cc-dialog{width:100%;max-height:94dvh;padding:18px 15px;border-radius:20px 20px 0 0}.gdr-cc-ticket-facts{grid-template-columns:1fr}.gdr-cc-user-toolbar{align-items:stretch;flex-direction:column}.gdr-cc-user-toolbar button{width:100%}.gdr-cc-dialog-actions>*{flex:1}}
+@media(max-width:900px){#adminDashboard .gdr-cc-login-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#adminDashboard .gdr-cc-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#adminDashboard .gdr-cc-overview-lower{grid-template-columns:1fr}}
+@media(max-width:700px){#adminDashboard .gdr-cc-login-toolbar{grid-template-columns:1fr}#adminDashboard .gdr-cc-login-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#adminDashboard .gdr-cc-global-search{grid-template-columns:1fr;gap:10px;padding:14px}#adminDashboard .gdr-cc-panel-head{align-items:flex-start;flex-direction:column}#adminDashboard .gdr-cc-panel-head>.gdr-cc-quiet-button{width:100%}#adminDashboard .gdr-cc-support-toolbar{grid-template-columns:1fr}#adminDashboard .gdr-cc-health-grid{grid-template-columns:1fr}#adminDashboard .gdr-cc-table-footer{align-items:stretch;flex-direction:column}#adminDashboard .gdr-cc-table-footer button{width:100%}.gdr-cc-overlay{align-items:end;padding:0}.gdr-cc-dialog{width:100%;max-height:94dvh;padding:18px 15px;border-radius:20px 20px 0 0}.gdr-cc-ticket-facts{grid-template-columns:1fr}.gdr-cc-user-toolbar{align-items:stretch;flex-direction:column}.gdr-cc-user-toolbar button{width:100%}.gdr-cc-dialog-actions>*{flex:1}}
 @media(prefers-reduced-motion:reduce){.gdr-cc-dialog,.gdr-cc-support-launch{scroll-behavior:auto;transition:none!important}}
