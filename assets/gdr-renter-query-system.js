@@ -184,6 +184,7 @@
     bell.id = "gdrOwnerQueryBell";
     bell.className = "gdr-owner-query-bell";
     bell.setAttribute("aria-label", "Renter query notifications");
+    bell.setAttribute("data-gdr-owner-query-bell", "");
     bell.setAttribute("aria-expanded", "false");
     bell.innerHTML = '<span aria-hidden="true">♧</span><b id="gdrOwnerQueryBellBadge" hidden>0</b>';
     var logout = $("#dashboardLogoutBtn", header);
@@ -296,6 +297,10 @@
     renderPreviews();
     if (el("gdrRenterQueryForm")) el("gdrRenterQueryForm").reset();
     if (message) message.textContent = "";
+    var previousSuccess = $(".gdr-query-success-state", el("gdrRenterQueryForm"));
+    if (previousSuccess) previousSuccess.remove();
+    var retryButton = $(".gdr-query-retry-notification", el("gdrRenterQueryForm"));
+    if (retryButton) retryButton.remove();
     if (el("gdrQueryDescriptionCount")) el("gdrQueryDescriptionCount").textContent = "0 / 5000";
     if (el("gdrQueryUrgentWarning")) el("gdrQueryUrgentWarning").hidden = true;
     if (select) select.innerHTML = '<option value="">Loading your active rentals…</option>';
@@ -752,7 +757,7 @@
     success.innerHTML = '<span>✓</span><strong>Your query has been submitted successfully.</strong><p>The property owner has been notified.</p><b>' + esc(ticketCode) + '</b>' +
       '<button type="button" class="gdr-query-secondary" data-gdr-query-success-close>Close</button>';
     var form = el("gdrRenterQueryForm");
-    if (form) form.replaceChildren(success);
+    if (form) form.appendChild(success);
     state.files.forEach(function (item) { if (item.preview) URL.revokeObjectURL(item.preview); });
     state.files = [];
     renderPreviews();
@@ -780,6 +785,7 @@
       toast("Owner notification sent for " + ticketCode + ".", "success");
       closeForm();
     });
+    retry.classList.add("gdr-query-retry-notification");
     form.appendChild(retry);
   }
 
@@ -1086,7 +1092,10 @@
       }
     }
     if (isOwner()) mountOwnerDashboard();
-    if (isRenter()) mountRenterDashboard();
+    if (isRenter()) {
+      mountRenterDashboard();
+      mountPropertyDetailsAction();
+    }
     renderBell();
   }
 
@@ -1106,11 +1115,7 @@
     mountRenterDashboard();
     mountOwnerDashboard();
     bind();
-    var form = el("gdrRenterQueryForm");
-    if (form && !form.dataset.gdrQuerySubmitBound) {
-      form.dataset.gdrQuerySubmitBound = "1";
-      form.addEventListener("submit", submitQuery);
-    }
+    mountPropertyDetailsAction();
     var observerTarget = document.body;
     if (observerTarget && !state.observer) {
       state.observer = new MutationObserver(function () {
