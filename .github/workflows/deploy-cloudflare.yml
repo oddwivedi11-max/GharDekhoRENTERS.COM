@@ -1,6 +1,7 @@
 name: Deploy GharDekho to Cloudflare Workers
 
 # Trigger a fresh deployment of the current main branch.
+# 2026-12-22: retry production publish after removing public Admin navigation entry.
 # Map locality search and radius accuracy cache version: 20261219-location-resilience1.
 # Validation expectation updated for map state preservation.
 # Manual redeploys can be started from the Actions tab via workflow_dispatch.
