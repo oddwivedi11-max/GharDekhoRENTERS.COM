@@ -117,7 +117,7 @@
       launch.className = "gdr-query-renter-launcher";
       launch.innerHTML =
         '<div class="gdr-query-launcher-copy"><span class="gdr-query-eyebrow">NEED HELP WITH YOUR RENTAL?</span>' +
-        '<strong>Something needs attention?</strong><small>Report a property issue and track the owner\\'s response.</small></div>' +
+        '<strong>Something needs attention?</strong><small>Report a property issue and track the owner&#39;s response.</small></div>' +
         '<div class="gdr-query-launcher-actions"><button type="button" class="gdr-query-primary" data-gdr-query-report>⚠ REPORT A PROBLEM</button>' +
         '<button type="button" class="gdr-query-secondary" data-gdr-query-list>View My Queries</button></div>';
       var welcome = $(".renter-welcome-card", dash);
@@ -131,7 +131,7 @@
       panel.hidden = true;
       panel.innerHTML =
         '<div class="gdr-query-page-head"><div><span class="gdr-query-eyebrow">PROPERTY SUPPORT</span><h2>My Queries</h2>' +
-        '<p>Track every issue and the owner\\'s response in one place.</p></div>' +
+        '<p>Track every issue and the owner&#39;s response in one place.</p></div>' +
         '<button type="button" class="gdr-query-back" data-gdr-query-renter-back>← Dashboard</button></div>' +
         '<div class="gdr-query-list-toolbar"><span id="gdrRenterQueryCount">Your submitted issues</span>' +
         '<button type="button" class="gdr-query-primary gdr-query-small" data-gdr-query-report>＋ Raise a Query</button></div>' +
