@@ -292,7 +292,7 @@
     const c=client();
     if(!c||!id)return null;
     const result=await c.from("property_occupancies")
-      .select("id,property_id,renter_id,renter_name,renter_phone,occupied_at,released_at,expected_move_out_at")
+      .select("id,property_id,renter_id,renter_name,renter_phone,renter_email,alternate_phone,emergency_contact_name,emergency_contact_phone,current_address,unit_label,monthly_rent,security_deposit_agreed,rent_due_day,grace_period_days,special_terms,occupied_at,released_at,expected_move_out_at")
       .eq("id",id).maybeSingle();
     if(result.error||!result.data)return null;
     const occupancy=result.data;
