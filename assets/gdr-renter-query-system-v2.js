@@ -108,7 +108,7 @@
     var link = document.createElement("link");
     link.id = "gdrRenterQuerySystemStyles";
     link.rel = "stylesheet";
-    link.href = "/assets/gdr-renter-query-system-v2.css?v=20261222-query-system2";
+    link.href = "/assets/gdr-renter-query-system-v2.css?v=20261222-query-system3";
     document.head.appendChild(link);
   }
   function uid() {
@@ -604,6 +604,7 @@
         state.ownerLinkReady = true;
         state.ownerLinkCheckedAt = Date.now();
       }
+      state.ownerLinkPromise = null;
       return allowed;
     }).catch(function (error) {
       console.warn("GDR owner/renter link eligibility could not be checked:", error && error.message);
@@ -612,6 +613,7 @@
         state.ownerLinkReady = true;
         state.ownerLinkCheckedAt = Date.now();
       }
+      state.ownerLinkPromise = null;
       return false;
     });
     return state.ownerLinkPromise;
@@ -641,6 +643,7 @@
         state.renterLinkCheckedAt = Date.now();
         mountRenterDashboard();
       }
+      state.renterLinkPromise = null;
       return rows;
     }).catch(function (error) {
       console.warn("GDR renter/owner link eligibility could not be checked:", error && error.message);
@@ -651,6 +654,7 @@
         state.renterLinkCheckedAt = Date.now();
         mountRenterDashboard();
       }
+      state.renterLinkPromise = null;
       return [];
     });
     return state.renterLinkPromise;
@@ -1066,17 +1070,23 @@
   }
 
   function openOwnerPanel() {
-    if (!isOwner() || !state.ownerLinkReady || !state.ownerHasLinkedRenters) {
-      toast("Renter queries are available only after a renter is linked to one of your active properties.", "warning");
+    if (!isOwner()) {
+      toast("Sign in to the property owner account to view renter queries.", "warning");
       return;
     }
-    var dash = el("ownerDashboard");
-    var panel = el("gdrOwnerQueriesPanel");
-    if (!dash || !panel) return;
-    panel.hidden = false;
-    dash.classList.add("gdr-owner-queries-open");
-    renderOwnerQueries();
-    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    refreshOwnerLinkEligibility(false).then(function (allowed) {
+      if (!allowed) {
+        toast("Renter queries are available only after a renter is linked to one of your active properties.", "warning");
+        return;
+      }
+      var dash = el("ownerDashboard");
+      var panel = el("gdrOwnerQueriesPanel");
+      if (!dash || !panel) return;
+      panel.hidden = false;
+      dash.classList.add("gdr-owner-queries-open");
+      renderOwnerQueries();
+      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   function closeOwnerPanel() {
