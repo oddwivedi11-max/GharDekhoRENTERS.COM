@@ -805,12 +805,22 @@
     state.notifications = result.data || [];
     renderBell();
     if (showPending) {
-      var pending = state.notifications.find(function (n) {
-        return n.kind === "renter_query_created" && !state.seenNotifications.has(n.id);
-      });
-      if (pending) {
-        state.seenNotifications.add(pending.id);
-        showNewQueryPopup(pending);
+      if (isOwner()) {
+        var pending = state.notifications.find(function (n) {
+          return n.kind === "renter_query_created" && !state.seenNotifications.has(n.id);
+        });
+        if (pending) {
+          state.seenNotifications.add(pending.id);
+          showNewQueryPopup(pending);
+        }
+      } else if (isRenter()) {
+        var renterPending = state.notifications.find(function (n) {
+          return n.kind !== "renter_query_created" && !state.seenNotifications.has(n.id);
+        });
+        if (renterPending) {
+          state.seenNotifications.add(renterPending.id);
+          toast(renterPending.title + ": " + renterPending.message, "info");
+        }
       }
     }
   }
@@ -826,7 +836,10 @@
     var count = el("gdrOwnerQueryEntryCount");
     if (count) count.textContent = String(unread);
     var bell = el("gdrOwnerQueryBell");
-    if (bell) bell.setAttribute("aria-label", unread + " unread GharDekho notifications");
+    if (bell) {
+      bell.hidden = !isOwner();
+      bell.setAttribute("aria-label", unread + " unread GharDekho notifications");
+    }
   }
 
   async function showNewQueryPopup(notification) {
@@ -927,6 +940,7 @@
   }
 
   function openNotifications() {
+    if (!isOwner()) return;
     var panel = el("gdrOwnerQueryNotificationPanel");
     if (!panel) return;
     renderNotificationPanel();
@@ -1086,10 +1100,9 @@
         .subscribe();
     } else if (state.role !== role) {
       state.role = role;
-      if (role === "owner") {
-        state.ownerProfileId = null;
-        loadOwnerProfile().then(renderBell).catch(function () {});
-      }
+      state.ownerProfileId = null;
+      if (role === "owner") loadOwnerProfile().then(renderBell).catch(function () {});
+      loadNotifications(true);
     }
     if (isOwner()) mountOwnerDashboard();
     if (isRenter()) {
