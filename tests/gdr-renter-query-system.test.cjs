@@ -20,8 +20,8 @@ test("renter support is mounted inside My Home and removed from the main dashboa
   assert.doesNotMatch(app, /insertAdjacentElement\("afterend", launch\)/);
   assert.doesNotMatch(app, /REPORT AN ISSUE WITH YOUR RENTED PROPERTY/);
   assert.match(app, /function mountPropertyDetailsAction/);
-  assert.match(index, /gdr-renter-query-system-v2\.js\?v=20261222-query-system2/);
-  assert.match(index, /gdr-renter-query-system-v2\.css\?v=20261222-query-system2/);
+  assert.match(index, /gdr-renter-query-system-v2\.js\?v=20261222-query-system3/);
+  assert.match(index, /gdr-renter-query-system-v2\.css\?v=20261222-query-system3/);
 });
 
 test("renter property selection is restricted to active property occupancies", () => {
