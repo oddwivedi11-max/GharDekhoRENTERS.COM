@@ -10,9 +10,9 @@ test('existing Admin Login and dashboard are preserved on both page entry files'
     assert.match(html, /id="adminDashboard"/, file + ': existing admin dashboard remains');
     assert.match(html, /function openAdminArea\(\)/, file + ': existing admin entry remains');
     assert.match(html, /SUPABASE_PUBLISHABLE_KEY/, file + ': current Supabase client wiring remains');
-    const expectedCommandCenterVersion = file === 'index.html' ? '20261211-disable-renter-report-launcher2' : '20261213-admin-portal-fix1';
+    const expectedCommandCenterVersion = '20261222-login-activity1';
     assert.ok(html.includes('gdr-admin-command-center.js?v=' + expectedCommandCenterVersion), file + ': command center script loaded');
-    assert.ok(html.includes('gdr-admin-command-center.css?v=' + (file === 'index.html' ? '20261110-commandcenter1' : '20261213-admin-portal-fix1')), file + ': command center styles loaded');
+    assert.ok(html.includes('gdr-admin-command-center.css?v=20261222-login-activity1'), file + ': command center styles loaded');
     assert.match(html, /(?:async )?function loginUser\(\)/, file + ': existing login handler remains');
   }
 });
@@ -81,6 +81,31 @@ test('global search correction scopes renter results by both role and query', ()
   assert.match(sql, /array_to_string\(u\.roles,' '\)\) ilike/i);
 });
 
+
+
+test('admin command center provides a searchable IST login activity timeline', () => {
+  const source = read('assets/gdr-admin-command-center.js');
+  assert.match(source, /data-admin-tab="logins"/);
+  assert.match(source, /adminPanelLogins/);
+  assert.match(source, /admin_get_login_activity/);
+  assert.match(source, /gdrCcLoginSearch/);
+  assert.match(source, /gdrCcLoginRole/);
+  assert.match(source, /loadLoginActivity\(true\)/);
+  assert.match(source, /timeZone: "Asia\/Kolkata"/);
+  assert.match(source, /Last known sign-in/);
+  assert.match(source, /Full older sign-in history was not available/);
+
+  const sql = read('supabase/migrations/20261222132629_admin_login_activity.sql');
+  assert.match(sql, /create table if not exists private\.gdr_login_activity/i);
+  assert.match(sql, /alter table private\.gdr_login_activity enable row level security/i);
+  assert.match(sql, /after update of last_sign_in_at on auth\.users/i);
+  assert.match(sql, /capture_type.*initial_snapshot/is);
+  assert.match(sql, /public\.is_ghardekho_admin\(\)/i);
+  assert.match(sql, /revoke all on table private\.gdr_login_activity from authenticated/i);
+  assert.match(sql, /revoke all on function public\.admin_get_login_activity\(integer, integer, text, text\) from public/i);
+  assert.match(sql, /revoke all on function public\.admin_get_login_activity\(integer, integer, text, text\) from anon/i);
+  assert.match(sql, /grant execute on function public\.admin_get_login_activity\(integer, integer, text, text\) to authenticated/i);
+});
 
 test('dedicated /admin/ login route renders without a render-blocking Supabase CDN script', () => {
   const html = read('admin/index.html');
