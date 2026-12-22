@@ -80,6 +80,7 @@
       '        <button type="button" class="gdr-account-action" data-gdr-account-view="property"><span class="gdr-account-action-icon">⌂</span><span><strong>My Property</strong><small>Current home, rent, owner and move-out details</small><em id="gdAccountPropertyActionMeta">View your tenancy</em></span><span class="gdr-account-arrow">›</span></button>',
       '        <button type="button" class="gdr-account-action" data-gdr-account-view="payments"><span class="gdr-account-action-icon gdr-account-action-blue">₹</span><span><strong>My Payments</strong><small>Monthly bill, UPI details and payment history</small><em id="gdAccountPaymentActionMeta">View rent and receipts</em></span><span class="gdr-account-arrow">›</span></button>',
       '        <button type="button" class="gdr-account-action" data-gdr-account-view="saved"><span class="gdr-account-action-icon gdr-account-action-coral">♡</span><span><strong>Saved Properties</strong><small>Your favourite homes and saved listings</small><em id="gdAccountSavedActionMeta">View saved homes</em></span><span class="gdr-account-arrow">›</span></button>',
+      '        <button type="button" class="gdr-account-action gdr-account-query-action" data-gdr-account-view="queries"><span class="gdr-account-action-icon gdr-account-action-query">⚑</span><span><strong>My Queries</strong><small>Report property issues and track owner replies</small><em id="gdAccountQueryActionMeta">View your property support requests</em></span><span class="gdr-account-arrow">›</span></button>',
       '      </div>',
       '    </section>',
       '    <section class="gdr-account-security-card">',
@@ -302,6 +303,16 @@
   function openSubview(view) {
     var mountPoint = byId("gdRenterAccountSubviewMount");
     if (!mountPoint) return;
+    if (view === "queries") {
+      showSubview("My Queries", "Track the problems you report and every reply from your property owner.", "PROPERTY SUPPORT");
+      mountPoint.innerHTML = '<div id="gdrRenterAccountQueryMount"></div>';
+      if (window.GDRRenterQuerySystem && typeof window.GDRRenterQuerySystem.renderMyQueries === "function") {
+        window.GDRRenterQuerySystem.renderMyQueries(byId("gdrRenterAccountQueryMount"));
+      } else {
+        mountPoint.textContent = "Your query workspace is loading. Please try again in a moment.";
+      }
+      return;
+    }
     var config = {
       property: {
         title: "My Property",
