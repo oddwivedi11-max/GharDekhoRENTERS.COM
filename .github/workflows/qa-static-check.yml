@@ -183,6 +183,9 @@ jobs:
           node --test tests/gdr-owner-renter-map.spec.cjs
           node --test tests/gdr-admin-layout.test.cjs
           node --test tests/gdr-admin-command-center.test.cjs
+          node --check assets/gdr-renter-query-system.js
+          node --check tests/gdr-renter-query-system.test.cjs
+          node --test tests/gdr-renter-query-system.test.cjs
           node --check tests/gdr-admin-verify-property.test.cjs
           node --test tests/gdr-admin-verify-property.test.cjs
           node --test tests/gdr-admin-google-entry.test.cjs
