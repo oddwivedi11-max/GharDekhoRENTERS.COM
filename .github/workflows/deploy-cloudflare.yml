@@ -92,8 +92,8 @@ jobs:
               ("gdr-renter-experience.css", "20261219-compare-clearall-mobile1"),
               ("gdr-renter-account.js", "20261219-account-mobile1"),
               ("gdr-renter-account.css", "20261219-account-mobile1"),
-              ("gdr-renter-query-system.js", "20261222-query-system1"),
-              ("gdr-renter-query-system.css", "20261222-query-system1"),
+              ("gdr-renter-query-system-v2.js", "20261222-query-system2"),
+              ("gdr-renter-query-system-v2.css", "20261222-query-system2"),
               ("gdr-my-info.js", "20261220-my-info1"),
               ("gdr-admin-command-center.js", "20261222-login-activity1"),
               ("gdr-admin-command-center.css", "20261222-login-activity1"),
@@ -473,15 +473,15 @@ jobs:
           echo "Verified live Admin Command Center JavaScript, CSS and HTML references."
 
           # Verify the renter property-query and owner notification experience is deployed.
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-renter-query-system.js?v=20261222-query-system1" -o /tmp/gdr-renter-query-system.js
-          grep -Fq 'GDRRenterQuerySystem' /tmp/gdr-renter-query-system.js
-          grep -Fq 'NEW RENTER QUERY!' /tmp/gdr-renter-query-system.js
-          grep -Fq 'renter_finalize_property_query' /tmp/gdr-renter-query-system.js
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-renter-query-system.css?v=20261222-query-system1" -o /tmp/gdr-renter-query-system.css
-          grep -Fq 'gdr-query-renter-launcher' /tmp/gdr-renter-query-system.css
-          grep -Fq 'gdr-owner-query-popup' /tmp/gdr-renter-query-system.css
-          grep -Fq 'gdr-renter-query-system.js?v=20261222-query-system1' /tmp/gdr-live-root.html || grep -Fq 'gdr-renter-query-system.js?v=20261222-query-system1' /tmp/gdr-live-index.html
-          grep -Fq 'gdr-renter-query-system.css?v=20261222-query-system1' /tmp/gdr-live-root.html || grep -Fq 'gdr-renter-query-system.css?v=20261222-query-system1' /tmp/gdr-live-index.html
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-renter-query-system-v2.js?v=20261222-query-system2" -o /tmp/gdr-renter-query-system-v2.js
+          grep -Fq 'GDRRenterQuerySystem' /tmp/gdr-renter-query-system-v2.js
+          grep -Fq 'NEW RENTER QUERY!' /tmp/gdr-renter-query-system-v2.js
+          grep -Fq 'renter_finalize_property_query' /tmp/gdr-renter-query-system-v2.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-renter-query-system-v2.css?v=20261222-query-system2" -o /tmp/gdr-renter-query-system-v2.css
+          grep -Fq 'gdr-query-renter-launcher' /tmp/gdr-renter-query-system-v2.css
+          grep -Fq 'gdr-owner-query-popup' /tmp/gdr-renter-query-system-v2.css
+          grep -Fq 'gdr-renter-query-system-v2.js?v=20261222-query-system2' /tmp/gdr-live-root.html || grep -Fq 'gdr-renter-query-system-v2.js?v=20261222-query-system2' /tmp/gdr-live-index.html
+          grep -Fq 'gdr-renter-query-system-v2.css?v=20261222-query-system2' /tmp/gdr-live-root.html || grep -Fq 'gdr-renter-query-system-v2.css?v=20261222-query-system2' /tmp/gdr-live-index.html
           echo "Verified live GDR renter query JavaScript, mobile CSS and production HTML references."
 
           # Verify the extracted, cacheable main application bundle and duplicate-control cleanup.
