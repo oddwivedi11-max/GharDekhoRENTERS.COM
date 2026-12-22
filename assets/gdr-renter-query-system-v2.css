@@ -207,3 +207,20 @@ body.gdr-query-modal-open{overflow:hidden}
 @media(max-width:380px){.gdr-query-account-toolbar{align-items:stretch;flex-direction:column}.gdr-query-account-toolbar>*{width:100%}}
 #gdrOwnerQueryCommandEntry{position:relative;padding-right:42px}
 #gdrOwnerQueryCommandEntry .gdr-query-entry-badge{position:absolute;top:10px;right:11px}
+
+
+/* Place renter support inside the linked tenancy's My Home view, not the dashboard. */
+#gdrRenterHomeContent .gdr-query-home-launcher {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 22px 0 4px;
+}
+#gdrRenterHomeContent .gdr-query-home-list-view {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 22px 0 4px;
+}
+#gdrRenterHomeContent .gdr-query-home-list-view[hidden],
+#gdrRenterHomeContent #gdrRenterHomeSummary[hidden] {
+  display: none !important;
+}
