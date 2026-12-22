@@ -74,6 +74,14 @@ test("owner receives a realtime bell notification and a visible new-query popup"
   assert.match(css, /gdr-owner-query-bell/);
 });
 
+test("owner query entry is placed in the visible Owner Control Centre card grid", () => {
+  assert.match(app, /function mountOwnerCommandEntry/);
+  assert.match(app, /\.gdr-occ-grid/);
+  assert.match(app, /gdrOwnerQueryCommandEntry/);
+  assert.match(app, /data-gdr-owner-query-open/);
+  assert.match(css, /#gdrOwnerQueryCommandEntry/);
+});
+
 test("owner can view, reply, update status and resolve; renter sees the same thread", () => {
   assert.match(app, /Renter Queries/);
   assert.match(app, /owner_update_property_query/);
