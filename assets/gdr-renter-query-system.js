@@ -140,24 +140,28 @@
     }
   }
 
+  function mountOwnerCommandEntry() {
+    var grid = $(".gdr-occ-grid", el("gdrOwnerCommandCenterHome") || document);
+    if (!grid || el("gdrOwnerQueryCommandEntry")) return;
+    var card = document.createElement("button");
+    card.type = "button";
+    card.id = "gdrOwnerQueryCommandEntry";
+    card.className = "gdr-occ-card gdr-occ-teal gdr-owner-query-command-entry";
+    card.setAttribute("data-gdr-owner-query-open", "");
+    card.innerHTML =
+      '<span class="gdr-occ-icon" aria-hidden="true">⚑</span>' +
+      '<span class="gdr-occ-copy"><b>Renter Queries</b>' +
+      '<small>Review property issues and reply to your tenants.</small>' +
+      '<em><strong id="gdrOwnerQueryEntryCount">0</strong> unread notifications</em></span>' +
+      '<span class="gdr-occ-arrow" aria-hidden="true">↗</span>' +
+      '<span class="gdr-query-entry-badge" id="gdrOwnerQueryEntryBadge" hidden>0</span>';
+    grid.appendChild(card);
+  }
+
   function mountOwnerDashboard() {
     var dash = el("ownerDashboard");
     if (!dash) return;
-    var quick = $(".owner-dashboard-overview.gdr-owner-entry-grid", dash);
-    if (!quick) quick = $(".owner-dashboard-overview", dash);
-    if (quick && !el("gdrOwnerQueryEntry")) {
-      var card = document.createElement("button");
-      card.type = "button";
-      card.id = "gdrOwnerQueryEntry";
-      card.className = "dashboard-card owner-quick-card gdr-owner-query-entry";
-      card.setAttribute("data-gdr-owner-query-open", "");
-      card.innerHTML =
-        '<span class="gdr-query-entry-icon" aria-hidden="true">⚑</span><span class="gdr-query-entry-copy">' +
-        '<span class="dashboard-section-kicker">TENANT SUPPORT</span><strong>Renter Queries</strong>' +
-        '<small>Review property issues, reply and track resolutions.</small><em><b id="gdrOwnerQueryEntryCount">0</b> unread notifications</em></span>' +
-        '<span class="gdr-query-entry-badge" id="gdrOwnerQueryEntryBadge" hidden>0</span>';
-      quick.appendChild(card);
-    }
+    mountOwnerCommandEntry();
     if (!el("gdrOwnerQueriesPanel")) {
       var panel = document.createElement("section");
       panel.id = "gdrOwnerQueriesPanel";
