@@ -424,8 +424,8 @@ jobs:
           echo "Verified the live sitemap excludes the private Admin Login route."
 
           # Verify that Google can crawl the admin page to read its noindex directives.
-          grep -Fq '<meta name="robots" content="noindex,nofollow,noarchive">' /tmp/gdr-live-admin-login.html
-          grep -Fq '<meta name="googlebot" content="noindex,nofollow">' /tmp/gdr-live-admin-login.html
+          grep -Eqi '<meta name="robots" content="noindex[, ]+nofollow[, ]+noarchive[, ]+nosnippet">' /tmp/gdr-live-admin-login.html
+          grep -Eqi '<meta name="googlebot" content="noindex[, ]+nofollow[, ]+noarchive[, ]+nosnippet">' /tmp/gdr-live-admin-login.html
           curl --retry 3 --retry-delay 2 --retry-connrefused -H "Cache-Control: no-cache" -D /tmp/gdr-live-admin-headers -o /dev/null "$BASE_URL/admin/?__gdr_admin_header_verify=$GITHUB_SHA"
           grep -Eqi '^x-robots-tag:[[:space:]]*noindex, nofollow, noarchive' /tmp/gdr-live-admin-headers
           echo "Verified admin page meta and HTTP noindex directives."
