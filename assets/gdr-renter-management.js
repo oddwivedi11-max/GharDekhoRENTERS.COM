@@ -148,6 +148,15 @@ function renderRecord(d,host){
  renderPersonal(r,host);renderTenancy(r,host);renderDeposit(d.deposit,host);renderCharges(d,host);renderInvoices(d,host);renderDocs(d.docs,host);renderHistory(d.events,host);renderInvite(r,host);
 }
 function row(k,v){return '<div class="gdr-rm-row"><span>'+esc(k)+'</span><strong>'+esc(v||"Not recorded")+'</strong></div>';}
+function moveLedger(host){
+ const page=$("#gdrOwnerRenterPage");
+ const target=$("#gdrRmLedgerHost",host||document);
+ if(!page||!target)return;
+ $(".gdr-ledger-card",page).forEach(card=>{
+   if(!target.contains(card))target.appendChild(card);
+ });
+}
+
 function renderPersonal(r,host){
  $("#gdrRmPersonal",host).innerHTML='<section class="gdr-rm-card"><h3>Personal & emergency contact</h3><form class="gdr-rm-form" data-rm-form="personal">'+
  '<label>Full name<input name="renter_name" maxlength="120" required value="'+esc(r.renter_name||"")+'"></label>'+
