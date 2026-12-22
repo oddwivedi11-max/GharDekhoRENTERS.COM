@@ -30,6 +30,7 @@ test('Admin login remains reachable but excluded from Google search results', ()
   assert.ok(!sitemap.includes('<loc>https://ghardekhorenters.com/admin/</loc>'), 'Admin sign-in must not be listed in the public sitemap.');
   assert.ok(sitemap.includes('<lastmod>2026-12-22</lastmod>'), 'Homepage sitemap date must reflect the SEO update.');
   assert.ok(!homepage.includes('href="/admin/"'), 'Public pages must not expose an Admin Login link.');
+  assert.ok(!homepage.includes('id="adminNavLink"'), 'Public navigation must not expose an Admin entry.');
   assert.match(homepage, /<section id="loginSection"[^>]*data-nosnippet/);
   assert.match(homepage, /<section id="dashboardSection"[^>]*data-nosnippet/);
   assert.match(homepage, /<section id="passwordResetSection"[^>]*data-nosnippet/);
