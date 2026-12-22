@@ -14,6 +14,13 @@
       dateStyle: "medium", timeStyle: "short"
     });
   };
+  const whenIST = value => {
+    if (!value) return "—";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short"
+    }) + " IST";
+  };
   const statusLabel = value => String(value || "open").replace(/_/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
   const money = value => "₹" + Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
   const message = (node, text, type) => {
@@ -36,6 +43,8 @@
   let supportCache = [];
   let auditOffset = 0;
   let auditQueryTimer = null;
+  let loginOffset = 0;
+  let loginQueryTimer = null;
   let globalSearchTimer = null;
   let userSession = null;
   let userRoleCache = null;
@@ -59,6 +68,7 @@
     nav.insertAdjacentHTML("beforeend",
       '<button type="button" class="gd-admin-tab" data-admin-tab="support">Support <span class="gdr-cc-tab-count" id="gdrCcOpenTicketCount">0</span></button>' +
       '<button type="button" class="gd-admin-tab" data-admin-tab="audit">Audit Trail</button>' +
+      '<button type="button" class="gd-admin-tab" data-admin-tab="logins">Login Activity <span class="gdr-cc-tab-count" id="gdrCcLoginActivityCount">0</span></button>' +
       '<button type="button" class="gd-admin-tab" data-admin-tab="locations">Location Review <span class="gdr-cc-tab-count" id="gdrCcLocationIssueCount">0</span></button>' +
       '<button type="button" class="gd-admin-tab" data-admin-tab="health">System Health</button>');
 
@@ -95,6 +105,14 @@
         '<div class="gdr-cc-table-footer"><span id="gdrCcAuditCount" class="gdr-cc-muted"></span><button type="button" class="gdr-cc-quiet-button" id="gdrCcAuditMore">Load older records</button></div>' +
         '<p class="gdr-cc-footnote">Audit records are written by database triggers and are not editable from the dashboard.</p>' +
       '</div>' +
+      '<div id="adminPanelLogins" class="gd-admin-panel dashboard-card">' +
+        '<div class="gdr-cc-panel-head"><div><span class="gdr-cc-eyebrow">AUTHENTICATION TIMELINE</span><h3>Login Activity</h3><p>Successful sign-ins recorded by Supabase Auth. All timestamps are shown in India Standard Time (IST).</p></div><button type="button" class="gdr-cc-quiet-button" data-gdr-cc-refresh="logins">↻ Refresh logins</button></div>' +
+        '<div id="gdrCcLoginMetrics" class="gdr-cc-login-metrics"><div class="gdr-cc-loading">Loading login statistics…</div></div>' +
+        '<div class="gdr-cc-login-toolbar"><input id="gdrCcLoginSearch" class="gd-admin-search" type="search" placeholder="Search account name or email…"><select id="gdrCcLoginRole" aria-label="Filter login activity by account role"><option value="">All account roles</option><option value="Renter">Renters</option><option value="Owner">Owners</option><option value="Owner + Renter">Owner + renter</option><option value="Admin">Admins</option><option value="Account">Other accounts</option></select></div>' +
+        '<div class="gd-admin-table-wrap"><table class="gd-admin-table gdr-cc-table"><thead><tr><th>Login date & time</th><th>Account</th><th>Email</th><th>Role</th><th>Record type</th></tr></thead><tbody id="gdrCcLoginBody"><tr><td colspan="5">Loading login records…</td></tr></tbody></table></div>' +
+        '<div class="gdr-cc-table-footer"><span id="gdrCcLoginCount" class="gdr-cc-muted"></span><button type="button" class="gdr-cc-quiet-button" id="gdrCcLoginMore">Load older logins</button></div>' +
+        '<p class="gdr-cc-footnote">Existing accounts are seeded with the single latest sign-in timestamp retained by Auth. Full older sign-in history was not available; each new sign-in is recorded separately from now on.</p>' +
+      '</div>' +
       '<div id="adminPanelHealth" class="gd-admin-panel dashboard-card">' +
         '<div class="gdr-cc-panel-head"><div><span class="gdr-cc-eyebrow">PRODUCTION DIAGNOSTICS</span><h3>System Health</h3><p>Checks the authenticated admin session and live Supabase database, plus recent browser errors reported by signed-in users.</p></div><button type="button" class="gdr-cc-quiet-button" data-gdr-cc-refresh="health">↻ Run checks</button></div>' +
         '<div id="gdrCcHealthCards" class="gdr-cc-health-grid"><div class="gdr-cc-loading">Checking services…</div></div>' +
@@ -117,13 +135,14 @@
 
     dash.addEventListener("click", event => {
       const tab = event.target.closest(".gd-admin-tab");
-      if (tab && dash.contains(tab) && ["overview", "support", "locations", "audit", "health"].includes(tab.dataset.adminTab)) {
+      if (tab && dash.contains(tab) && ["overview", "support", "locations", "audit", "logins", "health"].includes(tab.dataset.adminTab)) {
         window.setTimeout(() => {
           const panel = tab.dataset.adminTab;
           if (panel === "overview") loadOverview();
           if (panel === "support") loadSupportTickets();
           if (panel === "locations") loadLocationReview();
           if (panel === "audit") { auditOffset = 0; loadAudit(false); }
+          if (panel === "logins") { loginOffset = 0; loadLoginActivity(false); }
           if (panel === "health") loadHealth();
         }, 0);
       }
@@ -135,6 +154,7 @@
         if (kind === "support") loadSupportTickets();
         if (kind === "locations") loadLocationReview();
         if (kind === "audit") { auditOffset = 0; loadAudit(false); }
+        if (kind === "logins") { loginOffset = 0; loadLoginActivity(false); }
         if (kind === "health") loadHealth();
       }
 
@@ -142,6 +162,7 @@
       if (review) openAdminTicket(review.dataset.gdrCcReviewTicket);
 
       if (event.target.closest("#gdrCcAuditMore")) loadAudit(true);
+      if (event.target.closest("#gdrCcLoginMore")) loadLoginActivity(true);
 
       const open = event.target.closest("[data-gdr-cc-open-entity]");
       if (open) openGlobalResult({
@@ -160,6 +181,14 @@
       window.clearTimeout(auditQueryTimer);
       auditQueryTimer = window.setTimeout(() => { auditOffset = 0; loadAudit(false); }, 280);
     });
+
+    const loginSearch = $("#gdrCcLoginSearch", dash);
+    if (loginSearch) loginSearch.addEventListener("input", () => {
+      window.clearTimeout(loginQueryTimer);
+      loginQueryTimer = window.setTimeout(() => { loginOffset = 0; loadLoginActivity(false); }, 280);
+    });
+    const loginRole = $("#gdrCcLoginRole", dash);
+    if (loginRole) loginRole.addEventListener("change", () => { loginOffset = 0; loadLoginActivity(false); });
 
     const globalSearch = $("#gdrCcGlobalSearch", dash);
     if (globalSearch) globalSearch.addEventListener("input", () => {
@@ -377,6 +406,60 @@
       if (more) more.disabled = rows.length < 50;
     } catch (error) {
       body.innerHTML = '<tr><td colspan="5">Audit records could not be loaded: ' + esc(error.message || "") + '</td></tr>';
+    }
+  }
+
+  async function loadLoginActivity(append) {
+    const body = $("#gdrCcLoginBody");
+    if (!body) return;
+    if (!append) {
+      loginOffset = 0;
+      body.innerHTML = '<tr><td colspan="5">Loading login records…</td></tr>';
+    }
+    try {
+      const query = $("#gdrCcLoginSearch")?.value?.trim() || null;
+      const role = $("#gdrCcLoginRole")?.value || null;
+      const result = await rpc("admin_get_login_activity", {
+        p_limit: 50,
+        p_offset: loginOffset,
+        p_query: query,
+        p_role: role
+      });
+      const rows = Array.isArray(result?.rows) ? result.rows : [];
+      const metrics = $("#gdrCcLoginMetrics");
+      if (metrics) metrics.innerHTML =
+        metricCard("Registered accounts", result.total_accounts, "Accounts in Supabase Auth", "gdr-cc-kpi-forest") +
+        metricCard("Sign-ins · 24h", result.login_events_24h, "Recorded successful sign-ins", "gdr-cc-kpi-blue") +
+        metricCard("Accounts active · 24h", result.accounts_logged_in_24h, "Unique accounts signed in", "gdr-cc-kpi-green") +
+        metricCard("Never signed in", result.accounts_never_logged_in, "Accounts without a sign-in timestamp", "gdr-cc-kpi-sand");
+      const badge = $("#gdrCcLoginActivityCount");
+      if (badge) badge.textContent = String(result.login_events_24h || 0);
+
+      if (!append) body.innerHTML = "";
+      body.insertAdjacentHTML("beforeend", rows.map(row => {
+        let recordLabel = "Previous sign-in";
+        if (row.capture_type === "initial_snapshot") {
+          recordLabel = row.is_latest_login ? "Last known sign-in" : "Baseline snapshot";
+        } else if (row.is_latest_login) {
+          recordLabel = "Latest sign-in";
+        }
+        return '<tr><td><strong>' + esc(whenIST(row.signed_in_at)) + '</strong></td>' +
+          '<td><strong>' + esc(row.display_name || "User") + '</strong></td>' +
+          '<td>' + esc(row.email || "Email unavailable") + '</td>' +
+          '<td><span class="gdr-cc-status">' + esc(row.role || "Account") + '</span></td>' +
+          '<td><small>' + esc(recordLabel) + '</small></td></tr>';
+      }).join(""));
+      if (!rows.length && !append) body.innerHTML = '<tr><td colspan="5">No login records match this search or role filter.</td></tr>';
+
+      loginOffset += rows.length;
+      const total = Number(result.total_rows || 0);
+      const count = $("#gdrCcLoginCount");
+      if (count) count.textContent = Math.min(loginOffset, total) + " of " + total + " login records loaded";
+      const more = $("#gdrCcLoginMore");
+      if (more) more.disabled = rows.length < 50 || loginOffset >= total;
+    } catch (error) {
+      if (!append) body.innerHTML = '<tr><td colspan="5">Login activity could not be loaded: ' + esc(error.message || "Admin RPC unavailable") + '</td></tr>';
+      else body.insertAdjacentHTML("beforeend", '<tr><td colspan="5">Could not load older records. Refresh and try again.</td></tr>');
     }
   }
 
@@ -781,6 +864,7 @@
     refresh: verifyAdminAndLoad,
     loadSupportTickets,
     loadAudit,
+    loadLoginActivity,
     loadHealth
   };
 })();
