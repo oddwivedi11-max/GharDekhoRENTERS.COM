@@ -13,7 +13,7 @@ create table if not exists public.gdr_renter_queries (
     'Plumbing Issues','Electrical Problems','Water Supply','Cleaning & Maintenance',
     'Internet / Wi-Fi','Furniture / Appliances','Security Issues','Property Damage',
     'Rent / Payment Related','Other'
-  ]::text[]),
+  ]::text[])),
   description text not null check (char_length(btrim(description)) between 10 and 5000),
   priority text not null default 'medium' check (priority = any(array['low','medium','high','urgent']::text[])),
   status text not null default 'new' check (status = any(array['new','acknowledged','in_progress','resolved','closed']::text[])),
