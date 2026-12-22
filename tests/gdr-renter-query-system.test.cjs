@@ -10,15 +10,18 @@ const account = read("assets/gdr-renter-account.js");
 const migration = read("supabase/migrations/20261222164555_gdr_renter_query_system.sql");
 const deploy = read(".github/workflows/deploy-cloudflare.yml");
 
-test("renter report form is mounted in the existing renter dashboard and property details", () => {
-  assert.match(app, /id = "gdrRenterQueryLauncher"/);
-  assert.match(app, /REPORT A PROBLEM/);
-  assert.match(app, /data-gdr-query-list/);
+test("renter support is mounted inside My Home and removed from the main dashboard", () => {
+  assert.match(app, /function mountRenterHomeQueryLauncher/);
+  assert.match(app, /el\("gdrRenterHomeContent"\)/);
+  assert.match(app, /gdrRenterHomeQueryLauncher/);
+  assert.match(app, /gdrRenterHomeQueryView/);
+  assert.match(app, /function openRenterDashboardQueries/);
+  assert.match(app, /accountAction\.hidden = !allowed/);
+  assert.doesNotMatch(app, /insertAdjacentElement\("afterend", launch\)/);
+  assert.doesNotMatch(app, /REPORT AN ISSUE WITH YOUR RENTED PROPERTY/);
   assert.match(app, /function mountPropertyDetailsAction/);
-  assert.match(app, /gdrPropertyQueryAction/);
-  assert.match(app, /function openForm\(preferredOccupancyId\)/);
-  assert.match(index, /gdr-renter-query-system-v2\.js\?v=20261222-query-system2/);
-  assert.match(index, /gdr-renter-query-system-v2\.css\?v=20261222-query-system2/);
+  assert.match(index, /gdr-renter-query-system-v2\.js\?v=20261222-query-system3/);
+  assert.match(index, /gdr-renter-query-system-v2\.css\?v=20261222-query-system3/);
 });
 
 test("renter property selection is restricted to active property occupancies", () => {
@@ -29,6 +32,17 @@ test("renter property selection is restricted to active property occupancies", (
   assert.match(app, /renter_create_property_query/);
   assert.match(migration, /po\.renter_id=v_user_id and po\.released_at is null/i);
   assert.match(migration, /An active GharDekho rental is required/i);
+});
+
+test("renter and owner query controls require a real active owner-renter link", () => {
+  assert.match(app, /function refreshRenterLinkEligibility/);
+  assert.match(app, /function refreshOwnerLinkEligibility/);
+  assert.match(app, /\.not\("renter_id", "is", null\)/);
+  assert.match(app, /\.eq\("owner_id", ownerId\)/);
+  assert.match(app, /map\[r\.property_id\]\.owner_id === r\.owner_id/);
+  assert.match(app, /state\.ownerHasLinkedRenters/);
+  assert.match(migration, /p\.owner_id=po\.owner_id/i);
+  assert.match(migration, /po\.renter_id=v_user_id and po\.released_at is null/i);
 });
 
 test("mobile camera, gallery, image count, type and upload limits are enforced", () => {
