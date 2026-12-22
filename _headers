@@ -31,23 +31,23 @@
   Cache-Control: no-cache, must-revalidate
 
 /admin
-  X-Robots-Tag: noindex, nofollow, noarchive
+  X-Robots-Tag: noindex, nofollow, noarchive, nosnippet
   Cache-Control: no-store, max-age=0, must-revalidate
 
 /admin/
-  X-Robots-Tag: noindex, nofollow, noarchive
+  X-Robots-Tag: noindex, nofollow, noarchive, nosnippet
   Cache-Control: no-store, max-age=0, must-revalidate
 
 /admin/*
-  X-Robots-Tag: noindex, nofollow, noarchive
+  X-Robots-Tag: noindex, nofollow, noarchive, nosnippet
   Cache-Control: no-store, max-age=0, must-revalidate
 
 /admin/control*
-  X-Robots-Tag: noindex, nofollow, noarchive
+  X-Robots-Tag: noindex, nofollow, noarchive, nosnippet
   Cache-Control: no-store, max-age=0, must-revalidate
 
 /login
-  X-Robots-Tag: noindex, nofollow, noarchive
+  X-Robots-Tag: noindex, nofollow, noarchive, nosnippet
   Cache-Control: no-store, max-age=0, must-revalidate
 
 /assets/gdr-main-core.js
