@@ -14735,8 +14735,8 @@ body.gd-renter-find-page-open #renterFindHomeSection{
       });
     });
 
-    const loggedIn=document.body.classList.contains("gd-authenticated");
-    bar.classList.toggle("gd-mobile-nav-hidden",!loggedIn);
+    /* Keep mobile navigation available for guests and signed-in users. */
+    bar.classList.remove("gd-mobile-nav-hidden");
   }
 
   const style=document.createElement("style");
@@ -14744,7 +14744,7 @@ body.gd-renter-find-page-open #renterFindHomeSection{
     '#gdMobileBottomNav{display:none}'+
     '@media(max-width:680px){'+
       '#gdMobileBottomNav{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));height:60px;z-index:60000;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:5px;border:1px solid rgba(16,60,54,.12);border-radius:18px;background:rgba(255,255,255,.96);box-shadow:0 12px 35px rgba(8,35,31,.18);backdrop-filter:blur(16px)}'+
-      '#gdMobileBottomNav.gd-mobile-nav-hidden{display:none!important}'+
+      '#gdMobileBottomNav.gd-mobile-nav-hidden{display:grid!important}'+
       '#gdMobileBottomNav button{border:0;background:transparent;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:48px;padding:3px;color:#173b36;font-weight:800}'+
       '#gdMobileBottomNav button span{font-size:20px;line-height:1}'+
       '#gdMobileBottomNav button small{font-size:10px;line-height:1.1;white-space:nowrap}'+
@@ -14755,7 +14755,7 @@ body.gd-renter-find-page-open #renterFindHomeSection{
   function refresh(){
     bindMobileActions();
     const bar=document.getElementById("gdMobileBottomNav");
-    if(bar) bar.classList.toggle("gd-mobile-nav-hidden",!document.body.classList.contains("gd-authenticated"));
+    if(bar) bar.classList.remove("gd-mobile-nav-hidden");
   }
 
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",refresh);
