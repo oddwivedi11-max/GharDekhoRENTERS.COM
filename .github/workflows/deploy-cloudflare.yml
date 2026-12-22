@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: cloudflare-production
+  group: cloudflare-production-v2-assets
   cancel-in-progress: true
 
 jobs:
