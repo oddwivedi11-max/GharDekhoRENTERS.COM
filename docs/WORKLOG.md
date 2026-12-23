@@ -239,3 +239,10 @@ User decisions recorded:
 - Added a Playwright regression test that blocks both CDNs and confirms the Admin Login form still renders and returns a readable connection error on submit. The test passed in the Cloudflare candidate build.
 - The first post-deploy verifier then showed that the `/admin/` URL was not serving the standalone folder index. Removed the conflicting custom `/admin` rewrites and set Workers static assets `html_handling` explicitly to `auto-trailing-slash`, which serves `admin/index.html` at `/admin/`. The verification workflow now checks the real production `/admin/` response and purges both Admin HTML URLs.
 - No production Supabase schema, account, password, or user records were changed.
+
+## Admin Command Center client handoff repair — 2026-12-23
+
+- The dedicated `/admin/control` HTML already loaded the Command Center JS/CSS, and the production database already had the guarded `admin_health_check` and login-activity RPCs. The Command Center still showed only legacy tabs because its client resolver checked only `window.__gdrSupabaseClient`, while this page initializes the same signed-in Supabase client as the top-level `const supabaseClient` binding.
+- Updated the Command Center resolver to reuse that existing client and cache the reference on `window`. This allows the already-authenticated password or OAuth session to pass the existing server-side admin check and build the Overview, Login Activity, Audit Trail, Support, Location Review and System Health panels.
+- Updated the deployment cache-busting step so the dedicated `admin/control.html` route and root app receive the new Command Center JS/CSS URLs together. Added regression coverage for the client handoff and route-specific asset versioning.
+- No Supabase schema, user, property, renter, payment, password, or authentication records were changed.

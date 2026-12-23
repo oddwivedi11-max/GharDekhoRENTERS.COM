@@ -3,7 +3,20 @@
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-  const client = () => window.__gdrSupabaseClient || null;
+  const client = () => {
+    if (window.__gdrSupabaseClient) return window.__gdrSupabaseClient;
+    // admin/control.html creates this same Supabase client as a top-level
+    // lexical binding. Reuse it instead of silently skipping admin startup.
+    try {
+      if (typeof supabaseClient !== "undefined" && supabaseClient) {
+        window.__gdrSupabaseClient = supabaseClient;
+        return supabaseClient;
+      }
+    } catch (_) {
+      // Pages without the primary app client should remain unaffected.
+    }
+    return null;
+  };
   const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[ch]));

@@ -10,11 +10,25 @@ test('existing Admin Login and dashboard are preserved on both page entry files'
     assert.match(html, /id="adminDashboard"/, file + ': existing admin dashboard remains');
     assert.match(html, /function openAdminArea\(\)/, file + ': existing admin entry remains');
     assert.match(html, /SUPABASE_PUBLISHABLE_KEY/, file + ': current Supabase client wiring remains');
-    const expectedCommandCenterVersion = '20261222-login-activity1';
-    assert.ok(html.includes('gdr-admin-command-center.js?v=' + expectedCommandCenterVersion), file + ': command center script loaded');
-    assert.ok(html.includes('gdr-admin-command-center.css?v=20261222-login-activity1'), file + ': command center styles loaded');
+    assert.match(html, /gdr-admin-command-center\.js\?v=[^"\s>]+/, file + ': command center script loaded with a cache-busting version');
+    assert.match(html, /gdr-admin-command-center\.css\?v=[^"\s>]+/, file + ': command center styles loaded with a cache-busting version');
     assert.match(html, /(?:async )?function loginUser\(\)/, file + ': existing login handler remains');
   }
+});
+
+
+test('command center reuses the authenticated Supabase client created by the Admin control page', () => {
+  const html = read('admin/control.html');
+  const source = read('assets/gdr-admin-command-center.js');
+  assert.match(html, /const supabaseClient\\s*=/, 'the Admin control page creates the shared Supabase client');
+  assert.match(source, /typeof supabaseClient !== "undefined"/, 'the command center can resolve the existing global lexical binding');
+  assert.match(source, /window\\.__gdrSupabaseClient = supabaseClient/, 'the resolved client is cached for subsequent command center calls');
+});
+
+test('deployment cache-busts Admin Command Center bundles in the dedicated control route', () => {
+  const workflow = read('.github/workflows/deploy-cloudflare.yml');
+  assert.match(workflow, /admin_control_path = Path\\("admin\\/control\\.html"\\)/);
+  assert.match(workflow, /20261223-admin-client-bridge1/);
 });
 
 test('command center keeps support RPCs but never injects dashboard-level report launchers', () => {

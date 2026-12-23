@@ -98,8 +98,8 @@ jobs:
               ("gdr-owner-current-renters-dashboard.js", "20261223-renter-management1"),
               ("gdr-renter-management.js", "20261223-renter-management1"),
               ("gdr-my-info.js", "20261220-my-info1"),
-              ("gdr-admin-command-center.js", "20261222-login-activity1"),
-              ("gdr-admin-command-center.css", "20261222-login-activity1"),
+              ("gdr-admin-command-center.js", "20261223-admin-client-bridge1"),
+              ("gdr-admin-command-center.css", "20261223-admin-client-bridge1"),
               ("gdr-rental-suite-v2.js", "20261210-report-action-regex-fix1"),
               ("gdr-owner-payments.js", "20261211-owner-payment-submit-return1"),
               ("gdr-owner-payments.css", "20261211-payment-mobile-layout2"),
@@ -135,12 +135,29 @@ jobs:
           if source.count(studio_link) != 1:
               raise SystemExit("Property Studio stylesheet link did not normalize to exactly one copy")
           path.write_text(source, encoding="utf-8")
-          print("Updated manual owner listing and renter map cache versions.")
+
+          # The dedicated password/Google Admin handoff serves this separate HTML file.
+          # Keep its JS/CSS cache keys in sync with the root app after each release.
+          admin_control_path = Path("admin/control.html")
+          admin_control_source = admin_control_path.read_text(encoding="utf-8")
+          admin_cc_version = "20261223-admin-client-bridge1"
+          for asset in ("gdr-admin-command-center.js", "gdr-admin-command-center.css"):
+              pattern = r'(/assets/' + re.escape(asset) + r')(?:\?v=[^"\s>]*)?'
+              admin_control_source, count = re.subn(
+                  pattern,
+                  lambda match: match.group(1) + "?v=" + admin_cc_version,
+                  admin_control_source,
+                  count=1
+              )
+              if count != 1:
+                  raise SystemExit("Could not safely version Admin control asset: " + asset)
+          admin_control_path.write_text(admin_control_source, encoding="utf-8")
+          print("Updated main app and dedicated Admin Command Center cache versions.")
           PY
 
       - name: Keep generated cache versions in the deployment workspace
         run: |
-          git diff --stat -- index.html assets/gdr-main-core.js assets/gdr-property-studio.js tests/gdr-renter-experience.test.cjs || true
+          git diff --stat -- index.html admin/control.html assets/gdr-main-core.js assets/gdr-property-studio.js tests/gdr-renter-experience.test.cjs || true
           echo "Generated cache-bust versions are deployed from this workflow workspace; no generated files are pushed back to main."
 
       - name: Validate owner Nearby map modules
@@ -399,8 +416,8 @@ jobs:
           grep -q '<h2>Admin Login</h2>' /tmp/gdr-live-admin-login.html
           curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -H "Pragma: no-cache" -fsS "$BASE_URL/admin/control?__gdr_admin_control_verify=$GITHUB_SHA" -o /tmp/gdr-live-admin-control.html
           grep -q 'Admin Control Center' /tmp/gdr-live-admin-control.html
-          grep -Fq 'gdr-admin-command-center.js?v=20261222-login-activity1' /tmp/gdr-live-admin-control.html
-          grep -Fq 'gdr-admin-command-center.css?v=20261222-login-activity1' /tmp/gdr-live-admin-control.html
+          grep -Fq 'gdr-admin-command-center.js?v=20261223-admin-client-bridge1' /tmp/gdr-live-admin-control.html
+          grep -Fq 'gdr-admin-command-center.css?v=20261223-admin-client-bridge1' /tmp/gdr-live-admin-control.html
           grep -q 'function ensureSupabaseClient()' /tmp/gdr-live-admin-login.html
           if grep -Fq '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>' /tmp/gdr-live-admin-login.html; then
             echo "The dedicated Admin login page still has a render-blocking Supabase script."
@@ -456,7 +473,7 @@ jobs:
           echo "Verified the homepage uses real feature messaging rather than unsupported demo metrics."
 
           # Verify the new Admin Command Center bundles, not only legacy assets.
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.js?v=20261222-login-activity1" -o /tmp/gdr-admin-command-center.js
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.js?v=20261223-admin-client-bridge1" -o /tmp/gdr-admin-command-center.js
           grep -q 'GDRAdminCommandCenter' /tmp/gdr-admin-command-center.js
           grep -q 'admin_get_command_center_stats' /tmp/gdr-admin-command-center.js
           grep -Fq '["#ownerDashboard", "#renterDashboard"].forEach(dashboardSelector => {' /tmp/gdr-admin-command-center.js
@@ -468,12 +485,12 @@ jobs:
             echo "Owner Report a Problem launcher is still configured for both dashboards."
             exit 1
           fi
-          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.css?v=20261222-login-activity1" -o /tmp/gdr-admin-command-center.css
+          curl --retry 5 --retry-delay 3 --retry-connrefused -H "Cache-Control: no-cache" -fsS "$BASE_URL/assets/gdr-admin-command-center.css?v=20261223-admin-client-bridge1" -o /tmp/gdr-admin-command-center.css
           grep -q 'gdr-cc-kpi-grid' /tmp/gdr-admin-command-center.css
           grep -q 'gdr-cc-support-launch' /tmp/gdr-admin-command-center.css
           grep -q 'gdr-cc-login-metrics' /tmp/gdr-admin-command-center.css
-          grep -q 'gdr-admin-command-center.js?v=20261222-login-activity1' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.js?v=20261222-login-activity1' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.js?v=20261222-login-activity1' /tmp/gdr-live-login.html || grep -q 'gdr-admin-command-center.js?v=20261222-login-activity1' /tmp/gdr-live-admin-login.html || grep -q 'gdr-admin-command-center.js?v=20261222-login-activity1' /tmp/gdr-live-admin-control.html
-          grep -q 'gdr-admin-command-center.css?v=20261222-login-activity1' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.css?v=20261222-login-activity1' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.css?v=20261222-login-activity1' /tmp/gdr-live-login.html || grep -q 'gdr-admin-command-center.css?v=20261222-login-activity1' /tmp/gdr-live-admin-login.html || grep -q 'gdr-admin-command-center.css?v=20261222-login-activity1' /tmp/gdr-live-admin-control.html
+          grep -q 'gdr-admin-command-center.js?v=20261223-admin-client-bridge1' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.js?v=20261223-admin-client-bridge1' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.js?v=20261223-admin-client-bridge1' /tmp/gdr-live-login.html || grep -q 'gdr-admin-command-center.js?v=20261223-admin-client-bridge1' /tmp/gdr-live-admin-login.html || grep -q 'gdr-admin-command-center.js?v=20261223-admin-client-bridge1' /tmp/gdr-live-admin-control.html
+          grep -q 'gdr-admin-command-center.css?v=20261223-admin-client-bridge1' /tmp/gdr-live-root.html || grep -q 'gdr-admin-command-center.css?v=20261223-admin-client-bridge1' /tmp/gdr-live-index.html || grep -q 'gdr-admin-command-center.css?v=20261223-admin-client-bridge1' /tmp/gdr-live-login.html || grep -q 'gdr-admin-command-center.css?v=20261223-admin-client-bridge1' /tmp/gdr-live-admin-login.html || grep -q 'gdr-admin-command-center.css?v=20261223-admin-client-bridge1' /tmp/gdr-live-admin-control.html
           echo "Verified live Admin Command Center JavaScript, CSS and HTML references."
 
           # Verify the renter property-query and owner notification experience is deployed.
