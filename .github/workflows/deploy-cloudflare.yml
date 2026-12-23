@@ -104,8 +104,6 @@ jobs:
               ("gdr-owner-payments.js", "20261211-owner-payment-submit-return1"),
               ("gdr-owner-payments.css", "20261211-payment-mobile-layout2"),
               ("gdr-owner-command-center-hotfix.js", "20261220-owner-button-polish1"),
-              ("gdr-owner-renter-page.js", "20261220-owner-manual-renter1"),
-              ("gdr-owner-current-renters-dashboard.js", "20261220-owner-manual-renter1"),
               ("gdr-map-experience.js", "20261219-location-resilience1"),
               ("gdr-map-experience.css", "20261218-map-preview-close1"),
               ("gdr-location-config.js", "20261220-owner-button-polish1"),
