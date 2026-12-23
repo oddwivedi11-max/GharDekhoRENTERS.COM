@@ -20,14 +20,14 @@ test('existing Admin Login and dashboard are preserved on both page entry files'
 test('command center reuses the authenticated Supabase client created by the Admin control page', () => {
   const html = read('admin/control.html');
   const source = read('assets/gdr-admin-command-center.js');
-  assert.match(html, /const supabaseClient\\s*=/, 'the Admin control page creates the shared Supabase client');
-  assert.match(source, /typeof supabaseClient !== "undefined"/, 'the command center can resolve the existing global lexical binding');
-  assert.match(source, /window\\.__gdrSupabaseClient = supabaseClient/, 'the resolved client is cached for subsequent command center calls');
+  assert.ok(html.includes('const supabaseClient ='), 'the Admin control page creates the shared Supabase client');
+  assert.ok(source.includes('typeof supabaseClient !== "undefined"'), 'the command center can resolve the existing global lexical binding');
+  assert.ok(source.includes('window.__gdrSupabaseClient = supabaseClient'), 'the resolved client is cached for subsequent command center calls');
 });
 
 test('deployment cache-busts Admin Command Center bundles in the dedicated control route', () => {
   const workflow = read('.github/workflows/deploy-cloudflare.yml');
-  assert.match(workflow, /admin_control_path = Path\\("admin\\/control\\.html"\\)/);
+  assert.ok(workflow.includes('admin_control_path = Path("admin/control.html")'));
   assert.match(workflow, /20261223-admin-client-bridge1/);
 });
 
