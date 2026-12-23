@@ -25,7 +25,7 @@ test("Owner can add an external renter without creating a GDR user or visit requ
  assert.match(manualRenterMigration,/grant execute on function public\.owner_add_manual_renter[\s\S]*?to authenticated/i);
  assert.match(currentRenters,/id="gdrOcrAddRenter"/);
  assert.match(currentRenters,/do not need a GDR account or login/i);
- assert.match(currentRenters,/rpc\("owner_add_manual_renter"/);
+ assert.match(currentRenters,/rpc\("owner_create_renter_tenancy"/);
  assert.match(currentRenters,/p_renter_phone: phone \|\| null/);
  assert.match(page,/EXTERNAL RENTER/);
 });

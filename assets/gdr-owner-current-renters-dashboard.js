@@ -151,7 +151,7 @@
 
   async function stats() {
     const renters = Array.isArray(window.__gdCurrentRenters) ? window.__gdCurrentRenters : [];
-    const expected = renters.reduce((sum, row) => sum + Number(row.property?.rent || 0), 0);
+    const expected = renters.reduce((sum, row) => sum + Number(row.monthly_rent != null ? row.monthly_rent : (row.property?.rent || 0)), 0);
     let received = null;
     const client = db();
     try {
@@ -337,6 +337,13 @@
     });
     $("gdrOcrAddCancel")?.addEventListener("click", hide);
     $("gdrOcrAddClose")?.addEventListener("click", hide);
+    const propertySelect = $("gdrOcrAddProperty");
+    propertySelect?.addEventListener("change", () => {
+      const option = propertySelect.selectedOptions[0];
+      const rentInput = $("gdrOcrAddRenterPanel")?.querySelector('[name="monthly_rent"]');
+      const match = option && option.textContent.match(/₹([\d,]+(?:\.\d+)?)(?:\/month)/);
+      if (rentInput && !rentInput.value && match) rentInput.placeholder = "Defaults to ₹" + match[1];
+    });
     const moveIn = $("gdrOcrMoveIn");
     const moveOut = $("gdrOcrExpectedMoveOut");
     moveIn?.addEventListener("change", () => {
@@ -380,12 +387,30 @@
     }
     setManualRenterStatus("Saving this renter to your private tenancy records…", false);
     try {
-      const result = await client.rpc("owner_add_manual_renter", {
+      const monthlyRent = form.elements.monthly_rent.value === "" ? null : Number(form.elements.monthly_rent.value);
+      const deposit = Number(form.elements.security_deposit_agreed.value || 0);
+      const dueDay = Number(form.elements.rent_due_day.value || 5);
+      const graceDays = Number(form.elements.grace_period_days.value || 0);
+      if (monthlyRent !== null && (!Number.isFinite(monthlyRent) || monthlyRent < 0)) throw new Error("Enter a valid monthly rent.");
+      if (!Number.isFinite(deposit) || deposit < 0) throw new Error("Enter a valid security deposit.");
+      if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 28) throw new Error("Rent due day must be from 1 to 28.");
+      if (!Number.isInteger(graceDays) || graceDays < 0 || graceDays > 30) throw new Error("Grace period must be from 0 to 30 days.");
+      const result = await client.rpc("owner_create_renter_tenancy", {
         p_property_id: propertyId,
         p_renter_name: name,
         p_renter_phone: phone || null,
+        p_renter_email: form.elements.renter_email.value.trim() || null,
+        p_unit_label: form.elements.unit_label.value.trim() || null,
         p_move_in_date: moveIn,
-        p_expected_move_out_at: moveOut
+        p_expected_move_out_at: moveOut,
+        p_monthly_rent: monthlyRent,
+        p_security_deposit_agreed: deposit,
+        p_rent_due_day: dueDay,
+        p_grace_period_days: graceDays,
+        p_current_address: form.elements.current_address.value.trim() || null,
+        p_emergency_contact_name: form.elements.emergency_contact_name.value.trim() || null,
+        p_emergency_contact_phone: form.elements.emergency_contact_phone.value.trim() || null,
+        p_special_terms: form.elements.special_terms.value.trim() || null
       });
       if (result.error) throw result.error;
       panel.hidden = true;
@@ -402,7 +427,7 @@
       const notice = $("gdrOcrNotice");
       if (notice) {
         notice.hidden = false;
-        notice.textContent = "Renter added successfully. No GDR account or login was created for this person.";
+        notice.textContent = "Renter tenancy created successfully. No GDR account was created. Open the renter profile to generate a secure account-link invitation.";
       }
       setManualRenterStatus("", false);
     } catch (error) {
@@ -431,7 +456,7 @@
         page = document.createElement("section");
         page.id = "gdrOwnerCurrentRentersPage";
         page.setAttribute("aria-label", "Current Renters dashboard");
-        page.innerHTML = '<div class="gdr-ocr-shell"><div class="gdr-ocr-brandbar"><div class="gdr-ocr-brand"><span class="gdr-ocr-brandmark">GDR</span><div><p class="gdr-ocr-brandname">GDR RENTERS</p><p class="gdr-ocr-brandtag">Rental operations / owner console</p></div></div><button type="button" class="gdr-ocr-home" id="gdrOcrHome"><span class="gdr-ocr-home-icon" aria-hidden="true">⌂</span><span>Back to Home</span></button></div><header class="gdr-ocr-head"><div><p class="gdr-ocr-kicker">OWNER WORKSPACE / TENANCY</p><h1 class="gdr-ocr-title">Current Renters</h1><p class="gdr-ocr-subtitle">Your active tenants, rental details and monthly rent overview.</p></div><button type="button" class="gdr-ocr-add-renter" id="gdrOcrAddRenter" aria-expanded="false" aria-controls="gdrOcrAddRenterPanel">＋ Add renter</button></header><section class="gdr-ocr-add-panel" id="gdrOcrAddRenterPanel" hidden><div class="gdr-ocr-add-panel-head"><div><span class="gdr-ocr-add-eyebrow">DIRECT / EXTERNAL TENANCY</span><h2>Add a renter</h2><p>Add anyone renting your property directly. They do not need a GDR account or login.</p></div><button type="button" class="gdr-ocr-add-close" id="gdrOcrAddClose" aria-label="Close add renter form">×</button></div><form id="gdrOcrAddForm" class="gdr-ocr-add-form"><label>Property<select id="gdrOcrAddProperty" name="property_id" required><option value="">Choose a property</option></select></label><label>Renter name<input id="gdrOcrRenterName" name="renter_name" type="text" maxlength="120" required placeholder="Full name"></label><label>Phone number (optional)<input name="renter_phone" type="tel" inputmode="numeric" maxlength="12" placeholder="10-digit mobile number"></label><label>Move-in date<input id="gdrOcrMoveIn" name="move_in_date" type="date" required></label><label>Expected move-out (optional)<input id="gdrOcrExpectedMoveOut" name="expected_move_out_at" type="date"></label><p class="gdr-ocr-add-help">This creates an Owner-managed tenancy record only. It does not create a GDR account for the renter.</p><p id="gdrOcrAddStatus" class="gdr-ocr-add-status" aria-live="polite"></p><div class="gdr-ocr-add-actions"><button type="button" id="gdrOcrAddCancel">Cancel</button><button type="submit" id="gdrOcrAddSave">Add renter</button></div></form></section><div id="gdrOcrNotice" class="gdr-ocr-workspace-notice" role="status" aria-live="polite" hidden></div><div class="gdr-ocr-stats" id="gdrOcrStats"><article class="gdr-ocr-stat"><small>ACTIVE RENTERS</small><strong>—</strong><em>Loading live records</em></article><article class="gdr-ocr-stat"><small>MONTHLY RENT EXPECTED</small><strong>—</strong><em>Based on active tenancies</em></article><article class="gdr-ocr-stat"><small>RENT RECEIVED THIS MONTH</small><strong>—</strong><em>Owner-recorded receipts only</em></article></div><div class="gdr-ocr-content"><div class="gdr-ocr-list" id="gdrOcrList"></div><aside class="gdr-ocr-side"><section class="gdr-ocr-sidecard"><p class="gdr-ocr-side-kicker">TENANCY SNAPSHOT</p><h2>Portfolio at a glance</h2><strong class="gdr-ocr-side-number" id="gdrOcrSideRenters">—</strong><p>Active rental relationships linked to your owner account.</p><strong class="gdr-ocr-side-number" id="gdrOcrSideExpected">—</strong><p>Combined monthly base rent from active properties.</p></section><section class="gdr-ocr-sidecard"><p class="gdr-ocr-side-kicker">QUICK GUIDE</p><h2>Manage with clarity</h2><p>Open any renter card to view their profile, update contact details, manage additional charges, record partial or full rent receipts, and configure due dates and late-fee rules.</p></section><div class="gdr-ocr-building" aria-hidden="true"></div></aside></div><footer class="gdr-ocr-footer"><span>GDR RENTERS · GHARDEKHO</span><span>OWNER MANAGEMENT SPACE</span></footer></div>';
+        page.innerHTML = '<div class="gdr-ocr-shell"><div class="gdr-ocr-brandbar"><div class="gdr-ocr-brand"><span class="gdr-ocr-brandmark">GDR</span><div><p class="gdr-ocr-brandname">GDR RENTERS</p><p class="gdr-ocr-brandtag">Rental operations / owner console</p></div></div><button type="button" class="gdr-ocr-home" id="gdrOcrHome"><span class="gdr-ocr-home-icon" aria-hidden="true">⌂</span><span>Back to Home</span></button></div><header class="gdr-ocr-head"><div><p class="gdr-ocr-kicker">OWNER WORKSPACE / TENANCY</p><h1 class="gdr-ocr-title">Current Renters</h1><p class="gdr-ocr-subtitle">Your active tenants, rental details and monthly rent overview.</p></div><button type="button" class="gdr-ocr-add-renter" id="gdrOcrAddRenter" aria-expanded="false" aria-controls="gdrOcrAddRenterPanel">＋ Add renter</button></header><section class="gdr-ocr-add-panel" id="gdrOcrAddRenterPanel" hidden><div class="gdr-ocr-add-panel-head"><div><span class="gdr-ocr-add-eyebrow">DIRECT / EXTERNAL TENANCY</span><h2>Add a renter</h2><p>Add anyone renting your property directly. They do not need a GDR account or login.</p></div><button type="button" class="gdr-ocr-add-close" id="gdrOcrAddClose" aria-label="Close add renter form">×</button></div><form id="gdrOcrAddForm" class="gdr-ocr-add-form"><label>Property<select id="gdrOcrAddProperty" name="property_id" required><option value="">Choose a property</option></select></label><label>Renter name<input id="gdrOcrRenterName" name="renter_name" type="text" maxlength="120" required placeholder="Full name"></label><label>Phone number (optional)<input name="renter_phone" type="tel" inputmode="numeric" maxlength="12" placeholder="10-digit mobile number"></label><label>Email address (optional)<input name="renter_email" type="email" maxlength="254" placeholder="renter@example.com"></label><label>Room / Unit (optional)<input name="unit_label" type="text" maxlength="80" placeholder="e.g. Room 203"></label><label>Move-in date<input id="gdrOcrMoveIn" name="move_in_date" type="date" required></label><label>Expected move-out (optional)<input id="gdrOcrExpectedMoveOut" name="expected_move_out_at" type="date"></label><label>Agreed monthly rent (₹)<input name="monthly_rent" type="number" min="0" max="10000000" step="0.01" placeholder="Defaults to property rent"></label><label>Security deposit agreed (₹)<input name="security_deposit_agreed" type="number" min="0" max="10000000" step="0.01" value="0"></label><label>Rent due day (1–28)<input name="rent_due_day" type="number" min="1" max="28" value="5" required></label><label>Grace period (days)<input name="grace_period_days" type="number" min="0" max="30" value="0" required></label><label class="gdr-ocr-form-full">Current address (optional)<textarea name="current_address" rows="2" maxlength="500" placeholder="Renter current address"></textarea></label><label>Emergency contact name<input name="emergency_contact_name" type="text" maxlength="120"></label><label>Emergency contact phone<input name="emergency_contact_phone" type="tel" maxlength="30"></label><label class="gdr-ocr-form-full">Special tenancy terms (optional)<textarea name="special_terms" rows="3" maxlength="2000" placeholder="Agreed terms, restrictions or notes"></textarea></label><p class="gdr-ocr-add-help">This creates an owner-managed tenancy record. No GDR login is created. You can later generate a secure account-link invitation for the renter.</p><p id="gdrOcrAddStatus" class="gdr-ocr-add-status" aria-live="polite"></p><div class="gdr-ocr-add-actions"><button type="button" id="gdrOcrAddCancel">Cancel</button><button type="submit" id="gdrOcrAddSave">Add renter</button></div></form></section><div id="gdrOcrNotice" class="gdr-ocr-workspace-notice" role="status" aria-live="polite" hidden></div><div class="gdr-ocr-stats" id="gdrOcrStats"><article class="gdr-ocr-stat"><small>ACTIVE RENTERS</small><strong>—</strong><em>Loading live records</em></article><article class="gdr-ocr-stat"><small>MONTHLY RENT EXPECTED</small><strong>—</strong><em>Based on active tenancies</em></article><article class="gdr-ocr-stat"><small>RENT RECEIVED THIS MONTH</small><strong>—</strong><em>Owner-recorded receipts only</em></article></div><div class="gdr-ocr-content"><div class="gdr-ocr-list" id="gdrOcrList"></div><aside class="gdr-ocr-side"><section class="gdr-ocr-sidecard"><p class="gdr-ocr-side-kicker">TENANCY SNAPSHOT</p><h2>Portfolio at a glance</h2><strong class="gdr-ocr-side-number" id="gdrOcrSideRenters">—</strong><p>Active rental relationships linked to your owner account.</p><strong class="gdr-ocr-side-number" id="gdrOcrSideExpected">—</strong><p>Combined monthly base rent from active properties.</p></section><section class="gdr-ocr-sidecard"><p class="gdr-ocr-side-kicker">QUICK GUIDE</p><h2>Manage with clarity</h2><p>Open any renter card to view their profile, update contact details, manage additional charges, record partial or full rent receipts, and configure due dates and late-fee rules.</p></section><div class="gdr-ocr-building" aria-hidden="true"></div></aside></div><footer class="gdr-ocr-footer"><span>GDR RENTERS · GHARDEKHO</span><span>OWNER MANAGEMENT SPACE</span></footer></div>';
         document.body.appendChild(page);
         $("gdrOcrHome").addEventListener("click", function(event){event.preventDefault();event.stopPropagation();close();});
         bindManualRenterActions();

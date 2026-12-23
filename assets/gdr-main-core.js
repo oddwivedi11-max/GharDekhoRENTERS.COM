@@ -6512,7 +6512,7 @@ async function loadOwnerCurrentRenters(properties) {
     if (!container) return;
 
     const ownerPropertiesForFallback = Array.isArray(properties) ? properties : [];
-    const { data: rows, error } = await supabaseClient.rpc("get_my_current_renters");
+    const { data: rows, error } = await supabaseClient.rpc("owner_get_current_renters_management");
     if (error) {
         console.error("Current renters error:", error);
         container.innerHTML = '<p class="dashboard-empty">Unable to load current renters right now. Property availability could not be refreshed.</p>';
@@ -6633,12 +6633,16 @@ async function loadOwnerCurrentRenters(properties) {
     window.__gdCurrentRenters = activeRows.map(row => ({
         ...row,
         id: row.occupancy_id || row.id,
+        monthly_rent: row.monthly_rent,
+        security_deposit_agreed: row.security_deposit_agreed,
+        unit_label: row.unit_label,
+        account_status: row.account_status || (row.renter_id ? "linked" : "manual_unregistered"),
         property: {
             title: row.property_title,
             name: row.property_title,
             address: row.property_address,
             location: row.property_location,
-            rent: row.property_rent,
+            rent: row.monthly_rent != null ? row.monthly_rent : row.property_rent,
             listing_type: row.property_listing_type
         }
     }));
@@ -6663,7 +6667,8 @@ async function loadOwnerCurrentRenters(properties) {
             '<div class="gd-renter-property-label">LIVING AT</div>' +
             '<span class="gd-current-renter-property">' + escapeHtml(propertyName) + '</span>' +
             '<span class="gd-current-renter-address">📍 ' + escapeHtml(propertyAddress) + '</span>' +
-            '<div class="gd-current-renter-facts"><span>' + escapeHtml(propertyType) + '</span><span>' + escapeHtml(formatRent(p.rent)) + '/month</span><span>Moved in ' + escapeHtml(startText) + '</span><span>' + escapeHtml(duration) + '</span></div>' +
+            '<div class="gd-current-renter-facts"><span>' + escapeHtml(propertyType) + '</span><span>' + escapeHtml(row.unit_label || "Unit not set") + '</span><span>' + escapeHtml(formatRent(p.rent)) + '/month</span><span>Deposit ' + escapeHtml(formatRent(row.security_deposit_agreed || 0)) + '</span><span>Moved in ' + escapeHtml(startText) + '</span><span>' + escapeHtml(duration) + '</span></div>' +
+            '<small class="gd-renter-account-link-status">' + (row.renter_id ? 'GDR Account Linked' : 'Manual Renter · Not Registered') + '</small>' +
           '</div>' +
           '</button>';
     }).join("");
