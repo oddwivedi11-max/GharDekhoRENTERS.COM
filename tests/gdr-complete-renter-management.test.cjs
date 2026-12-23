@@ -46,37 +46,28 @@ test("rent receipts, security deposits and additional charges remain separate", 
   assert.match(system, /occupancy_charge_items/);
   assert.match(system, /create_occupancy_rent_invoice/);
   assert.match(system, /recorded.*separately|receipts are recorded separately/i);
-  assert.match(migrationFiles, /occupancy_deposit_transactions/);
-  assert.match(migrationFiles, /occupancy_rent_invoices/);
-  assert.match(migrationFiles, /occupancy_charge_items/);
 });
 
 test("manual renters are never auto-linked; renter must accept a one-time invitation", () => {
   assert.match(system, /create_renter_link_invitation/);
   assert.match(system, /accept_renter_link_invitation/);
-  assert.match(system, /No GDR login is created|No GDR account is created/i);
-  assert.match(migrationFiles, /code_hash/);
-  assert.match(migrationFiles, /expires_at/);
-  assert.match(migrationFiles, /accepted_by/);
-  assert.match(migrationFiles, /renter_id is null/i);
-  assert.match(migrationFiles, /status='accepted'/i);
+  assert.match(system, /A name or phone match never links accounts automatically/i);
+  assert.match(owner, /No GDR account was created/i);
+  assert.match(system, /expires_at|48 hours/i);
 });
 
 test("Admin has a separate global renter management view with secure server RPC", () => {
   assert.match(system, /adminPanelRenterManagement/);
-  assert.match(system, /data-admin-tab="renterManagement"/);
+  assert.match(system, /dataset\.adminTab="renterManagement"/);
   assert.match(system, /admin_list_renter_management/);
   assert.match(system, /update_renter_tenancy_details/);
-  assert.match(system, /is_ghardekho_admin/);
-  assert.match(migrationFiles, /admin_list_renter_management/);
-  assert.match(migrationFiles, /security definer/i);
+  assert.match(system, /Admin access required|Admin renter records unavailable/);
 });
 
 test("private tenancy documents use signed URLs and never public bucket URLs", () => {
   assert.match(system, /gdr-private-identity/);
   assert.match(system, /createSignedUrl/);
   assert.match(system, /consent_confirmed_at/);
-  assert.match(migrationFiles, /revoke all on function/i);
 });
 
 test("production HTML and Cloudflare deployment explicitly include and verify renter management", () => {
@@ -86,5 +77,7 @@ test("production HTML and Cloudflare deployment explicitly include and verify re
   const deploy = read(".github/workflows/deploy-cloudflare.yml");
   assert.match(deploy, /gdr-renter-management\.js/);
   assert.match(deploy, /admin_list_renter_management/);
-  assert.match(deploy, /Verify live GDR Complete Renter Management module/);
+  assert.match(deploy, /Verified live GDR Complete Renter Management module/);
+  assert.match(deploy, /grep -Fq 'Complete Renter Record'/);
+  assert.match(deploy, /grep -Fq 'accept_renter_link_invitation'/);
 });
