@@ -9,8 +9,9 @@ const state={compare:[],parsed:null,recognition:null,voiceSession:0,voiceActive:
 const publicInventoryCache={data:null,loadedAt:0,promise:null,hasMore:false,totalCount:0};
 const PUBLIC_INVENTORY_TTL_MS=20000;
 let comparePickerRows=[],comparePickerLoading=false,comparePickerError="",comparePickerLoadedAt=0;
-function loadPublicInventory(){
+function loadPublicInventory(force){
  const now=Date.now();
+ if(force){publicInventoryCache.data=null;publicInventoryCache.loadedAt=0;}
  if(publicInventoryCache.data&&now-publicInventoryCache.loadedAt<PUBLIC_INVENTORY_TTL_MS)return Promise.resolve(publicInventoryCache.data);
  if(publicInventoryCache.promise)return publicInventoryCache.promise;
  const client=window.__gdrSupabaseClient;
@@ -822,7 +823,7 @@ async function loadComparePickerInventory(force){
     let rows=null,lastError=null;
     // Compare must use the complete public listing feed, not only map pins:
     // valid public properties may not have coordinates and can still be compared.
-    try{rows=await loadPublicInventory();lastError=null}
+    try{rows=await loadPublicInventory(Boolean(force));lastError=null}
     catch(error){lastError=error}
     if(!Array.isArray(rows)){
       const map=window.GDRMapExperience;
