@@ -1489,3 +1489,29 @@ test('mobile comparison Clear All remains one-line, compact and secondary to Com
   assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{\s*min-width:88px!important;/);
   assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{[^}]*white-space:nowrap!important/s);
 });
+
+
+test('comparison refresh replaces saved snapshots with current public inventory and drops removed IDs', () => {
+  assert.match(js, /GDR_COMPARE_RELIABILITY_V2/);
+  assert.match(js, /state\.compare=state\.compare\.map\(saved=>byId\.get\(String\(saved\.id\)\)\|\|null\)\.filter\(Boolean\)/);
+  assert.match(js, /One or more selected properties are no longer available and were removed/);
+  assert.match(js, /await loadComparePickerInventory\(true\)/);
+});
+test('Compare now indicates revalidation and opens only when two current listings remain', () => {
+  assert.match(js, /Checking properties…/);
+  assert.match(js, /At least two current, publicly available properties are required to compare/);
+});
+test('comparison studio supports Escape close and the explicit close action', () => {
+  assert.match(js, /event\.key==="Escape"&&!studio\.hidden/);
+  assert.match(js, /aria-label","Close comparison"/);
+});
+test('comparison phone layout switches to labelled property cards with horizontal snapping', () => {
+  assert.match(css, /GDR_COMPARE_RELIABILITY_V2/);
+  assert.match(css, /\.gdrx-matrix-value-label\{display:block/);
+  assert.match(css, /\.gdrx-matrix-columns\{display:flex;gap:10px;overflow-x:auto/);
+  assert.match(css, /env\(safe-area-inset-bottom\)/);
+});
+test('comparison continues to enforce the three unique-property selection limit', () => {
+  assert.match(js, /const id=String\(p\.id\)/);
+  assert.match(js, /if\(state\.compare\.length>=3\)/);
+});
