@@ -2,14 +2,16 @@
 "use strict";
 /* GDR_COMPARE_AUTO_NEARBY_V1: discover verified available homes around the selected property. */
 /* GDR_COMPARE_CLEAR_ALL_MOBILE_V1: keep destructive tray action readable at phone widths. */
+/* GDR_COMPARE_RELIABILITY_V2: reconcile selected IDs with current public inventory before comparing. */
 if(window.GDRRenterExperience)return;
 const $=id=>document.getElementById(id),esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const state={compare:[],parsed:null,recognition:null,voiceSession:0,voiceActive:false,voiceDraft:"",lang:"hi-IN",lastMapSearch:null,mapReplyLanguage:"hi",assistantSearchId:0,assistantAbortController:null,assistantPaginationObserver:null};
 const publicInventoryCache={data:null,loadedAt:0,promise:null,hasMore:false,totalCount:0};
 const PUBLIC_INVENTORY_TTL_MS=20000;
 let comparePickerRows=[],comparePickerLoading=false,comparePickerError="",comparePickerLoadedAt=0;
-function loadPublicInventory(){
+function loadPublicInventory(force){
  const now=Date.now();
+ if(force){publicInventoryCache.data=null;publicInventoryCache.loadedAt=0;}
  if(publicInventoryCache.data&&now-publicInventoryCache.loadedAt<PUBLIC_INVENTORY_TTL_MS)return Promise.resolve(publicInventoryCache.data);
  if(publicInventoryCache.promise)return publicInventoryCache.promise;
  const client=window.__gdrSupabaseClient;
@@ -686,12 +688,16 @@ function mountCompare(){
   const studio=document.createElement("section");studio.id="gdrxCompareStudio";studio.className="gdrx-compare-studio";studio.hidden=true;studio.tabIndex=-1;studio.setAttribute("aria-label","Compare selected properties");document.body.appendChild(studio);
   try{
     const saved=JSON.parse(sessionStorage.getItem("gdrxCompareHomes")||"[]");
-    if(Array.isArray(saved)){const ids=new Set();state.compare=saved.filter(p=>p&&p.id!=null&&!ids.has(String(p.id))&&ids.add(String(p.id))).slice(0,3)}
+    if(Array.isArray(saved)){const ids=new Set();state.compare=saved.filter(p=>p&&p.id!=null&&String(p.id).trim()!==""&&!ids.has(String(p.id))&&ids.add(String(p.id))).slice(0,3)}
   }catch(_){}
-  $("gdrxCompareClear").onclick=()=>{
+  const clearCompare=()=>{
     state.compare=[];studio.hidden=true;document.body.classList.remove("gdrx-studio-open");
     renderCompare();toast("Comparison cleared.");
   };
+  $("gdrxCompareClear").onclick=clearCompare;
+  studio.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&!studio.hidden){studio.hidden=true;document.body.classList.remove("gdrx-studio-open");}
+  });
   $("gdrxCompareMinimize").onclick=()=>tray.classList.toggle("is-minimized");
   $("gdrxCompareNow").onclick=openCompareStudio;
   if(state.compare.length){renderCompare();loadComparePickerInventory()}
@@ -815,19 +821,27 @@ async function loadComparePickerInventory(force){
   comparePickerLoading=true;comparePickerError="";renderComparePicker();
   try{
     let rows=null,lastError=null;
-    const map=window.GDRMapExperience;
-    if(map&&typeof map.loadRenterInventory==="function"){
-      try{rows=await map.loadRenterInventory()}catch(error){lastError=error}
-    }
-    if(!Array.isArray(rows)||!rows.length){
-      try{rows=await loadPublicInventory();lastError=null}catch(error){lastError=lastError||error}
+    // Compare must use the complete public listing feed, not only map pins:
+    // valid public properties may not have coordinates and can still be compared.
+    try{rows=await loadPublicInventory(Boolean(force));lastError=null}
+    catch(error){lastError=error}
+    if(!Array.isArray(rows)){
+      const map=window.GDRMapExperience;
+      if(map&&typeof map.loadRenterInventory==="function"){
+        try{rows=await map.loadRenterInventory()}catch(error){lastError=lastError||error}
+      }
     }
     if(!Array.isArray(rows))throw lastError||new Error("Property inventory is unavailable.");
     comparePickerRows=rows;
     comparePickerLoadedAt=Date.now();comparePickerError="";
+    const byId=new Map(rows.filter(property=>property&&property.id!=null).map(property=>[String(property.id),property]));
     if(state.compare.length){
-      const byId=new Map(rows.filter(property=>property&&property.id!=null).map(property=>[String(property.id),property]));
-      state.compare=state.compare.map(saved=>byId.has(String(saved.id))?Object.assign({},saved,byId.get(String(saved.id))):saved).slice(0,3);
+      const previousCount=state.compare.length;
+      state.compare=state.compare.map(saved=>byId.get(String(saved.id))||null).filter(Boolean).slice(0,3);
+      if(state.compare.length<previousCount){
+        try{if(state.compare.length)sessionStorage.setItem("gdrxCompareHomes",JSON.stringify(state.compare));else sessionStorage.removeItem("gdrxCompareHomes")}catch(_){}
+        toast("One or more selected properties are no longer available and were removed.");
+      }
     }
     return comparePickerRows;
   }catch(error){
@@ -835,6 +849,8 @@ async function loadComparePickerInventory(force){
     const visible=map&&typeof map.getRenterVisibleProperties==="function"?map.getRenterVisibleProperties():[];
     if(Array.isArray(visible)&&visible.length){
       comparePickerRows=visible;comparePickerLoadedAt=Date.now();comparePickerError="";
+      const byId=new Map(visible.filter(property=>property&&property.id!=null).map(property=>[String(property.id),property]));
+      state.compare=state.compare.map(saved=>byId.get(String(saved.id))||null).filter(Boolean).slice(0,3);
       return comparePickerRows;
     }
     comparePickerError="Could not load nearby rental properties. Please try again.";
@@ -845,9 +861,11 @@ async function loadComparePickerInventory(force){
 }
 function addCompareProperty(p){
   if(!p||p.id==null||String(p.id).trim()==="")return;
-  if(state.compare.some(x=>String(x.id)===String(p.id))){toast("This property is already selected.");return}
+  const id=String(p.id);
+  if(state.compare.some(x=>String(x.id)===id)){toast("This property is already selected.");return}
   if(state.compare.length>=3){toast("You can compare up to three properties. Remove one to add another.");return}
-  state.compare.push(p);renderCompare();toast("Property added to comparison.");
+  const current=comparePickerRows.find(row=>row&&String(row.id)===id);
+  state.compare.push(current||p);renderCompare();toast("Property added to comparison.");
 }
 function toggleCompare(p){
   if(!p||p.id==null||String(p.id).trim()==="")return;
@@ -991,10 +1009,22 @@ function renderCompare(){
   renderComparePicker();
   if(!$("gdrxCompareStudio").hidden&&count>=2)renderCompareStudio();
 }
-function openCompareStudio(){
-  if(state.compare.length<2){toast("Choose one nearby property to compare.");loadComparePickerInventory();return}
-  const studio=$("gdrxCompareStudio");if(!studio)return;
-  studio.hidden=false;document.body.classList.add("gdrx-studio-open");renderCompareStudio();studio.focus?.();
+async function openCompareStudio(){
+  if(state.compare.length<2){toast("Select at least two properties to compare.");loadComparePickerInventory();return}
+  const button=$("gdrxCompareNow");
+  if(button){button.disabled=true;button.textContent="Checking properties…";}
+  try{
+    await loadComparePickerInventory(true);
+    if(state.compare.length<2){
+      toast("At least two current, publicly available properties are required to compare.");
+      return;
+    }
+    const studio=$("gdrxCompareStudio");if(!studio)return;
+    studio.hidden=false;document.body.classList.add("gdrx-studio-open");
+    renderCompareStudio();studio.focus?.();
+  }finally{
+    if(button){button.innerHTML='Compare now <span aria-hidden="true">→</span>';button.disabled=state.compare.length<2;}
+  }
 }
 function renderCompareStudio(){
   const studio=$("gdrxCompareStudio");if(!studio||studio.hidden)return;studio.replaceChildren();

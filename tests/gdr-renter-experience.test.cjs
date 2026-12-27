@@ -312,9 +312,9 @@ test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search
   assert.match(workflow, /source, count = re\.subn\(pattern, lambda match: match\.group\(1\) \+ "\?v=" \+ version/);
   assert.match(workflow, /function buildPlaceSearchQueries\(query,kind,context\)/);
   assert.match(workflow, /async function searchPlaceSuggestions\(query,kind,limit,signal\)/);
-  assert.match(workflow, /gdr-renter-experience\.js", "20261219-compare-clearall1"/);
-  assert.match(workflow, /gdr-renter-experience\.js\?v=20261219-compare-clearall1/);
-  assert.match(workflow, /gdr-renter-experience\.css", "20261219-compare-clearall-mobile1"/);
+  assert.match(workflow, /gdr-renter-experience\.js", "20261227-compare-reliability2"/);
+  assert.match(workflow, /gdr-renter-experience\.js\?v=20261227-compare-reliability2/);
+  assert.match(workflow, /gdr-renter-experience\.css", "20261227-compare-reliability2"/);
 });
 
 test('assistant result analytics use actual loaded listing and verification fields', () => {
@@ -957,9 +957,9 @@ test('assistant RPC response normalization preserves all valid records and toler
 test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search fixes', () => {
   assert.match(workflow, /gdr-map-experience\.js", "20261219-location-resilience1"/);
   assert.match(workflow, /source, count = re\.subn\(pattern, lambda match: match\.group\(1\) \+ "\?v=" \+ version/);
-  assert.match(workflow, /gdr-renter-experience\.js", "20261219-compare-clearall1"/);
-  assert.match(workflow, /gdr-renter-experience\.js\?v=20261219-compare-clearall1/);
-  assert.match(workflow, /gdr-renter-experience\.css", "20261219-compare-clearall-mobile1"/);
+  assert.match(workflow, /gdr-renter-experience\.js", "20261227-compare-reliability2"/);
+  assert.match(workflow, /gdr-renter-experience\.js\?v=20261227-compare-reliability2/);
+  assert.match(workflow, /gdr-renter-experience\.css", "20261227-compare-reliability2"/);
 });
 
 test('assistant result analytics use actual loaded listing and verification fields', () => {
@@ -1488,4 +1488,44 @@ test('mobile comparison Clear All remains one-line, compact and secondary to Com
   assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{\s*min-width:92px!important;/);
   assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{\s*min-width:88px!important;/);
   assert.match(css, /\.gdrx-compare-tray #gdrxCompareClear\{[^}]*white-space:nowrap!important/s);
+});
+
+
+test('comparison refresh replaces saved snapshots with current public inventory and drops removed IDs', () => {
+  assert.match(js, /GDR_COMPARE_RELIABILITY_V2/);
+  assert.match(js, /state\.compare=state\.compare\.map\(saved=>byId\.get\(String\(saved\.id\)\)\|\|null\)\.filter\(Boolean\)/);
+  assert.match(js, /One or more selected properties are no longer available and were removed/);
+  assert.match(js, /await loadComparePickerInventory\(true\)/);
+});
+test('Compare now indicates revalidation and opens only when two current listings remain', () => {
+  assert.match(js, /Checking properties…/);
+  assert.match(js, /At least two current, publicly available properties are required to compare/);
+});
+test('comparison studio supports Escape close and the explicit close action', () => {
+  assert.match(js, /event\.key==="Escape"&&!studio\.hidden/);
+  assert.match(js, /aria-label","Close comparison"/);
+});
+test('comparison phone layout switches to labelled property cards with horizontal snapping', () => {
+  assert.match(css, /GDR_COMPARE_RELIABILITY_V2/);
+  assert.match(css, /\.gdrx-matrix-value-label\{display:block/);
+  assert.match(css, /\.gdrx-matrix-columns\{display:flex;gap:10px;overflow-x:auto/);
+  assert.match(css, /env\(safe-area-inset-bottom\)/);
+});
+test('comparison continues to enforce the three unique-property selection limit', () => {
+  assert.match(js, /const id=String\(p\.id\)/);
+  assert.match(js, /if\(state\.compare\.length>=3\)/);
+});
+
+
+test('Compare now force-refreshes the complete public inventory instead of trusting the 20-second cache', () => {
+  assert.match(js, /function loadPublicInventory\(force\)/);
+  assert.match(js, /if\(force\)\{publicInventoryCache\.data=null;publicInventoryCache\.loadedAt=0;\}/);
+  assert.match(js, /rows=await loadPublicInventory\(Boolean\(force\)\)/);
+});
+test('public compare inventory stays primary while map inventory remains a failure fallback', () => {
+  const compareStart=js.indexOf('async function loadComparePickerInventory(force){');
+  const compareEnd=js.indexOf('function addCompareProperty(p){',compareStart);
+  const loader=js.slice(compareStart,compareEnd);
+  assert.ok(compareStart>=0&&compareEnd>compareStart);
+  assert.ok(loader.indexOf('rows=await loadPublicInventory(Boolean(force))')<loader.indexOf('rows=await map.loadRenterInventory()'));
 });
