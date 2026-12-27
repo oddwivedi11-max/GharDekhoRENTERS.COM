@@ -312,9 +312,9 @@ test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search
   assert.match(workflow, /source, count = re\.subn\(pattern, lambda match: match\.group\(1\) \+ "\?v=" \+ version/);
   assert.match(workflow, /function buildPlaceSearchQueries\(query,kind,context\)/);
   assert.match(workflow, /async function searchPlaceSuggestions\(query,kind,limit,signal\)/);
-  assert.match(workflow, /gdr-renter-experience\.js", "20261219-compare-clearall1"/);
-  assert.match(workflow, /gdr-renter-experience\.js\?v=20261219-compare-clearall1/);
-  assert.match(workflow, /gdr-renter-experience\.css", "20261219-compare-clearall-mobile1"/);
+  assert.match(workflow, /gdr-renter-experience\.js", "20261227-compare-reliability2"/);
+  assert.match(workflow, /gdr-renter-experience\.js\?v=20261227-compare-reliability2/);
+  assert.match(workflow, /gdr-renter-experience\.css", "20261227-compare-reliability2"/);
 });
 
 test('assistant result analytics use actual loaded listing and verification fields', () => {
@@ -957,9 +957,9 @@ test('assistant RPC response normalization preserves all valid records and toler
 test('Cloudflare deploy versions the Bhopal map and Smart Finder locality search fixes', () => {
   assert.match(workflow, /gdr-map-experience\.js", "20261219-location-resilience1"/);
   assert.match(workflow, /source, count = re\.subn\(pattern, lambda match: match\.group\(1\) \+ "\?v=" \+ version/);
-  assert.match(workflow, /gdr-renter-experience\.js", "20261219-compare-clearall1"/);
-  assert.match(workflow, /gdr-renter-experience\.js\?v=20261219-compare-clearall1/);
-  assert.match(workflow, /gdr-renter-experience\.css", "20261219-compare-clearall-mobile1"/);
+  assert.match(workflow, /gdr-renter-experience\.js", "20261227-compare-reliability2"/);
+  assert.match(workflow, /gdr-renter-experience\.js\?v=20261227-compare-reliability2/);
+  assert.match(workflow, /gdr-renter-experience\.css", "20261227-compare-reliability2"/);
 });
 
 test('assistant result analytics use actual loaded listing and verification fields', () => {
