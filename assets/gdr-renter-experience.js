@@ -820,12 +820,15 @@ async function loadComparePickerInventory(force){
   comparePickerLoading=true;comparePickerError="";renderComparePicker();
   try{
     let rows=null,lastError=null;
-    const map=window.GDRMapExperience;
-    if(map&&typeof map.loadRenterInventory==="function"){
-      try{rows=await map.loadRenterInventory()}catch(error){lastError=error}
-    }
-    if(!Array.isArray(rows)||!rows.length){
-      try{rows=await loadPublicInventory();lastError=null}catch(error){lastError=lastError||error}
+    // Compare must use the complete public listing feed, not only map pins:
+    // valid public properties may not have coordinates and can still be compared.
+    try{rows=await loadPublicInventory();lastError=null}
+    catch(error){lastError=error}
+    if(!Array.isArray(rows)){
+      const map=window.GDRMapExperience;
+      if(map&&typeof map.loadRenterInventory==="function"){
+        try{rows=await map.loadRenterInventory()}catch(error){lastError=lastError||error}
+      }
     }
     if(!Array.isArray(rows))throw lastError||new Error("Property inventory is unavailable.");
     comparePickerRows=rows;
