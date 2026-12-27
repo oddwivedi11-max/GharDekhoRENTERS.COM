@@ -1515,3 +1515,17 @@ test('comparison continues to enforce the three unique-property selection limit'
   assert.match(js, /const id=String\(p\.id\)/);
   assert.match(js, /if\(state\.compare\.length>=3\)/);
 });
+
+
+test('Compare now force-refreshes the complete public inventory instead of trusting the 20-second cache', () => {
+  assert.match(js, /function loadPublicInventory\(force\)/);
+  assert.match(js, /if\(force\)\{publicInventoryCache\.data=null;publicInventoryCache\.loadedAt=0;\}/);
+  assert.match(js, /rows=await loadPublicInventory\(Boolean\(force\)\)/);
+});
+test('public compare inventory stays primary while map inventory remains a failure fallback', () => {
+  const compareStart=js.indexOf('async function loadComparePickerInventory(force){');
+  const compareEnd=js.indexOf('function addCompareProperty(p){',compareStart);
+  const loader=js.slice(compareStart,compareEnd);
+  assert.ok(compareStart>=0&&compareEnd>compareStart);
+  assert.ok(loader.indexOf('rows=await loadPublicInventory(Boolean(force))')<loader.indexOf('rows=await map.loadRenterInventory()'));
+});
